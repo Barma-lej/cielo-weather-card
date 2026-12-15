@@ -82,6 +82,7 @@ const LANGS = [
   ["de", "DE", "Deutsch"],
   ["fr", "FR", "Français"],
   ["es", "ES", "Español"],
+  ["cs", "CS", "Čeština"],
 ];
 const GALLERY = [
   ["tokyo", "clear-night"],

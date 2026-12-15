@@ -1,10 +1,10 @@
 // ---- 00-header.js ----
 /*!
- * Cielo Weather Card 0.1.2
+ * Cielo Weather Card 0.1.3
  * A living sky for Home Assistant weather entities.
  * Generated from src/ via build.mjs. Edit the source modules rather than this bundle.
  */
-const VERSION = "0.1.2";
+const VERSION = "0.1.3";
 const CARD_TYPE = "cielo-weather-card";
 const EDITOR_TYPE = "cielo-weather-card-editor";
 
@@ -444,6 +444,86 @@ const STRINGS = {
     editor_show_clock: "Reloj y fecha",
     helper_layout: "Panel de pared convierte una vista de panel en una pantalla completa con cielo vivo, reloj grande y previsión translúcida.",
   },
+  cs: {
+    now: "Teď",
+    today: "Dnes",
+    tomorrow: "Zítra",
+    feels_like: "Pocitově",
+    high: "Max",
+    low: "Min",
+    humidity: "Vlhkost",
+    wind: "Vítr",
+    wind_gust: "Nárazy",
+    precipitation: "Srážky",
+    uv_index: "UV index",
+    pressure: "Tlak",
+    visibility: "Viditelnost",
+    dew_point: "Rosný bod",
+    cloud_coverage: "Oblačnost",
+    sunrise: "Východ slunce",
+    sunset: "Západ slunce",
+    uv_low: "Nízký",
+    uv_moderate: "Střední",
+    uv_high: "Vysoký",
+    uv_very_high: "Velmi vysoký",
+    uv_extreme: "Extrémní",
+    entity_missing: "Entita počasí nebyla nalezena: {entity}",
+    no_entity: "Pro začátek vyberte v nastavení karty entitu počasí.",
+    hourly_missing: "Hodinová předpověď pro tento den není k dispozici.",
+    graph_label: "Hodinová předpověď. Mezi hodinami se posunete šipkami.",
+    back_to_now: "Zpět na aktuální počasí",
+    open_details: "Otevřít podrobnosti o počasí",
+    cond_sunny: "Slunečno",
+    "cond_clear-night": "Jasná noc",
+    cond_partlycloudy: "Polojasno",
+    cond_cloudy: "Oblačno",
+    cond_fog: "Mlha",
+    cond_rainy: "Déšť",
+    cond_pouring: "Silný déšť",
+    cond_lightning: "Bouřka",
+    "cond_lightning-rainy": "Bouřka s deštěm",
+    cond_snowy: "Sněžení",
+    "cond_snowy-rainy": "Déšť se sněhem",
+    cond_hail: "Krupobití",
+    cond_windy: "Větrno",
+    "cond_windy-variant": "Větrno a oblačno",
+    cond_exceptional: "Výjimečné počasí",
+    cond_unavailable: "Nedostupné",
+    cond_unknown: "Neznámé",
+    editor_entity: "Entita počasí",
+    editor_name: "Zobrazovaný název",
+    editor_show_metrics: "Údaje",
+    editor_show_hourly: "Hodinový graf",
+    editor_show_daily: "Denní předpověď",
+    editor_metrics: "Zobrazené údaje",
+    editor_hours_to_show: "Počet hodin",
+    editor_forecast_days: "Počet dní předpovědi",
+    editor_decimals: "Desetinná místa teploty",
+    editor_sky_height: "Výška oblohy",
+    editor_scenery: "Krajina",
+    editor_quality: "Kvalita vykreslování",
+    editor_animations: "Animace",
+    editor_parallax: "Paralaxa podle ukazatele",
+    section_content: "Předpověď a údaje",
+    section_sky: "Obloha a atmosféra",
+    scenery_mountains: "Hory",
+    scenery_hills: "Kopce",
+    scenery_none: "Otevřený obzor",
+    quality_auto: "Automatická",
+    quality_low: "Nízká (šetří baterii)",
+    quality_medium: "Vyvážená",
+    quality_high: "Vysoká",
+    quality_cinema: "Kino (výkonná zařízení)",
+    helper_name: "Ponechte prázdné, chcete-li použít název entity počasí.",
+    helper_quality: "Automatická úroveň přizpůsobí detail vykreslování tak, aby pohyb zůstal plynulý na každém zařízení.",
+    helper_animations: "Když jsou vypnuté, Cielo zobrazí ostrý statický snímek obnovovaný každou minutu.",
+    helper_parallax: "Při pohybu ukazatele po obloze se vrstvy krajiny jemně posouvají.",
+    editor_layout: "Rozvržení",
+    layout_card: "Karta",
+    layout_kiosk: "Nástěnný panel",
+    editor_show_clock: "Hodiny a datum",
+    helper_layout: "Nástěnný panel promění zobrazení typu Panel v celoobrazovkovou živou oblohu s velkými hodinami a průsvitnou předpovědí.",
+  },
 };
 
 // Localized compass point abbreviations keyed by language code.
@@ -453,6 +533,7 @@ const CARDINAL_LETTERS = {
   de: { N: "N", E: "O", S: "S", W: "W" },
   fr: { N: "N", E: "E", S: "S", W: "O" },
   es: { N: "N", E: "E", S: "S", W: "O" },
+  cs: { N: "S", E: "V", S: "J", W: "Z" },
 };
 
 function langOf(hass) {
