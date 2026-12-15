@@ -94,19 +94,28 @@ function buildGraph(o) {
   const ms = monotoneSlopes(xs, ys);
   const path = monotonePath(xs, ys, ms);
 
-  // Align axis labels to clean clock multiples (e.g. 9, 12, 15) with minimum pixel spacing.
+  // Align axis labels to clean clock multiples on hourly series, or to actual slots on sparse
+  // twice_daily / daily series so multi-day points are never skipped by modulo checks.
+  const sparse = !!(o.mode && o.mode !== "hourly");
   const perHour = (right - left) / (span / 3600000);
   const steps = [1, 2, 3, 4, 6, 8, 12, 24];
   const step = steps.find((s) => s * perHour >= 46) || 24;
   const labeled = [];
-  pts.forEach((p, i) => {
-    const near = labeled.length && xs[i] - xs[labeled[labeled.length - 1]] < step * perHour * 0.7;
-    if (i === 0 && o.now >= p.t - 1800000 && o.now < p.t + 3600000) {
-      labeled.push(i);
-    } else if (o.hourOf(p.t) % step === 0 && !near) {
-      labeled.push(i);
-    }
-  });
+  if (sparse) {
+    pts.forEach((p, i) => {
+      const prev = labeled.length ? xs[labeled[labeled.length - 1]] : -1e9;
+      if (i === 0 || xs[i] - prev >= 44) labeled.push(i);
+    });
+  } else {
+    pts.forEach((p, i) => {
+      const near = labeled.length && xs[i] - xs[labeled[labeled.length - 1]] < step * perHour * 0.7;
+      if (i === 0 && o.now >= p.t - 1800000 && o.now < p.t + 3600000) {
+        labeled.push(i);
+      } else if (o.hourOf(p.t) % step === 0 && !near) {
+        labeled.push(i);
+      }
+    });
+  }
 
   const id = (s) => `cw-${o.uid}-${s}`;
   // Anchor the color gradient to fixed physical temperatures so hues stay consistent across days.
@@ -130,7 +139,7 @@ function buildGraph(o) {
   }
 
   // Precipitation probability (or normalized volume) bars along the baseline.
-  const barW = clamp(perHour * 0.55, 2, 10);
+  const barW = sparse ? clamp(((right - left) / Math.max(pts.length, 1)) * 0.18, 4, 10) : clamp(perHour * 0.55, 2, 10);
   const maxPrecip = Math.max(2, ...pts.map((p) => p.precip || 0));
   pts.forEach((p, i) => {
     let k = p.prob !== undefined ? p.prob / 100 : p.precip !== undefined ? Math.min(p.precip / maxPrecip, 1) : 0;
@@ -144,23 +153,43 @@ function buildGraph(o) {
   out += `<path class="area" d="${areaPath}" fill="url(#${id("t")})" mask="url(#${id("m")})"/>`;
   out += `<path class="curve" d="${path}" stroke="url(#${id("t")})"/>`;
 
-  // Place sunrise/sunset times on the hour axis, suppressing colliding hour labels except the first.
+  // Place sunrise/sunset times on the hour axis. On hourly graphs they suppress colliding hour
+  // ticks (except the first); on sparse multi-day graphs forecast slot labels keep priority.
   const sunEvents = o.events.filter((e) => e.t >= o.t0 && e.t <= o.t1).map((e) => ({ ...e, x: xOf(e.t) }));
   const firstX = labeled.length ? xs[labeled[0]] : -1e9;
   let lastX = firstX;
   for (const e of sunEvents) {
-    e.label = Math.abs(e.x - lastX) >= 44;
+    const slotCollision = sparse && labeled.some((i) => Math.abs(xs[i] - e.x) < 40);
+    e.label = !slotCollision && Math.abs(e.x - lastX) >= 44;
     if (e.label) lastX = e.x;
   }
 
-  for (const i of labeled) {
+  let prevDayKey = null;
+  for (let li = 0; li < labeled.length; li++) {
+    const i = labeled[li];
     const p = pts[i];
     const x = xs[i];
     out += weatherIcon(p.cond, p.night, { size: G.iconSize, x: x - G.iconSize / 2, y: G.iconY, animate: false });
     out += `<text class="tl" x="${x.toFixed(1)}" y="${(ys[i] - 9).toFixed(1)}">${escapeHtml(o.fmtTemp(p.temp))}</text>`;
-    const label = i === 0 && o.now >= p.t - 1800000 && o.now < p.t + 3600000 ? o.labels.now : o.fmtHour(p.t);
-    if (i === labeled[0] || !sunEvents.some((e) => e.label && Math.abs(e.x - x) < 40)) {
-      out += `<text class="hl${i === 0 ? " first" : ""}" x="${x.toFixed(1)}" y="${G.axisY}">${escapeHtml(label)}</text>`;
+    const isNow = i === 0 && o.now >= p.t - 1800000 && o.now < p.t + 3600000;
+    let label;
+    if (isNow) {
+      label = o.labels.now;
+    } else if (o.mode === "daily" || p.dailyOnly) {
+      label = o.fmtDay ? o.fmtDay(p.t, p.key) : o.fmtHour(p.t);
+    } else if (o.mode === "twice_daily" && span > 26 * 3600000 && p.key !== prevDayKey && o.fmtDay) {
+      const prevX = li > 0 ? xs[labeled[li - 1]] : -99;
+      const nextX = li + 1 < labeled.length ? xs[labeled[li + 1]] : right + 99;
+      const room = Math.min(x - prevX, nextX - x);
+      const inside = x >= left + 26 && x <= right - 26;
+      label = room >= 68 && inside ? `${o.fmtDay(p.t, p.key)} ${o.fmtHour(p.t)}` : o.fmtDay(p.t, p.key);
+    } else {
+      label = o.fmtHour(p.t);
+    }
+    prevDayKey = p.key;
+    if (sparse || i === labeled[0] || !sunEvents.some((e) => e.label && Math.abs(e.x - x) < 40)) {
+      const lx = i === 0 && label.length >= 5 ? Math.max(x, 24) : x;
+      out += `<text class="hl${i === 0 ? " first" : ""}" x="${lx.toFixed(1)}" y="${G.axisY}">${escapeHtml(label)}</text>`;
     }
     if (p.prob !== undefined && p.prob >= 20) {
       const k = p.prob / 100;

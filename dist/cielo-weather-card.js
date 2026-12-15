@@ -1,10 +1,10 @@
 // ---- 00-header.js ----
 /*!
- * Cielo Weather Card 0.1.1
+ * Cielo Weather Card 0.1.2
  * A living sky for Home Assistant weather entities.
  * Generated from src/ via build.mjs. Edit the source modules rather than this bundle.
  */
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 const CARD_TYPE = "cielo-weather-card";
 const EDITOR_TYPE = "cielo-weather-card-editor";
 
@@ -2615,19 +2615,28 @@ function buildGraph(o) {
   const ms = monotoneSlopes(xs, ys);
   const path = monotonePath(xs, ys, ms);
 
-  // Align axis labels to clean clock multiples (e.g. 9, 12, 15) with minimum pixel spacing.
+  // Align axis labels to clean clock multiples on hourly series, or to actual slots on sparse
+  // twice_daily / daily series so multi-day points are never skipped by modulo checks.
+  const sparse = !!(o.mode && o.mode !== "hourly");
   const perHour = (right - left) / (span / 3600000);
   const steps = [1, 2, 3, 4, 6, 8, 12, 24];
   const step = steps.find((s) => s * perHour >= 46) || 24;
   const labeled = [];
-  pts.forEach((p, i) => {
-    const near = labeled.length && xs[i] - xs[labeled[labeled.length - 1]] < step * perHour * 0.7;
-    if (i === 0 && o.now >= p.t - 1800000 && o.now < p.t + 3600000) {
-      labeled.push(i);
-    } else if (o.hourOf(p.t) % step === 0 && !near) {
-      labeled.push(i);
-    }
-  });
+  if (sparse) {
+    pts.forEach((p, i) => {
+      const prev = labeled.length ? xs[labeled[labeled.length - 1]] : -1e9;
+      if (i === 0 || xs[i] - prev >= 44) labeled.push(i);
+    });
+  } else {
+    pts.forEach((p, i) => {
+      const near = labeled.length && xs[i] - xs[labeled[labeled.length - 1]] < step * perHour * 0.7;
+      if (i === 0 && o.now >= p.t - 1800000 && o.now < p.t + 3600000) {
+        labeled.push(i);
+      } else if (o.hourOf(p.t) % step === 0 && !near) {
+        labeled.push(i);
+      }
+    });
+  }
 
   const id = (s) => `cw-${o.uid}-${s}`;
   // Anchor the color gradient to fixed physical temperatures so hues stay consistent across days.
@@ -2651,7 +2660,7 @@ function buildGraph(o) {
   }
 
   // Precipitation probability (or normalized volume) bars along the baseline.
-  const barW = clamp(perHour * 0.55, 2, 10);
+  const barW = sparse ? clamp(((right - left) / Math.max(pts.length, 1)) * 0.18, 4, 10) : clamp(perHour * 0.55, 2, 10);
   const maxPrecip = Math.max(2, ...pts.map((p) => p.precip || 0));
   pts.forEach((p, i) => {
     let k = p.prob !== undefined ? p.prob / 100 : p.precip !== undefined ? Math.min(p.precip / maxPrecip, 1) : 0;
@@ -2665,23 +2674,43 @@ function buildGraph(o) {
   out += `<path class="area" d="${areaPath}" fill="url(#${id("t")})" mask="url(#${id("m")})"/>`;
   out += `<path class="curve" d="${path}" stroke="url(#${id("t")})"/>`;
 
-  // Place sunrise/sunset times on the hour axis, suppressing colliding hour labels except the first.
+  // Place sunrise/sunset times on the hour axis. On hourly graphs they suppress colliding hour
+  // ticks (except the first); on sparse multi-day graphs forecast slot labels keep priority.
   const sunEvents = o.events.filter((e) => e.t >= o.t0 && e.t <= o.t1).map((e) => ({ ...e, x: xOf(e.t) }));
   const firstX = labeled.length ? xs[labeled[0]] : -1e9;
   let lastX = firstX;
   for (const e of sunEvents) {
-    e.label = Math.abs(e.x - lastX) >= 44;
+    const slotCollision = sparse && labeled.some((i) => Math.abs(xs[i] - e.x) < 40);
+    e.label = !slotCollision && Math.abs(e.x - lastX) >= 44;
     if (e.label) lastX = e.x;
   }
 
-  for (const i of labeled) {
+  let prevDayKey = null;
+  for (let li = 0; li < labeled.length; li++) {
+    const i = labeled[li];
     const p = pts[i];
     const x = xs[i];
     out += weatherIcon(p.cond, p.night, { size: G.iconSize, x: x - G.iconSize / 2, y: G.iconY, animate: false });
     out += `<text class="tl" x="${x.toFixed(1)}" y="${(ys[i] - 9).toFixed(1)}">${escapeHtml(o.fmtTemp(p.temp))}</text>`;
-    const label = i === 0 && o.now >= p.t - 1800000 && o.now < p.t + 3600000 ? o.labels.now : o.fmtHour(p.t);
-    if (i === labeled[0] || !sunEvents.some((e) => e.label && Math.abs(e.x - x) < 40)) {
-      out += `<text class="hl${i === 0 ? " first" : ""}" x="${x.toFixed(1)}" y="${G.axisY}">${escapeHtml(label)}</text>`;
+    const isNow = i === 0 && o.now >= p.t - 1800000 && o.now < p.t + 3600000;
+    let label;
+    if (isNow) {
+      label = o.labels.now;
+    } else if (o.mode === "daily" || p.dailyOnly) {
+      label = o.fmtDay ? o.fmtDay(p.t, p.key) : o.fmtHour(p.t);
+    } else if (o.mode === "twice_daily" && span > 26 * 3600000 && p.key !== prevDayKey && o.fmtDay) {
+      const prevX = li > 0 ? xs[labeled[li - 1]] : -99;
+      const nextX = li + 1 < labeled.length ? xs[labeled[li + 1]] : right + 99;
+      const room = Math.min(x - prevX, nextX - x);
+      const inside = x >= left + 26 && x <= right - 26;
+      label = room >= 68 && inside ? `${o.fmtDay(p.t, p.key)} ${o.fmtHour(p.t)}` : o.fmtDay(p.t, p.key);
+    } else {
+      label = o.fmtHour(p.t);
+    }
+    prevDayKey = p.key;
+    if (sparse || i === labeled[0] || !sunEvents.some((e) => e.label && Math.abs(e.x - x) < 40)) {
+      const lx = i === 0 && label.length >= 5 ? Math.max(x, 24) : x;
+      out += `<text class="hl${i === 0 ? " first" : ""}" x="${lx.toFixed(1)}" y="${G.axisY}">${escapeHtml(label)}</text>`;
     }
     if (p.prob !== undefined && p.prob >= 20) {
       const k = p.prob / 100;
@@ -3455,7 +3484,9 @@ class CieloWeatherCard extends HTMLElement {
     const types = [];
     if (feat & 2) types.push("hourly");
     if (feat & 1) types.push("daily");
-    else if (feat & 4) types.push("twice_daily");
+    // Subscribe to twice_daily when hourly or daily is missing so integrations like ARPAV/NWS
+    // can populate the forecast curve and/or daily strip.
+    if ((feat & 4) && (!(feat & 2) || !(feat & 1))) types.push("twice_daily");
     const token = ++this._subToken;
     for (const type of types) {
       hass.connection
@@ -3595,7 +3626,73 @@ class CieloWeatherCard extends HTMLElement {
     }
     if (NO_VALUE.has(cur.cond) && first) cur.cond = first.cond;
 
-    return { so, units, now, lat, lon, hourly, hoursByDay, days, todayKey, tomorrowKey, cur };
+    // Build the graph timeline: prefer hourly, fall back to twice_daily (extended with
+    // subsequent daily points when few slots remain), and finally daily highs.
+    let timeline = hourly;
+    let timelineMode = "hourly";
+    if (hourly.length < 2) {
+      const pts = [];
+      const seenT = new Set();
+      const pushPt = (pt) => {
+        if (pt.temp === undefined || seenT.has(pt.t)) return;
+        seenT.add(pt.t);
+        pts.push(pt);
+      };
+      const upcomingTwice = (twice || [])
+        .filter((e) => e.t > now - 2 * 3600000)
+        .map((e) => {
+          const p = dateParts(e.t, hass);
+          return { ...e, temp: e.temp !== undefined ? e.temp : e.low, key: p.key, hour: p.hour };
+        });
+      if (upcomingTwice.length) {
+        if (cur.temp !== undefined && upcomingTwice[0].t > now + 1800000) {
+          const p = dateParts(now, hass);
+          pushPt({ ...cur, t: now, key: todayKey, hour: p.hour, isNow: true });
+        }
+        for (const e of upcomingTwice.slice(0, 8)) pushPt(e);
+        if (pts.length < 4 && days.length) {
+          const lastKey = upcomingTwice[upcomingTwice.length - 1].key;
+          for (const d of days) {
+            if (d.key <= lastKey) continue;
+            const p = dateParts(d.t, hass);
+            const noon = d.t + ((13 - p.hour) * 60 - p.minute) * 60000;
+            const temp = d.high !== undefined ? d.high : d.low;
+            pushPt({ ...d, t: noon, temp, key: d.key, hour: 13, isDay: true, dailyOnly: true });
+            if (pts.length >= 6) break;
+          }
+        }
+        pts.sort((a, b) => a.t - b.t);
+        if (pts.length >= 2) {
+          timeline = pts;
+          timelineMode = "twice_daily";
+        }
+      }
+      if (timelineMode === "hourly" && days.length >= 2) {
+        for (const d of days) {
+          const isToday = d.key === todayKey;
+          const temp = isToday && cur.temp !== undefined ? cur.temp : d.high !== undefined ? d.high : d.low;
+          const p = dateParts(d.t, hass);
+          const t = isToday ? now : d.t + ((13 - p.hour) * 60 - p.minute) * 60000;
+          pushPt({
+            ...(isToday && cur.temp !== undefined ? { ...d, ...cur } : d),
+            t,
+            temp,
+            key: d.key,
+            hour: isToday ? dateParts(now, hass).hour : 13,
+            isDay: isToday && cur.temp !== undefined ? undefined : true,
+            isNow: isToday && cur.temp !== undefined,
+            dailyOnly: !(isToday && cur.temp !== undefined),
+          });
+        }
+        pts.sort((a, b) => a.t - b.t);
+        if (pts.length >= 2) {
+          timeline = pts;
+          timelineMode = "daily";
+        }
+      }
+    }
+
+    return { so, units, now, lat, lon, hourly, hoursByDay, days, todayKey, tomorrowKey, cur, timeline, timelineMode };
   }
 
   // Aggregates multiple forecast entries (hourly or twice-daily) into one daily summary.
@@ -3642,8 +3739,11 @@ class CieloWeatherCard extends HTMLElement {
   _focus() {
     const m = this._model;
     const tSel = this._hover?.t ?? this._sel?.t;
-    if (tSel !== undefined && m.hourly.length) {
-      const e = this._nearest(m.hourly, tSel);
+    if (tSel !== undefined && m.timeline.length) {
+      const e = this._nearest(m.timeline, tSel);
+      if ((m.timelineMode === "daily" || e.dailyOnly) && !e.isNow) {
+        return { kind: "day", t: e.t, key: e.key, v: e, day: m.days.find((d) => d.key === e.key) };
+      }
       return { kind: "time", t: tSel, key: e.key, v: e };
     }
     if (this._dayKey && this._dayKey !== m.todayKey) {
@@ -3652,6 +3752,13 @@ class CieloWeatherCard extends HTMLElement {
       if (hrs && hrs.length >= 3) {
         const e = hrs.reduce((best, h) => (Math.abs(h.hour - 13) < Math.abs(best.hour - 13) ? h : best));
         return { kind: "dayhour", t: e.t, key: this._dayKey, v: e, day };
+      }
+      if (m.timelineMode === "twice_daily") {
+        const slots = m.timeline.filter((e) => e.key === this._dayKey);
+        if (slots.length) {
+          const e = slots.find((s) => s.isDay !== false) || slots[0];
+          return { kind: "dayhour", t: e.t, key: this._dayKey, v: e, day };
+        }
       }
       if (day) {
         const p = dateParts(day.t, this._hass);
@@ -3892,18 +3999,22 @@ class CieloWeatherCard extends HTMLElement {
 
   _graphWindow() {
     const m = this._model;
+    if (m.timelineMode !== "hourly") {
+      if (!m.timeline || m.timeline.length < 2) return null;
+      return { points: m.timeline, t0: m.timeline[0].t, t1: m.timeline[m.timeline.length - 1].t, mode: m.timelineMode };
+    }
     if (!m.hourly.length) return null;
     if (this._dayKey && this._dayKey !== m.todayKey) {
       const hrs = m.hoursByDay.get(this._dayKey);
       if (!hrs || hrs.length < 3) return { empty: true };
-      return { points: hrs, t0: hrs[0].t, t1: hrs[hrs.length - 1].t };
+      return { points: hrs, t0: hrs[0].t, t1: hrs[hrs.length - 1].t, mode: "hourly" };
     }
     let start = m.hourly.findIndex((h) => h.t + 3600000 > m.now);
     if (start < 0) start = 0;
     const count = clamp(Number(this._config.hours_to_show) || DEFAULTS.hours_to_show, 6, 72);
     const pts = m.hourly.slice(start, start + count + 1);
     if (pts.length < 2) return null;
-    return { points: pts, t0: pts[0].t, t1: pts[pts.length - 1].t };
+    return { points: pts, t0: pts[0].t, t1: pts[pts.length - 1].t, mode: "hourly" };
   }
 
   _renderGraph() {
@@ -3931,15 +4042,20 @@ class CieloWeatherCard extends HTMLElement {
     const width = Math.round(e.graph.clientWidth || e.card.clientWidth || 360);
     const m = this._model;
     const hass = this._hass;
-    const key = [win.t0, win.t1, width, langOf(hass), hass.locale?.time_format, hass.locale?.number_format, Math.floor(m.now / 60000), this._config.decimals, this._dataVersion, m.units.temp].join("|");
+    const key = [win.mode, win.t0, win.t1, width, langOf(hass), hass.locale?.time_format, hass.locale?.number_format, Math.floor(m.now / 60000), this._config.decimals, this._dataVersion, m.units.temp].join("|");
     this._win = win;
     if (key === this._graphKey && this._graph) return;
     this._graphKey = key;
-    const pts = win.points.map((p) => ({ ...p, night: !isSunUp(p.t, m.lat, m.lon) }));
+    const pts = win.points.map((p) => ({
+      ...p,
+      night: p.dailyOnly ? false : p.isDay !== undefined ? !p.isDay : !isSunUp(p.t, m.lat, m.lon),
+    }));
     this._graphPoints = pts;
+    const showNights = win.t1 - win.t0 <= 56 * 3600000;
     this._graph = buildGraph({
       uid: this._uid,
       width,
+      mode: win.mode,
       points: pts,
       t0: win.t0,
       t1: win.t1,
@@ -3948,9 +4064,10 @@ class CieloWeatherCard extends HTMLElement {
       fmtTemp: (v) => this._fmtTemp(v),
       fmtHour: (ms) => formatHour(ms, hass),
       fmtTime: (ms) => formatTime(ms, hass),
+      fmtDay: (ms, k) => this._dayName(k, ms, "short"),
       hourOf: (ms) => dateParts(ms, hass).hour,
-      nights: nightIntervals(win.t0, win.t1, m.lat, m.lon),
-      events: sunEvents(win.t0, win.t1, m.lat, m.lon),
+      nights: showNights ? nightIntervals(win.t0, win.t1, m.lat, m.lon) : [],
+      events: win.mode === "hourly" ? sunEvents(win.t0, win.t1, m.lat, m.lon) : [],
       labels: { now: t(hass, "now"), sunrise: t(hass, "sunrise"), sunset: t(hass, "sunset") },
     });
     if (!this._graph) {
@@ -3972,6 +4089,7 @@ class CieloWeatherCard extends HTMLElement {
     let tc = null;
     if (f.kind === "time") tc = f.t;
     else if (f.kind === "dayhour") tc = f.v.t;
+    else if (f.kind === "day" && this._win.mode !== "hourly") tc = f.t;
     const inWin = tc !== null && tc >= this._win.t0 - 60000 && tc <= this._win.t1 + 60000;
     if (!inWin) {
       ce.g.style.display = "none";
@@ -3985,12 +4103,14 @@ class CieloWeatherCard extends HTMLElement {
     ce.dot.setAttribute("cy", gr.yAt(x).toFixed(1));
     const tempC = toCelsius(f.v.temp, this._model.units.temp);
     ce.dot.style.stroke = tempC === undefined ? "var(--primary-text-color)" : tempColorVar(tempC);
-    ce.text.textContent = formatHour(f.v.t, hass);
+    const isDaySlot = this._win.mode === "daily" || f.kind === "day" || f.v.dailyOnly;
+    const pillLabel = isDaySlot ? this._dayName(f.key, f.v.t ?? f.t, "short") : formatHour(f.v.t, hass);
+    ce.text.textContent = pillLabel;
     const shift = clamp(x, 28, gr.width - 28) - x;
     ce.pill.setAttribute("transform", `translate(${shift.toFixed(1)} 0)`);
     const pct = ((tc - this._win.t0) / Math.max(this._win.t1 - this._win.t0, 1)) * 100;
     g.setAttribute("aria-valuenow", pct.toFixed(0));
-    g.setAttribute("aria-valuetext", `${formatHour(f.v.t, hass)}, ${this._fmtTemp(f.v.temp)}, ${this._condLabel(f.v.cond)}`);
+    g.setAttribute("aria-valuetext", `${pillLabel}, ${this._fmtTemp(f.v.temp)}, ${this._condLabel(f.v.cond)}`);
   }
 
   _renderDaily() {
