@@ -18,7 +18,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 /* Sky hero */
 .hero { position: relative; height: var(--cw-sky-height, 220px); cursor: pointer; outline: none; overflow: hidden; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero.nogl canvas { display: none; }
+.hero.nogl canvas, .hero.canvas-off canvas { display: none; }
 .scrim { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(130% 100% at 0% 0%, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 62%); }
 .overlay {
   position: absolute; inset: 0; box-sizing: border-box;
@@ -264,7 +264,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 const TEMPLATE = `
 <ha-card>
   <div class="wrap">
-    <div class="hero" role="button" tabindex="0">
+    <div class="hero canvas-off" role="button" tabindex="0">
       <canvas aria-hidden="true"></canvas>
       <div class="scrim"></div>
       <div class="overlay">
@@ -296,6 +296,19 @@ const TEMPLATE = `
 
 const SCENERY = { none: 0, mountains: 1, hills: 2 };
 const IDLE_RESET_MS = 45000;
+
+// Shared LRU pool of cards currently holding a live WebGL context. Keeps total active
+// contexts safely below mobile browser limits (8 on Chrome Android, 16 on desktop).
+const ACTIVE_GL = new Set();
+
+function maxGlContexts() {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+  const coarse = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || coarse;
+  if (!mobile) return 12;
+  const minDim = typeof screen !== "undefined" ? Math.min(screen.width || 0, screen.height || 0) : 0;
+  return minDim >= 700 ? 6 : 4;
+}
 
 function normalizeForecast(list) {
   if (!Array.isArray(list)) return [];
@@ -420,7 +433,6 @@ class CieloWeatherCard extends HTMLElement {
   // Element lifecycle and observers
 
   _attach() {
-    this._ensureRenderer();
     if (!this._ro) {
       this._ro = new ResizeObserver(() => {
         this._layout();
@@ -431,22 +443,60 @@ class CieloWeatherCard extends HTMLElement {
       });
     }
     this._ro.observe(this._els.card);
-    if (!this._io && "IntersectionObserver" in window) {
-      this._io = new IntersectionObserver((entries) => {
-        this._visible = entries[entries.length - 1].isIntersecting;
-        this._startLoop();
-      });
+    this._ro.observe(this._els.deck);
+    if ("IntersectionObserver" in window) {
+      this._visible = null;
+      if (!this._io) {
+        this._io = new IntersectionObserver(
+          (entries) => {
+            this._onIntersect(entries[entries.length - 1].isIntersecting);
+          },
+          { rootMargin: "40px 0px" }
+        );
+      }
+      this._io.observe(this._els.hero);
+      const r = this._els.hero.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.bottom >= -40 && r.top <= (window.innerHeight || 900) + 40) {
+        this._onIntersect(true);
+      }
+    } else {
+      this._visible = true;
+      this._ensureRenderer();
     }
-    this._io?.observe(this._els.hero);
     document.addEventListener("visibilitychange", this._onVisibility);
     this._scheduleMinute();
-    this._ro.observe(this._els.deck);
     if (this._hass) {
       this._maybeSubscribe();
       this._updateAll();
     }
     this._layout();
     this._startLoop();
+  }
+
+  _onIntersect(vis) {
+    if (this._visible === vis) return;
+    this._visible = vis;
+    if (vis) {
+      clearTimeout(this._releaseTimer);
+      if (this._renderer) {
+        ACTIVE_GL.delete(this);
+        ACTIVE_GL.add(this);
+      } else {
+        this._ensureRenderer();
+      }
+      this._requestStill();
+      this._startLoop();
+    } else {
+      cancelAnimationFrame(this._raf);
+      this._raf = 0;
+      clearTimeout(this._releaseTimer);
+      // Release off-screen WebGL contexts promptly so scrolling pages never hit mobile caps.
+      const delay = ACTIVE_GL.size >= Math.max(2, maxGlContexts() - 1) ? 200 : 1800;
+      this._releaseTimer = setTimeout(() => {
+        if (this._visible || !this._renderer) return;
+        this._releaseRenderer();
+      }, delay);
+    }
   }
 
   // Align periodic refreshes to the minute boundary so the clock and "now"
@@ -463,6 +513,8 @@ class CieloWeatherCard extends HTMLElement {
     this._raf = 0;
     clearTimeout(this._minuteTimer);
     clearTimeout(this._idleTimer);
+    clearTimeout(this._releaseTimer);
+    clearTimeout(this._recoverTimer);
     this._ro?.disconnect();
     this._io?.disconnect();
     document.removeEventListener("visibilitychange", this._onVisibility);
@@ -472,9 +524,7 @@ class CieloWeatherCard extends HTMLElement {
     clearTimeout(this._disposeTimer);
     this._disposeTimer = setTimeout(() => {
       if (this._connected) return;
-      this._renderer?.dispose();
-      this._renderer = null;
-      this._sky = null;
+      this._releaseRenderer();
     }, 4000);
   }
 
@@ -528,14 +578,8 @@ class CieloWeatherCard extends HTMLElement {
     this._still = c.animations === false || reduce || this._perfStill === true;
     if (this._renderer && this._qualityName() === "cinema" && !this._renderer.gl2 && !this._renderer.software) {
       // Canvas elements cannot switch from WebGL 1 to WebGL 2 in place; replace the canvas to upgrade.
-      this._renderer.dispose();
-      this._renderer = null;
-      this._sky = null;
-      const canvas = document.createElement("canvas");
-      canvas.setAttribute("aria-hidden", "true");
-      this._els.canvas.replaceWith(canvas);
-      this._els.canvas = canvas;
-      if (this._connected) this._ensureRenderer();
+      this._releaseRenderer();
+      if (this._connected && this._visible === true) this._ensureRenderer();
     } else if (this._renderer) {
       this._renderer.setQuality(this._qualityName());
       if (this._renderer.failed) this._noGL();
@@ -1383,29 +1427,115 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   _ensureRenderer() {
-    if (this._renderer || this._glFailed || !this._els) return;
-    const r = new SkyRenderer(this._els.canvas, { webgl2: this._qualityName() === "cinema" });
+    if (this._renderer || this._glFailed || !this._els || !this._connected || this._visible !== true) return;
+    const cap = maxGlContexts();
+    if (ACTIVE_GL.size >= cap) {
+      // Prefer evicting an off-screen card first; otherwise evict the oldest active card.
+      let victim = null;
+      for (const card of ACTIVE_GL) {
+        if (card !== this && !card._visible) {
+          victim = card;
+          break;
+        }
+      }
+      if (!victim) {
+        for (const card of ACTIVE_GL) {
+          if (card !== this) {
+            victim = card;
+            break;
+          }
+        }
+      }
+      if (victim) victim._releaseRenderer();
+    }
+    const r = new SkyRenderer(this._els.canvas, {
+      webgl2: this._qualityName() === "cinema",
+      onLost: () => this._onContextLost(),
+      onRestored: () => this._onContextRestored(),
+    });
     if (!r.failed && !this._autoQuality) this._guessQuality(r);
     if (!r.failed) r.setQuality(this._qualityName());
     if (r.failed) {
+      r.dispose();
       this._noGL();
       return;
     }
     this._renderer = r;
-    this._els.hero.classList.remove("nogl");
+    ACTIVE_GL.delete(this);
+    ACTIVE_GL.add(this);
+    this._els.hero.classList.remove("nogl", "canvas-off");
     this._layout();
+  }
+
+  _releaseRenderer() {
+    clearTimeout(this._releaseTimer);
+    clearTimeout(this._recoverTimer);
+    cancelAnimationFrame(this._raf);
+    this._raf = 0;
+    ACTIVE_GL.delete(this);
+    if (this._renderer) {
+      this._renderer.dispose();
+      this._renderer = null;
+      this._sky = null;
+      // dispose() calls loseContext(), permanently marking the canvas lost; swap in a fresh element.
+      if (this._els?.canvas) {
+        const canvas = document.createElement("canvas");
+        canvas.setAttribute("aria-hidden", "true");
+        this._els.canvas.replaceWith(canvas);
+        this._els.canvas = canvas;
+      }
+    }
+    this._els?.hero.classList.add("canvas-off");
+    this._paintFallback();
+  }
+
+  _onContextLost() {
+    cancelAnimationFrame(this._raf);
+    this._raf = 0;
+    this._els?.hero.classList.add("canvas-off");
+    this._paintFallback();
+    // If the browser does not auto-restore (e.g. context-limit eviction), rebuild on a fresh canvas.
+    clearTimeout(this._recoverTimer);
+    this._recoverTimer = setTimeout(() => {
+      if (!this._connected || !this._renderer?.lost) return;
+      if ((this._lostCount || 0) >= 3) {
+        this._releaseRenderer();
+        this._noGL();
+        return;
+      }
+      this._lostCount = (this._lostCount || 0) + 1;
+      this._releaseRenderer();
+      if (this._visible === true) {
+        this._ensureRenderer();
+        this._requestStill();
+        this._startLoop();
+      }
+    }, 1200);
+  }
+
+  _onContextRestored() {
+    clearTimeout(this._recoverTimer);
+    this._lostCount = 0;
+    if (!this._renderer || this._renderer.failed) {
+      this._noGL();
+      return;
+    }
+    this._els?.hero.classList.remove("canvas-off");
+    this._layout();
+    this._requestStill();
+    this._startLoop();
   }
 
   _noGL() {
     this._glFailed = true;
-    this._renderer = null;
-    this._els.hero.classList.add("nogl");
+    this._releaseRenderer();
+    this._els?.hero.classList.add("nogl");
     this._paintFallback();
   }
 
   _paintFallback() {
     const s = this._skyTarget;
-    if (!this._glFailed || !s) return;
+    if (!this._els || !s) return;
     const k = s.exposure;
     this._els.hero.style.background = `linear-gradient(to bottom, ${linCss(s.zenith, k)}, ${linCss(s.horizon, k)} calc(100% - var(--cw-ground) - 20px), ${linCss(s.ridge, k * 0.75)} calc(100% - var(--cw-ground)))`;
   }
@@ -1466,7 +1596,7 @@ class CieloWeatherCard extends HTMLElement {
     this._skyInput = input;
     this._skyTarget = buildSkyTarget(input);
     this._targetStamp = performance.now();
-    if (this._glFailed) this._paintFallback();
+    this._paintFallback();
     this._requestStill();
     this._startLoop();
   }
@@ -1481,7 +1611,7 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   _shouldRun() {
-    return this._connected && !this._still && !document.hidden && this._visible !== false && this._renderer && !this._renderer.failed && this._skyTarget;
+    return this._connected && !this._still && !document.hidden && this._visible === true && this._renderer && !this._renderer.failed && !this._renderer.lost && this._skyTarget;
   }
 
   _startLoop() {

@@ -1638,7 +1638,7 @@ const float SHAPE = 0.10986328125;
 const float DETAIL = 0.87890625;
 // Converts legacy wind offsets (in 0.45x noise space) back into world units.
 const float WIND_K = 2.2222222;
-const float SIG = 6.2;
+const float SIG = 12.0;
 const float GAIN = 0.96;
 
 float remap(float v, float a, float b, float c, float d) {
@@ -1655,9 +1655,10 @@ float weather(vec3 p) {
 float coverage(vec3 p) {
   float c = clamp(uCover, 0.0, 1.0);
   float wm = clamp((weather(p) - 0.5) * 1.9, -0.5, 0.5);
-  // Peak modulation in broken skies while retaining subtle thickness breaks in overcast decks.
-  float m = max(4.0 * c * (1.0 - c), 0.0);
-  float spread = mix(0.2, 0.9, m > 0.0001 ? pow(m, 0.85) : 0.0);
+  // Broken skies vary the most. Above about 0.8 the deck closes and only its thickness
+  // varies, so cloudy, rainy and stormy skies read as overcast, as in the other tiers.
+  float broken = pow(max(4.0 * c * (1.0 - c), 0.0), 0.85);
+  float spread = mix(0.15, 0.9, broken) * (1.0 - 0.75 * smoothstep(0.62, 0.9, c));
   return clamp(c + wm * spread, 0.0, 1.0);
 }
 
@@ -1676,6 +1677,10 @@ float shape(vec3 p, float cov, out float h, out vec3 q) {
   float prof = smoothstep(0.0, 0.11, h) * (1.0 - smoothstep(top * 0.55, top, h));
   float thr = mix(0.52, 0.06, cov > 0.0001 ? pow(cov, 0.85) : 0.0);
   float d = max(remap(base * prof, thr, 1.0, 0.0, 1.0), 0.0);
+  // Overcast: a stratus deck fills the gaps between cells, thicker where the cells are.
+  float deck = smoothstep(0.76, 0.96, cov);
+  float sprof = smoothstep(0.0, 0.06, h) * (1.0 - smoothstep(0.3, 0.7, h));
+  d = max(d, deck * sprof * (0.18 + 0.32 * base));
   return d * smoothstep(0.02, 0.26, cov);
 }
 
@@ -1702,7 +1707,7 @@ float lightDepth(vec3 p, float cov) {
   }
   float rest = clamp((CT - p.y) / (CT - CB), 0.0, 1.0);
   float deck = max(uCover - 0.58, 0.0) * 3.8 * (1.0 + 0.9 * uDark) * rest / max(uLightDir.y, 0.22);
-  return od * (SIG * 0.85 * (1.0 + 0.45 * uDark)) + deck;
+  return od * (SIG * (1.0 + 0.45 * uDark)) + deck;
 }
 
 // Multi-lobe phase function combining isotropic fill, broad forward scatter, a sharp
@@ -1755,13 +1760,14 @@ void main() {
       if (d > 0.001) {
         float sig = d * SIG * (1.0 + 0.55 * uDark);
         float od = lightDepth(p, cov);
-        // 3-octave multiple scattering approximation (direct + warm internal bounce).
-        float ms = exp(-od) * p0 + 0.52 * exp(-od * 0.34) * p1 + 0.24 * exp(-od * 0.11) * p2;
+        // 3-octave multiple scattering (Hillaire 2016: each octave halves extinction and
+        // weight), so shaded cores and bases stay darker than sunlit edges and tops.
+        float ms = exp(-od) * p0 + 0.5 * exp(-od * 0.5) * p1 + 0.25 * exp(-od * 0.25) * p2;
         // Powder darkening applies on front-lit edges while releasing backlit silver linings.
         float powder = mix(1.0 - 0.55 * exp(-sig * 0.45), 1.0, smoothstep(0.15, 0.8, mu));
         // Vertical and optical ambient occlusion keeps overcast and storm bases sculpted.
         float ao = mix(0.42, 1.0, smoothstep(0.0, 0.85, h)) * (0.55 + 0.45 * exp(-od * 0.25));
-        vec3 amb = mix(uAmbBot * (0.58 + 0.42 * ao), uAmbTop * (0.78 + 0.22 * ao), smoothstep(0.0, 0.9, h));
+        vec3 amb = mix(uAmbBot * (0.45 + 0.4 * ao), uAmbTop * (0.75 + 0.25 * ao), smoothstep(0.0, 0.9, h));
         vec3 S = uLightCol * ms * powder * GAIN + amb;
         // Per-sample exponential aerial perspective matching the standard tiers.
         S = mix(S, hz, (1.0 - exp(-t * 0.035)) * 0.85);
@@ -1903,7 +1909,8 @@ const QUALITY = {
   low: { scale: 0.34, steps: 16, light: 2, fps: 24 },
   medium: { scale: 0.5, steps: 26, light: 3, fps: 30 },
   high: { scale: 0.72, steps: 40, light: 4, fps: 60 },
-  cinema: { scale: 1, steps: 48, light: 5, fps: 30, dpr: 1.5, cloud: 0.5, maxCloudPx: 240000 },
+  // cloud: cloud pass pixels per CSS pixel, whatever the screen density, up to maxCloudPx.
+  cinema: { scale: 1, steps: 48, light: 5, fps: 30, dpr: 1.5, cloud: 0.75, maxCloudPx: 520000 },
 };
 
 // Temporal blend factor for cinema cloud history (0.86 corresponds to ~7-frame exponential decay).
@@ -1926,11 +1933,15 @@ class SkyRenderer {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.wantGL2 = !!options.webgl2;
+    this._onLostCb = options.onLost || null;
+    this._onRestoredCb = options.onRestored || null;
     this.failed = false;
+    this.lost = false;
     this.quality = null;
     this._onLost = (ev) => {
       ev.preventDefault();
       this.lost = true;
+      this._onLostCb?.();
     };
     this._onRestored = () => {
       this.lost = false;
@@ -1938,6 +1949,7 @@ class SkyRenderer {
       const q = this.requested;
       this.quality = null;
       if (q) this.setQuality(q);
+      this._onRestoredCb?.();
     };
     canvas.addEventListener("webglcontextlost", this._onLost);
     canvas.addEventListener("webglcontextrestored", this._onRestored);
@@ -1983,8 +1995,8 @@ class SkyRenderer {
     }
     this.gl = gl;
     this.gl2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
-    // Cinema renders its history in RGBA16F, which needs EXT_color_buffer_float.
-    this.cinemaOK = this.gl2 && !this.software && !!gl.getExtension("EXT_color_buffer_float");
+    // Cinema renders its history in RGBA16F, which needs a float/half-float color buffer extension.
+    this.cinemaOK = this.gl2 && !this.software && !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     this.program = null;
     this.cloud = null;
     this.shapeTex = this.detailTex = null;
@@ -2143,7 +2155,10 @@ class SkyRenderer {
         gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, z);
         if (z === 0) ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
         gl.uniform1f(bake.u.uZ, (z + 0.5) / size);
-        if (ok) gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (ok) {
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if ((z & 15) === 15) gl.flush();
+        }
       }
       if (ok && mips) gl.generateMipmap(gl.TEXTURE_3D);
       return tex;
@@ -2165,7 +2180,7 @@ class SkyRenderer {
 
   // Allocates ping-pong RGBA16F history targets at cloud pass resolution.
   _sizeClouds(w, h) {
-    if (this.hist && this.histW === w && this.histH === h) return;
+    if (this.hist && this.histW === w && this.histH === h) return true;
     const gl = this.gl;
     this._dropHistory();
     const make = () => {
@@ -2184,15 +2199,22 @@ class SkyRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
+    let ok = true;
     for (const tex of this.hist) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) ok = false;
+      else gl.clear(gl.COLOR_BUFFER_BIT);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!ok) {
+      this._dropHistory();
+      return false;
+    }
     this.histW = w;
     this.histH = h;
     this.histIdx = 0;
     this._reset = true;
+    return true;
   }
 
   _dropHistory() {
@@ -2211,6 +2233,8 @@ class SkyRenderer {
     const dpr = Math.min(window.devicePixelRatio || 1, q.dpr || 2);
     const w = Math.max(1, Math.round(cssW * dpr * q.scale));
     const h = Math.max(1, Math.round(cssH * dpr * q.scale));
+    this.cssW = cssW;
+    this.cssH = cssH;
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
@@ -2247,15 +2271,21 @@ class SkyRenderer {
   _drawClouds(s, v, w, h) {
     const gl = this.gl;
     const q = QUALITY[this.quality];
-    let cw = Math.max(1, Math.round(w * q.cloud));
-    let ch = Math.max(1, Math.round(h * q.cloud));
+    let cw = Math.max(1, Math.round((this.cssW || w) * q.cloud));
+    let ch = Math.max(1, Math.round((this.cssH || h) * q.cloud));
     // Cap offscreen cloud pixel count so large kiosk displays stay smooth at 30 FPS.
     if (q.maxCloudPx && cw * ch > q.maxCloudPx) {
       const k = Math.sqrt(q.maxCloudPx / (cw * ch));
       cw = Math.max(1, Math.round(cw * k));
       ch = Math.max(1, Math.round(ch * k));
     }
-    this._sizeClouds(cw, ch);
+    if (!this._sizeClouds(cw, ch)) {
+      console.warn("Cielo: cinema cloud framebuffer is unsupported here, using high");
+      this.cinemaOK = false;
+      this.quality = "high";
+      this._compile("high");
+      return false;
+    }
     const view = `${v.hfov}|${v.hMin}|${v.hMax}`;
     if (view !== this._view) {
       this._view = view;
@@ -2271,7 +2301,7 @@ class SkyRenderer {
       const delta =
         Math.abs(s.cover - this._prevSky.cover) * 8 +
         Math.abs(s.dark - this._prevSky.dark) * 6 +
-        Math.abs(s.altDeg - this._prevSky.altDeg) * 0.4;
+        Math.abs(Math.asin(clamp(s.sunDir[1], -1, 1)) - this._prevSky.sunAlt) * 23;
       if (delta > 0.02) histWeight = Math.max(0.25, CLOUD_HISTORY * Math.exp(-delta * 1.4));
     }
     const c = this.cloud;
@@ -2315,7 +2345,8 @@ class SkyRenderer {
     this._reset = false;
     this._prevPar = [v.par[0], v.par[1]];
     this._prevWind = [v.wind[0], v.wind[1]];
-    this._prevSky = { cover: s.cover, dark: s.dark, altDeg: s.altDeg };
+    // altDeg is not interpolated per frame, so the sun altitude comes from sunDir.
+    this._prevSky = { cover: s.cover, dark: s.dark, sunAlt: Math.asin(clamp(s.sunDir[1], -1, 1)) };
   }
 
   // Uploads smoothed sky state `s` and per-frame view/animation state `v`, then renders.
@@ -2324,7 +2355,9 @@ class SkyRenderer {
     if (this.failed || this.lost || !gl || !this.program || gl.isContextLost()) return;
     const w = this.canvas.width;
     const h = this.canvas.height;
-    if (this.cloud) this._drawClouds(s, v, w, h);
+    if (this.cloud && this._drawClouds(s, v, w, h) === false) {
+      if (this.failed || !this.program) return;
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.program);
@@ -2698,7 +2731,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 /* Sky hero */
 .hero { position: relative; height: var(--cw-sky-height, 220px); cursor: pointer; outline: none; overflow: hidden; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero.nogl canvas { display: none; }
+.hero.nogl canvas, .hero.canvas-off canvas { display: none; }
 .scrim { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(130% 100% at 0% 0%, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 62%); }
 .overlay {
   position: absolute; inset: 0; box-sizing: border-box;
@@ -2944,7 +2977,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 const TEMPLATE = `
 <ha-card>
   <div class="wrap">
-    <div class="hero" role="button" tabindex="0">
+    <div class="hero canvas-off" role="button" tabindex="0">
       <canvas aria-hidden="true"></canvas>
       <div class="scrim"></div>
       <div class="overlay">
@@ -2976,6 +3009,19 @@ const TEMPLATE = `
 
 const SCENERY = { none: 0, mountains: 1, hills: 2 };
 const IDLE_RESET_MS = 45000;
+
+// Shared LRU pool of cards currently holding a live WebGL context. Keeps total active
+// contexts safely below mobile browser limits (8 on Chrome Android, 16 on desktop).
+const ACTIVE_GL = new Set();
+
+function maxGlContexts() {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+  const coarse = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || coarse;
+  if (!mobile) return 12;
+  const minDim = typeof screen !== "undefined" ? Math.min(screen.width || 0, screen.height || 0) : 0;
+  return minDim >= 700 ? 6 : 4;
+}
 
 function normalizeForecast(list) {
   if (!Array.isArray(list)) return [];
@@ -3100,7 +3146,6 @@ class CieloWeatherCard extends HTMLElement {
   // Element lifecycle and observers
 
   _attach() {
-    this._ensureRenderer();
     if (!this._ro) {
       this._ro = new ResizeObserver(() => {
         this._layout();
@@ -3111,22 +3156,60 @@ class CieloWeatherCard extends HTMLElement {
       });
     }
     this._ro.observe(this._els.card);
-    if (!this._io && "IntersectionObserver" in window) {
-      this._io = new IntersectionObserver((entries) => {
-        this._visible = entries[entries.length - 1].isIntersecting;
-        this._startLoop();
-      });
+    this._ro.observe(this._els.deck);
+    if ("IntersectionObserver" in window) {
+      this._visible = null;
+      if (!this._io) {
+        this._io = new IntersectionObserver(
+          (entries) => {
+            this._onIntersect(entries[entries.length - 1].isIntersecting);
+          },
+          { rootMargin: "40px 0px" }
+        );
+      }
+      this._io.observe(this._els.hero);
+      const r = this._els.hero.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.bottom >= -40 && r.top <= (window.innerHeight || 900) + 40) {
+        this._onIntersect(true);
+      }
+    } else {
+      this._visible = true;
+      this._ensureRenderer();
     }
-    this._io?.observe(this._els.hero);
     document.addEventListener("visibilitychange", this._onVisibility);
     this._scheduleMinute();
-    this._ro.observe(this._els.deck);
     if (this._hass) {
       this._maybeSubscribe();
       this._updateAll();
     }
     this._layout();
     this._startLoop();
+  }
+
+  _onIntersect(vis) {
+    if (this._visible === vis) return;
+    this._visible = vis;
+    if (vis) {
+      clearTimeout(this._releaseTimer);
+      if (this._renderer) {
+        ACTIVE_GL.delete(this);
+        ACTIVE_GL.add(this);
+      } else {
+        this._ensureRenderer();
+      }
+      this._requestStill();
+      this._startLoop();
+    } else {
+      cancelAnimationFrame(this._raf);
+      this._raf = 0;
+      clearTimeout(this._releaseTimer);
+      // Release off-screen WebGL contexts promptly so scrolling pages never hit mobile caps.
+      const delay = ACTIVE_GL.size >= Math.max(2, maxGlContexts() - 1) ? 200 : 1800;
+      this._releaseTimer = setTimeout(() => {
+        if (this._visible || !this._renderer) return;
+        this._releaseRenderer();
+      }, delay);
+    }
   }
 
   // Align periodic refreshes to the minute boundary so the clock and "now"
@@ -3143,6 +3226,8 @@ class CieloWeatherCard extends HTMLElement {
     this._raf = 0;
     clearTimeout(this._minuteTimer);
     clearTimeout(this._idleTimer);
+    clearTimeout(this._releaseTimer);
+    clearTimeout(this._recoverTimer);
     this._ro?.disconnect();
     this._io?.disconnect();
     document.removeEventListener("visibilitychange", this._onVisibility);
@@ -3152,9 +3237,7 @@ class CieloWeatherCard extends HTMLElement {
     clearTimeout(this._disposeTimer);
     this._disposeTimer = setTimeout(() => {
       if (this._connected) return;
-      this._renderer?.dispose();
-      this._renderer = null;
-      this._sky = null;
+      this._releaseRenderer();
     }, 4000);
   }
 
@@ -3208,14 +3291,8 @@ class CieloWeatherCard extends HTMLElement {
     this._still = c.animations === false || reduce || this._perfStill === true;
     if (this._renderer && this._qualityName() === "cinema" && !this._renderer.gl2 && !this._renderer.software) {
       // Canvas elements cannot switch from WebGL 1 to WebGL 2 in place; replace the canvas to upgrade.
-      this._renderer.dispose();
-      this._renderer = null;
-      this._sky = null;
-      const canvas = document.createElement("canvas");
-      canvas.setAttribute("aria-hidden", "true");
-      this._els.canvas.replaceWith(canvas);
-      this._els.canvas = canvas;
-      if (this._connected) this._ensureRenderer();
+      this._releaseRenderer();
+      if (this._connected && this._visible === true) this._ensureRenderer();
     } else if (this._renderer) {
       this._renderer.setQuality(this._qualityName());
       if (this._renderer.failed) this._noGL();
@@ -4063,29 +4140,115 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   _ensureRenderer() {
-    if (this._renderer || this._glFailed || !this._els) return;
-    const r = new SkyRenderer(this._els.canvas, { webgl2: this._qualityName() === "cinema" });
+    if (this._renderer || this._glFailed || !this._els || !this._connected || this._visible !== true) return;
+    const cap = maxGlContexts();
+    if (ACTIVE_GL.size >= cap) {
+      // Prefer evicting an off-screen card first; otherwise evict the oldest active card.
+      let victim = null;
+      for (const card of ACTIVE_GL) {
+        if (card !== this && !card._visible) {
+          victim = card;
+          break;
+        }
+      }
+      if (!victim) {
+        for (const card of ACTIVE_GL) {
+          if (card !== this) {
+            victim = card;
+            break;
+          }
+        }
+      }
+      if (victim) victim._releaseRenderer();
+    }
+    const r = new SkyRenderer(this._els.canvas, {
+      webgl2: this._qualityName() === "cinema",
+      onLost: () => this._onContextLost(),
+      onRestored: () => this._onContextRestored(),
+    });
     if (!r.failed && !this._autoQuality) this._guessQuality(r);
     if (!r.failed) r.setQuality(this._qualityName());
     if (r.failed) {
+      r.dispose();
       this._noGL();
       return;
     }
     this._renderer = r;
-    this._els.hero.classList.remove("nogl");
+    ACTIVE_GL.delete(this);
+    ACTIVE_GL.add(this);
+    this._els.hero.classList.remove("nogl", "canvas-off");
     this._layout();
+  }
+
+  _releaseRenderer() {
+    clearTimeout(this._releaseTimer);
+    clearTimeout(this._recoverTimer);
+    cancelAnimationFrame(this._raf);
+    this._raf = 0;
+    ACTIVE_GL.delete(this);
+    if (this._renderer) {
+      this._renderer.dispose();
+      this._renderer = null;
+      this._sky = null;
+      // dispose() calls loseContext(), permanently marking the canvas lost; swap in a fresh element.
+      if (this._els?.canvas) {
+        const canvas = document.createElement("canvas");
+        canvas.setAttribute("aria-hidden", "true");
+        this._els.canvas.replaceWith(canvas);
+        this._els.canvas = canvas;
+      }
+    }
+    this._els?.hero.classList.add("canvas-off");
+    this._paintFallback();
+  }
+
+  _onContextLost() {
+    cancelAnimationFrame(this._raf);
+    this._raf = 0;
+    this._els?.hero.classList.add("canvas-off");
+    this._paintFallback();
+    // If the browser does not auto-restore (e.g. context-limit eviction), rebuild on a fresh canvas.
+    clearTimeout(this._recoverTimer);
+    this._recoverTimer = setTimeout(() => {
+      if (!this._connected || !this._renderer?.lost) return;
+      if ((this._lostCount || 0) >= 3) {
+        this._releaseRenderer();
+        this._noGL();
+        return;
+      }
+      this._lostCount = (this._lostCount || 0) + 1;
+      this._releaseRenderer();
+      if (this._visible === true) {
+        this._ensureRenderer();
+        this._requestStill();
+        this._startLoop();
+      }
+    }, 1200);
+  }
+
+  _onContextRestored() {
+    clearTimeout(this._recoverTimer);
+    this._lostCount = 0;
+    if (!this._renderer || this._renderer.failed) {
+      this._noGL();
+      return;
+    }
+    this._els?.hero.classList.remove("canvas-off");
+    this._layout();
+    this._requestStill();
+    this._startLoop();
   }
 
   _noGL() {
     this._glFailed = true;
-    this._renderer = null;
-    this._els.hero.classList.add("nogl");
+    this._releaseRenderer();
+    this._els?.hero.classList.add("nogl");
     this._paintFallback();
   }
 
   _paintFallback() {
     const s = this._skyTarget;
-    if (!this._glFailed || !s) return;
+    if (!this._els || !s) return;
     const k = s.exposure;
     this._els.hero.style.background = `linear-gradient(to bottom, ${linCss(s.zenith, k)}, ${linCss(s.horizon, k)} calc(100% - var(--cw-ground) - 20px), ${linCss(s.ridge, k * 0.75)} calc(100% - var(--cw-ground)))`;
   }
@@ -4146,7 +4309,7 @@ class CieloWeatherCard extends HTMLElement {
     this._skyInput = input;
     this._skyTarget = buildSkyTarget(input);
     this._targetStamp = performance.now();
-    if (this._glFailed) this._paintFallback();
+    this._paintFallback();
     this._requestStill();
     this._startLoop();
   }
@@ -4161,7 +4324,7 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   _shouldRun() {
-    return this._connected && !this._still && !document.hidden && this._visible !== false && this._renderer && !this._renderer.failed && this._skyTarget;
+    return this._connected && !this._still && !document.hidden && this._visible === true && this._renderer && !this._renderer.failed && !this._renderer.lost && this._skyTarget;
   }
 
   _startLoop() {

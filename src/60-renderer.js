@@ -8,7 +8,8 @@ const QUALITY = {
   low: { scale: 0.34, steps: 16, light: 2, fps: 24 },
   medium: { scale: 0.5, steps: 26, light: 3, fps: 30 },
   high: { scale: 0.72, steps: 40, light: 4, fps: 60 },
-  cinema: { scale: 1, steps: 48, light: 5, fps: 30, dpr: 1.5, cloud: 0.5, maxCloudPx: 240000 },
+  // cloud: cloud pass pixels per CSS pixel, whatever the screen density, up to maxCloudPx.
+  cinema: { scale: 1, steps: 48, light: 5, fps: 30, dpr: 1.5, cloud: 0.75, maxCloudPx: 520000 },
 };
 
 // Temporal blend factor for cinema cloud history (0.86 corresponds to ~7-frame exponential decay).
@@ -31,11 +32,15 @@ class SkyRenderer {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.wantGL2 = !!options.webgl2;
+    this._onLostCb = options.onLost || null;
+    this._onRestoredCb = options.onRestored || null;
     this.failed = false;
+    this.lost = false;
     this.quality = null;
     this._onLost = (ev) => {
       ev.preventDefault();
       this.lost = true;
+      this._onLostCb?.();
     };
     this._onRestored = () => {
       this.lost = false;
@@ -43,6 +48,7 @@ class SkyRenderer {
       const q = this.requested;
       this.quality = null;
       if (q) this.setQuality(q);
+      this._onRestoredCb?.();
     };
     canvas.addEventListener("webglcontextlost", this._onLost);
     canvas.addEventListener("webglcontextrestored", this._onRestored);
@@ -88,8 +94,8 @@ class SkyRenderer {
     }
     this.gl = gl;
     this.gl2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
-    // Cinema renders its history in RGBA16F, which needs EXT_color_buffer_float.
-    this.cinemaOK = this.gl2 && !this.software && !!gl.getExtension("EXT_color_buffer_float");
+    // Cinema renders its history in RGBA16F, which needs a float/half-float color buffer extension.
+    this.cinemaOK = this.gl2 && !this.software && !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     this.program = null;
     this.cloud = null;
     this.shapeTex = this.detailTex = null;
@@ -248,7 +254,10 @@ class SkyRenderer {
         gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, z);
         if (z === 0) ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
         gl.uniform1f(bake.u.uZ, (z + 0.5) / size);
-        if (ok) gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (ok) {
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if ((z & 15) === 15) gl.flush();
+        }
       }
       if (ok && mips) gl.generateMipmap(gl.TEXTURE_3D);
       return tex;
@@ -270,7 +279,7 @@ class SkyRenderer {
 
   // Allocates ping-pong RGBA16F history targets at cloud pass resolution.
   _sizeClouds(w, h) {
-    if (this.hist && this.histW === w && this.histH === h) return;
+    if (this.hist && this.histW === w && this.histH === h) return true;
     const gl = this.gl;
     this._dropHistory();
     const make = () => {
@@ -289,15 +298,22 @@ class SkyRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
+    let ok = true;
     for (const tex of this.hist) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) ok = false;
+      else gl.clear(gl.COLOR_BUFFER_BIT);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!ok) {
+      this._dropHistory();
+      return false;
+    }
     this.histW = w;
     this.histH = h;
     this.histIdx = 0;
     this._reset = true;
+    return true;
   }
 
   _dropHistory() {
@@ -316,6 +332,8 @@ class SkyRenderer {
     const dpr = Math.min(window.devicePixelRatio || 1, q.dpr || 2);
     const w = Math.max(1, Math.round(cssW * dpr * q.scale));
     const h = Math.max(1, Math.round(cssH * dpr * q.scale));
+    this.cssW = cssW;
+    this.cssH = cssH;
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
@@ -352,15 +370,21 @@ class SkyRenderer {
   _drawClouds(s, v, w, h) {
     const gl = this.gl;
     const q = QUALITY[this.quality];
-    let cw = Math.max(1, Math.round(w * q.cloud));
-    let ch = Math.max(1, Math.round(h * q.cloud));
+    let cw = Math.max(1, Math.round((this.cssW || w) * q.cloud));
+    let ch = Math.max(1, Math.round((this.cssH || h) * q.cloud));
     // Cap offscreen cloud pixel count so large kiosk displays stay smooth at 30 FPS.
     if (q.maxCloudPx && cw * ch > q.maxCloudPx) {
       const k = Math.sqrt(q.maxCloudPx / (cw * ch));
       cw = Math.max(1, Math.round(cw * k));
       ch = Math.max(1, Math.round(ch * k));
     }
-    this._sizeClouds(cw, ch);
+    if (!this._sizeClouds(cw, ch)) {
+      console.warn("Cielo: cinema cloud framebuffer is unsupported here, using high");
+      this.cinemaOK = false;
+      this.quality = "high";
+      this._compile("high");
+      return false;
+    }
     const view = `${v.hfov}|${v.hMin}|${v.hMax}`;
     if (view !== this._view) {
       this._view = view;
@@ -376,7 +400,7 @@ class SkyRenderer {
       const delta =
         Math.abs(s.cover - this._prevSky.cover) * 8 +
         Math.abs(s.dark - this._prevSky.dark) * 6 +
-        Math.abs(s.altDeg - this._prevSky.altDeg) * 0.4;
+        Math.abs(Math.asin(clamp(s.sunDir[1], -1, 1)) - this._prevSky.sunAlt) * 23;
       if (delta > 0.02) histWeight = Math.max(0.25, CLOUD_HISTORY * Math.exp(-delta * 1.4));
     }
     const c = this.cloud;
@@ -420,7 +444,8 @@ class SkyRenderer {
     this._reset = false;
     this._prevPar = [v.par[0], v.par[1]];
     this._prevWind = [v.wind[0], v.wind[1]];
-    this._prevSky = { cover: s.cover, dark: s.dark, altDeg: s.altDeg };
+    // altDeg is not interpolated per frame, so the sun altitude comes from sunDir.
+    this._prevSky = { cover: s.cover, dark: s.dark, sunAlt: Math.asin(clamp(s.sunDir[1], -1, 1)) };
   }
 
   // Uploads smoothed sky state `s` and per-frame view/animation state `v`, then renders.
@@ -429,7 +454,9 @@ class SkyRenderer {
     if (this.failed || this.lost || !gl || !this.program || gl.isContextLost()) return;
     const w = this.canvas.width;
     const h = this.canvas.height;
-    if (this.cloud) this._drawClouds(s, v, w, h);
+    if (this.cloud && this._drawClouds(s, v, w, h) === false) {
+      if (this.failed || !this.program) return;
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.program);
