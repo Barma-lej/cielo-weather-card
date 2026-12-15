@@ -1,7 +1,7 @@
 // WebGL host for the procedural sky shader.
 // Renders a full-screen triangle at a scaled internal resolution and relies on compositor
 // upscaling to keep fill-rate cost low. Cinema quality switches to WebGL 2, accumulating a
-// half-resolution volumetric cloud pass in an RGBA16F history buffer before compositing.
+// reduced-resolution volumetric cloud pass in an RGBA16F history buffer before compositing.
 
 const QUALITY = {
   lite: { scale: 0.25, steps: 12, light: 1, fps: 15 },

@@ -1,10 +1,10 @@
 // ---- 00-header.js ----
 /*!
- * Cielo Weather Card 0.1.0
+ * Cielo Weather Card 0.1.1
  * A living sky for Home Assistant weather entities.
  * Generated from src/ via build.mjs. Edit the source modules rather than this bundle.
  */
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const CARD_TYPE = "cielo-weather-card";
 const EDITOR_TYPE = "cielo-weather-card-editor";
 
@@ -1601,7 +1601,7 @@ void main() {
 
 // ---- 55-cinema.js ----
 // Cinema quality tier (WebGL 2 / GLSL ES 3.00).
-// Renders clouds in a dedicated half-resolution pass into a ping-pong RGBA16F history
+// Renders clouds in a dedicated reduced-resolution pass into a ping-pong RGBA16F history
 // buffer with temporal reprojection for wind drift and pointer parallax. Shapes come
 // from tileable 3D Perlin-Worley and Worley volumes baked once on the GPU; shading
 // combines multi-lobe Henyey-Greenstein scattering, 3-octave multiple scattering,
@@ -1657,7 +1657,8 @@ float coverage(vec3 p) {
   float wm = clamp((weather(p) - 0.5) * 1.9, -0.5, 0.5);
   // Broken skies vary the most. Above about 0.8 the deck closes and only its thickness
   // varies, so cloudy, rainy and stormy skies read as overcast, as in the other tiers.
-  float broken = pow(max(4.0 * c * (1.0 - c), 0.0), 0.85);
+  float m = max(4.0 * c * (1.0 - c), 0.0);
+  float broken = m > 0.0001 ? pow(m, 0.85) : 0.0;
   float spread = mix(0.15, 0.9, broken) * (1.0 - 0.75 * smoothstep(0.62, 0.9, c));
   return clamp(c + wm * spread, 0.0, 1.0);
 }
@@ -1678,9 +1679,10 @@ float shape(vec3 p, float cov, out float h, out vec3 q) {
   float thr = mix(0.52, 0.06, cov > 0.0001 ? pow(cov, 0.85) : 0.0);
   float d = max(remap(base * prof, thr, 1.0, 0.0, 1.0), 0.0);
   // Overcast: a stratus deck fills the gaps between cells, thicker where the cells are.
-  float deck = smoothstep(0.76, 0.96, cov);
+  // It follows the sky's overall cover, so broken and windy skies keep their gaps.
+  float deck = smoothstep(0.72, 0.9, uCover) * smoothstep(0.6, 0.85, cov);
   float sprof = smoothstep(0.0, 0.06, h) * (1.0 - smoothstep(0.3, 0.7, h));
-  d = max(d, deck * sprof * (0.18 + 0.32 * base));
+  d = max(d, deck * sprof * (0.24 + 0.36 * base));
   return d * smoothstep(0.02, 0.26, cov);
 }
 
@@ -1741,6 +1743,10 @@ void main() {
     float p0 = phase(mu, 1.0);
     float p1 = phase(mu, 0.45);
     float p2 = phase(mu, 0.15);
+    // Light diffused through thick cloud: two-stream transmission falls off as 1 / depth,
+    // not exponentially. Weighted up as the sky closes, so overcast stays a bright grey
+    // with a lighter patch toward the sun, while cumulus keep their contrast.
+    float pd = phase(mu, 0.3) * (0.12 + 0.3 * smoothstep(0.6, 0.95, uCover));
     float px = uHfov / uRes.x;
     float T = 1.0;
     vec3 acc = vec3(0.0);
@@ -1768,7 +1774,7 @@ void main() {
         // Vertical and optical ambient occlusion keeps overcast and storm bases sculpted.
         float ao = mix(0.42, 1.0, smoothstep(0.0, 0.85, h)) * (0.55 + 0.45 * exp(-od * 0.25));
         vec3 amb = mix(uAmbBot * (0.45 + 0.4 * ao), uAmbTop * (0.75 + 0.25 * ao), smoothstep(0.0, 0.9, h));
-        vec3 S = uLightCol * ms * powder * GAIN + amb;
+        vec3 S = uLightCol * (ms * powder * GAIN + pd / (1.0 + 0.11 * od)) + amb;
         // Per-sample exponential aerial perspective matching the standard tiers.
         S = mix(S, hz, (1.0 - exp(-t * 0.035)) * 0.85);
         float a = T * (1.0 - exp(-sig * dt));
@@ -1902,7 +1908,7 @@ void main() {
 // WebGL host for the procedural sky shader.
 // Renders a full-screen triangle at a scaled internal resolution and relies on compositor
 // upscaling to keep fill-rate cost low. Cinema quality switches to WebGL 2, accumulating a
-// half-resolution volumetric cloud pass in an RGBA16F history buffer before compositing.
+// reduced-resolution volumetric cloud pass in an RGBA16F history buffer before compositing.
 
 const QUALITY = {
   lite: { scale: 0.25, steps: 12, light: 1, fps: 15 },

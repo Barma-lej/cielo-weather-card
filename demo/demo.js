@@ -32,6 +32,20 @@ const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const params = new URLSearchParams(location.search);
 
+// The demo opens in the cinema tier wherever the browser can run it (WebGL 2 with float
+// render targets), matching the README images. The card still steps down to high on
+// devices that cannot keep up, and Auto stays one tap away.
+function cinemaCapable() {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const ok = !!gl && !!gl.getExtension("EXT_color_buffer_float");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 const DEFAULTS = {
   city: "rome",
   cond: "mixed",
@@ -39,7 +53,7 @@ const DEFAULTS = {
   timefmt: "language",
   layout: "card",
   scenery: "mountains",
-  quality: "auto",
+  quality: cinemaCapable() ? "cinema" : "auto",
   width: 440,
   height: 220,
 };

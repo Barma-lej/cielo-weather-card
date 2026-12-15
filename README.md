@@ -40,6 +40,8 @@ Below the horizon sit key weather metrics, a smooth temperature curve, and a mul
   <img alt="Cielo Weather Card across nine global scenes: sunset in Rome, snowfall in Oslo, a partly cloudy night in Tokyo, a nighttime storm in Singapore, rain in London, midday winter light in Reykjavik, summer noon in Sydney, an evening thunderstorm in New York, and polar night in Longyearbyen" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/wall-light.svg">
 </picture>
 
+Every image here is rendered by the card itself with `quality: cinema`. The default `auto` tier draws lighter clouds so it stays smooth on any device; see [Performance](#performance).
+
 ## Wall panel mode
 
 Set `layout: kiosk` to turn Cielo into a dedicated ambient display for mounted tablets. The sky stretches edge to edge behind a large clock and date, while the forecast settles onto a frosted glass sheet along the bottom. In landscape orientation, the hourly curve and daily outlook sit side by side; in portrait, the clock rises to the top like a lock screen so the horizon stays open.
@@ -140,7 +142,7 @@ On the client, Cielo adapts automatically to protect battery and GPU headroom:
 - **Scaled canvas and frame caps** draw at a fraction of native pixel density, capped between 15 and 60 FPS by quality preset.
 - **Idle pause** suspends rendering whenever the card leaves the viewport, the tab moves to the background, or the dashboard closes.
 - **Adaptive tiers** (`quality: auto`) pick a starting preset from CPU cores and device memory, then step down through medium, low, lite, and minute-interval snapshots if frame times slip.
-- **Cinema tier** (`quality: cinema`) uses WebGL 2 to precompute tileable 3D Perlin-Worley cloud volumes (~9 MB VRAM), raymarch clouds at half resolution with temporal reprojection, and add radial light shafts. Devices without WebGL 2 or floating-point render targets fall back cleanly to `high`, and sustained frame drops automatically step down to `high`.
+- **Cinema tier** (`quality: cinema`) uses WebGL 2 to precompute tileable 3D Perlin-Worley cloud volumes (~9 MB VRAM), raymarch clouds at three quarters of the CSS resolution (up to about 0.5 megapixels) with temporal reprojection, and add radial light shafts. Devices without WebGL 2 or floating-point render targets fall back cleanly to `high`, and sustained frame drops automatically step down to `high`.
 - **Hardware fallbacks** switch straight to static rendering on software GPUs (such as VMs or basic kiosks) and fall back to a matched CSS sky gradient when WebGL is unavailable.
 - **Reduced motion** honors both `animations: false` and the system reduced-motion setting.
 

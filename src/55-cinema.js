@@ -1,5 +1,5 @@
 // Cinema quality tier (WebGL 2 / GLSL ES 3.00).
-// Renders clouds in a dedicated half-resolution pass into a ping-pong RGBA16F history
+// Renders clouds in a dedicated reduced-resolution pass into a ping-pong RGBA16F history
 // buffer with temporal reprojection for wind drift and pointer parallax. Shapes come
 // from tileable 3D Perlin-Worley and Worley volumes baked once on the GPU; shading
 // combines multi-lobe Henyey-Greenstein scattering, 3-octave multiple scattering,
@@ -36,7 +36,7 @@ const float SHAPE = 0.10986328125;
 const float DETAIL = 0.87890625;
 // Converts legacy wind offsets (in 0.45x noise space) back into world units.
 const float WIND_K = 2.2222222;
-const float SIG = 6.2;
+const float SIG = 12.0;
 const float GAIN = 0.96;
 
 float remap(float v, float a, float b, float c, float d) {
@@ -53,9 +53,11 @@ float weather(vec3 p) {
 float coverage(vec3 p) {
   float c = clamp(uCover, 0.0, 1.0);
   float wm = clamp((weather(p) - 0.5) * 1.9, -0.5, 0.5);
-  // Peak modulation in broken skies while retaining subtle thickness breaks in overcast decks.
+  // Broken skies vary the most. Above about 0.8 the deck closes and only its thickness
+  // varies, so cloudy, rainy and stormy skies read as overcast, as in the other tiers.
   float m = max(4.0 * c * (1.0 - c), 0.0);
-  float spread = mix(0.2, 0.9, m > 0.0001 ? pow(m, 0.85) : 0.0);
+  float broken = m > 0.0001 ? pow(m, 0.85) : 0.0;
+  float spread = mix(0.15, 0.9, broken) * (1.0 - 0.75 * smoothstep(0.62, 0.9, c));
   return clamp(c + wm * spread, 0.0, 1.0);
 }
 
@@ -74,6 +76,11 @@ float shape(vec3 p, float cov, out float h, out vec3 q) {
   float prof = smoothstep(0.0, 0.11, h) * (1.0 - smoothstep(top * 0.55, top, h));
   float thr = mix(0.52, 0.06, cov > 0.0001 ? pow(cov, 0.85) : 0.0);
   float d = max(remap(base * prof, thr, 1.0, 0.0, 1.0), 0.0);
+  // Overcast: a stratus deck fills the gaps between cells, thicker where the cells are.
+  // It follows the sky's overall cover, so broken and windy skies keep their gaps.
+  float deck = smoothstep(0.72, 0.9, uCover) * smoothstep(0.6, 0.85, cov);
+  float sprof = smoothstep(0.0, 0.06, h) * (1.0 - smoothstep(0.3, 0.7, h));
+  d = max(d, deck * sprof * (0.24 + 0.36 * base));
   return d * smoothstep(0.02, 0.26, cov);
 }
 
@@ -100,7 +107,7 @@ float lightDepth(vec3 p, float cov) {
   }
   float rest = clamp((CT - p.y) / (CT - CB), 0.0, 1.0);
   float deck = max(uCover - 0.58, 0.0) * 3.8 * (1.0 + 0.9 * uDark) * rest / max(uLightDir.y, 0.22);
-  return od * (SIG * 0.85 * (1.0 + 0.45 * uDark)) + deck;
+  return od * (SIG * (1.0 + 0.45 * uDark)) + deck;
 }
 
 // Multi-lobe phase function combining isotropic fill, broad forward scatter, a sharp
@@ -134,6 +141,10 @@ void main() {
     float p0 = phase(mu, 1.0);
     float p1 = phase(mu, 0.45);
     float p2 = phase(mu, 0.15);
+    // Light diffused through thick cloud: two-stream transmission falls off as 1 / depth,
+    // not exponentially. Weighted up as the sky closes, so overcast stays a bright grey
+    // with a lighter patch toward the sun, while cumulus keep their contrast.
+    float pd = phase(mu, 0.3) * (0.12 + 0.3 * smoothstep(0.6, 0.95, uCover));
     float px = uHfov / uRes.x;
     float T = 1.0;
     vec3 acc = vec3(0.0);
@@ -153,14 +164,15 @@ void main() {
       if (d > 0.001) {
         float sig = d * SIG * (1.0 + 0.55 * uDark);
         float od = lightDepth(p, cov);
-        // 3-octave multiple scattering approximation (direct + warm internal bounce).
-        float ms = exp(-od) * p0 + 0.52 * exp(-od * 0.34) * p1 + 0.24 * exp(-od * 0.11) * p2;
+        // 3-octave multiple scattering (Hillaire 2016: each octave halves extinction and
+        // weight), so shaded cores and bases stay darker than sunlit edges and tops.
+        float ms = exp(-od) * p0 + 0.5 * exp(-od * 0.5) * p1 + 0.25 * exp(-od * 0.25) * p2;
         // Powder darkening applies on front-lit edges while releasing backlit silver linings.
         float powder = mix(1.0 - 0.55 * exp(-sig * 0.45), 1.0, smoothstep(0.15, 0.8, mu));
         // Vertical and optical ambient occlusion keeps overcast and storm bases sculpted.
         float ao = mix(0.42, 1.0, smoothstep(0.0, 0.85, h)) * (0.55 + 0.45 * exp(-od * 0.25));
-        vec3 amb = mix(uAmbBot * (0.58 + 0.42 * ao), uAmbTop * (0.78 + 0.22 * ao), smoothstep(0.0, 0.9, h));
-        vec3 S = uLightCol * ms * powder * GAIN + amb;
+        vec3 amb = mix(uAmbBot * (0.45 + 0.4 * ao), uAmbTop * (0.75 + 0.25 * ao), smoothstep(0.0, 0.9, h));
+        vec3 S = uLightCol * (ms * powder * GAIN + pd / (1.0 + 0.11 * od)) + amb;
         // Per-sample exponential aerial perspective matching the standard tiers.
         S = mix(S, hz, (1.0 - exp(-t * 0.035)) * 0.85);
         float a = T * (1.0 - exp(-sig * dt));
