@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+# Internal development material, not published: the tools that render the README
+# images, and local settings
+tools/
+.claude/

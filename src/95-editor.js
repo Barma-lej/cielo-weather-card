@@ -1,0 +1,139 @@
+// Visual configuration editor backed by Home Assistant's ha-form schema renderer.
+
+async function loadHaForm() {
+  if (customElements.get("ha-form")) return;
+  try {
+    const helpers = await window.loadCardHelpers?.();
+    const card = await helpers?.createCardElement({ type: "entities", entities: [] });
+    await card?.constructor?.getConfigElement?.();
+  } catch (err) {
+    /* Fall back to YAML editing if ha-form cannot be loaded. */
+  }
+}
+
+function editorSchema(hass, config) {
+  const kiosk = config?.layout === "kiosk";
+  const opt = (prefix, values) => values.map((value) => ({ value, label: t(hass, `${prefix}_${value}`) }));
+  return [
+    { name: "entity", required: true, selector: { entity: { filter: { domain: "weather" } } } },
+    {
+      type: "grid",
+      name: "",
+      schema: [
+        { name: "name", selector: { text: {} } },
+        { name: "layout", selector: { select: { mode: "dropdown", options: opt("layout", ["card", "kiosk"]) } } },
+      ],
+    },
+    {
+      name: "content",
+      type: "expandable",
+      flatten: true,
+      title: t(hass, "section_content"),
+      schema: [
+        {
+          type: "grid",
+          name: "",
+          schema: [
+            { name: "show_metrics", selector: { boolean: {} } },
+            { name: "show_hourly", selector: { boolean: {} } },
+            { name: "show_daily", selector: { boolean: {} } },
+            ...(kiosk ? [{ name: "show_clock", selector: { boolean: {} } }] : []),
+          ],
+        },
+        {
+          name: "metrics",
+          selector: {
+            select: {
+              multiple: true,
+              reorder: true,
+              mode: "list",
+              options: METRIC_KEYS.map((value) => ({ value, label: t(hass, value) })),
+            },
+          },
+        },
+        {
+          type: "grid",
+          name: "",
+          schema: [
+            { name: "hours_to_show", selector: { number: { min: 6, max: 72, step: 1, mode: "box" } } },
+            { name: "forecast_days", selector: { number: { min: 1, max: 14, step: 1, mode: "box" } } },
+            { name: "decimals", selector: { number: { min: 0, max: 2, step: 1, mode: "box" } } },
+          ],
+        },
+      ],
+    },
+    {
+      name: "sky",
+      type: "expandable",
+      flatten: true,
+      title: t(hass, "section_sky"),
+      schema: [
+        {
+          type: "grid",
+          name: "",
+          schema: [
+            { name: "scenery", selector: { select: { mode: "dropdown", options: opt("scenery", ["mountains", "hills", "none"]) } } },
+            { name: "quality", selector: { select: { mode: "dropdown", options: opt("quality", ["auto", "low", "medium", "high", "cinema"]) } } },
+          ],
+        },
+        ...(kiosk ? [] : [{ name: "sky_height", selector: { number: { min: 140, max: 420, step: 10, mode: "slider", unit_of_measurement: "px" } } }]),
+        {
+          type: "grid",
+          name: "",
+          schema: [
+            { name: "animations", selector: { boolean: {} } },
+            { name: "parallax", selector: { boolean: {} } },
+          ],
+        },
+      ],
+    },
+  ];
+}
+
+class CieloWeatherCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    this._render();
+  }
+
+  set hass(hass) {
+    const langChanged = this._hass?.language !== hass?.language;
+    this._hass = hass;
+    if (langChanged) this._schema = null;
+    this._render();
+  }
+
+  connectedCallback() {
+    loadHaForm()
+      .then(() => customElements.whenDefined("ha-form"))
+      .then(() => this._render());
+  }
+
+  _render() {
+    if (!this._hass || !this._config || !customElements.get("ha-form")) return;
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.addEventListener("value-changed", (ev) => {
+        const config = { ...ev.detail.value };
+        for (const [key, value] of Object.entries(DEFAULTS)) {
+          if (JSON.stringify(config[key]) === JSON.stringify(value)) delete config[key];
+        }
+        for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined) delete config[key];
+        this._config = config;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+      });
+      this.appendChild(this._form);
+    }
+    // Rebuild the ha-form schema whenever the active language or kiosk layout mode changes.
+    const key = `${langOf(this._hass)}|${this._config.layout === "kiosk"}`;
+    if (this._schemaKey !== key) {
+      this._schema = editorSchema(this._hass, this._config);
+      this._schemaKey = key;
+    }
+    this._form.hass = this._hass;
+    this._form.data = { ...DEFAULTS, ...this._config };
+    this._form.schema = this._schema;
+    this._form.computeLabel = (s) => t(this._hass, `editor_${s.name}`, null) ?? s.name;
+    this._form.computeHelper = (s) => t(this._hass, `helper_${s.name}`, null);
+  }
+}
