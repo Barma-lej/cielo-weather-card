@@ -1,10 +1,10 @@
 // ---- 00-header.js ----
 /*!
- * Cielo Weather Card 0.1.3
+ * Cielo Weather Card 0.1.4
  * A living sky for Home Assistant weather entities.
  * Generated from src/ via build.mjs. Edit the source modules rather than this bundle.
  */
-const VERSION = "0.1.3";
+const VERSION = "0.1.4";
 const CARD_TYPE = "cielo-weather-card";
 const EDITOR_TYPE = "cielo-weather-card-editor";
 
@@ -62,6 +62,8 @@ const STRINGS = {
     cloud_coverage: "Cloud cover",
     sunrise: "Sunrise",
     sunset: "Sunset",
+    polar_night: "Polar night",
+    midnight_sun: "Midnight sun",
     uv_low: "Low",
     uv_moderate: "Moderate",
     uv_high: "High",
@@ -142,6 +144,8 @@ const STRINGS = {
     cloud_coverage: "Nuvolosità",
     sunrise: "Alba",
     sunset: "Tramonto",
+    polar_night: "Notte polare",
+    midnight_sun: "Sole di mezzanotte",
     uv_low: "Basso",
     uv_moderate: "Moderato",
     uv_high: "Alto",
@@ -222,6 +226,8 @@ const STRINGS = {
     cloud_coverage: "Bewölkung",
     sunrise: "Sonnenaufgang",
     sunset: "Sonnenuntergang",
+    polar_night: "Polarnacht",
+    midnight_sun: "Mitternachtssonne",
     uv_low: "Niedrig",
     uv_moderate: "Mäßig",
     uv_high: "Hoch",
@@ -302,6 +308,8 @@ const STRINGS = {
     cloud_coverage: "Couverture nuageuse",
     sunrise: "Lever du soleil",
     sunset: "Coucher du soleil",
+    polar_night: "Nuit polaire",
+    midnight_sun: "Soleil de minuit",
     uv_low: "Faible",
     uv_moderate: "Modéré",
     uv_high: "Élevé",
@@ -382,6 +390,8 @@ const STRINGS = {
     cloud_coverage: "Nubosidad",
     sunrise: "Amanecer",
     sunset: "Atardecer",
+    polar_night: "Noche polar",
+    midnight_sun: "Sol de medianoche",
     uv_low: "Bajo",
     uv_moderate: "Moderado",
     uv_high: "Alto",
@@ -462,6 +472,8 @@ const STRINGS = {
     cloud_coverage: "Oblačnost",
     sunrise: "Východ slunce",
     sunset: "Západ slunce",
+    polar_night: "Polární noc",
+    midnight_sun: "Půlnoční slunce",
     uv_low: "Nízký",
     uv_moderate: "Střední",
     uv_high: "Vysoký",
@@ -3874,7 +3886,7 @@ class CieloWeatherCard extends HTMLElement {
 
   _sunDay(key, around) {
     const m = this._model;
-    const cacheKey = `${key}|${m.lat}|${m.lon}`;
+    const cacheKey = `${key}|${m.lat}|${m.lon}|${timeZoneOf(this._hass) || ""}`;
     this._sunCache ||= new Map();
     if (!this._sunCache.has(cacheKey)) {
       const ev = sunEvents(around - 30 * 3600000, around + 30 * 3600000, m.lat, m.lon).filter((e) => dateParts(e.t, this._hass).key === key);
@@ -3882,6 +3894,14 @@ class CieloWeatherCard extends HTMLElement {
       if (this._sunCache.size > 40) this._sunCache.delete(this._sunCache.keys().next().value);
     }
     return this._sunCache.get(cacheKey);
+  }
+
+  // Returns "polar_night", "midnight_sun", or null when the sun rises and sets normally that day.
+  _polarState(key, around) {
+    const m = this._model;
+    if (Math.abs(m.lat) < 60) return null;
+    if (this._sunDay(key, around).length > 0) return null;
+    return isSunUp(around, m.lat, m.lon) ? "midnight_sun" : "polar_night";
   }
 
   // Localized formatting helpers
@@ -3954,6 +3974,8 @@ class CieloWeatherCard extends HTMLElement {
     if (f.kind === "now") when = clock ? t(hass, "now") : `${t(hass, "now")} · ${formatTime(Date.now(), hass)}`;
     else if (f.kind === "time") when = `${this._dayName(f.key, v.t)} · ${formatTime(v.t, hass)}`;
     else when = capitalize(formatDayLong(v.t, hass));
+    const polar = this._polarState(f.key, f.t ?? v.t);
+    if (polar) when += ` · ${t(hass, polar)}`;
     e.when.textContent = when;
     if (clock) this._updateClock();
 

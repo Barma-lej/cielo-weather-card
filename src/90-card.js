@@ -1045,7 +1045,7 @@ class CieloWeatherCard extends HTMLElement {
 
   _sunDay(key, around) {
     const m = this._model;
-    const cacheKey = `${key}|${m.lat}|${m.lon}`;
+    const cacheKey = `${key}|${m.lat}|${m.lon}|${timeZoneOf(this._hass) || ""}`;
     this._sunCache ||= new Map();
     if (!this._sunCache.has(cacheKey)) {
       const ev = sunEvents(around - 30 * 3600000, around + 30 * 3600000, m.lat, m.lon).filter((e) => dateParts(e.t, this._hass).key === key);
@@ -1053,6 +1053,14 @@ class CieloWeatherCard extends HTMLElement {
       if (this._sunCache.size > 40) this._sunCache.delete(this._sunCache.keys().next().value);
     }
     return this._sunCache.get(cacheKey);
+  }
+
+  // Returns "polar_night", "midnight_sun", or null when the sun rises and sets normally that day.
+  _polarState(key, around) {
+    const m = this._model;
+    if (Math.abs(m.lat) < 60) return null;
+    if (this._sunDay(key, around).length > 0) return null;
+    return isSunUp(around, m.lat, m.lon) ? "midnight_sun" : "polar_night";
   }
 
   // Localized formatting helpers
@@ -1125,6 +1133,8 @@ class CieloWeatherCard extends HTMLElement {
     if (f.kind === "now") when = clock ? t(hass, "now") : `${t(hass, "now")} · ${formatTime(Date.now(), hass)}`;
     else if (f.kind === "time") when = `${this._dayName(f.key, v.t)} · ${formatTime(v.t, hass)}`;
     else when = capitalize(formatDayLong(v.t, hass));
+    const polar = this._polarState(f.key, f.t ?? v.t);
+    if (polar) when += ` · ${t(hass, polar)}`;
     e.when.textContent = when;
     if (clock) this._updateClock();
 
