@@ -1,11 +1,8 @@
-<h1 align="center">Cielo Weather Card</h1>
-
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/scrub-dark.webp">
-    <img alt="Scrubbing along the hourly forecast in Rome transitions the live sky from sunset through rain and thunderstorms to sunrise and a clear morning, before gliding back to the present moment" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/scrub-light.webp" width="440">
-  </picture>
+  <img alt="Cielo Weather Card" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/banner.jpg" width="100%">
 </p>
+
+<h1 align="center">Cielo Weather Card</h1>
 
 <p align="center">
   <strong>A living sky for Home Assistant,<br>
@@ -14,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/fabioscarparo/cielo-weather-card/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/fabioscarparo/cielo-weather-card?label=Release&color=3A72C3"></a>
-  <a href="https://hacs.xyz/docs/faq/custom_repositories"><img alt="HACS Custom" src="https://img.shields.io/badge/HACS-Custom-41BDF5?logo=homeassistantcommunitystore&logoColor=fff"></a>
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=fabioscarparo&repository=cielo-weather-card&category=plugin"><img alt="HACS Custom" src="https://img.shields.io/badge/HACS-Custom-41BDF5?logo=homeassistantcommunitystore&logoColor=fff"></a>
   <a href="https://www.home-assistant.io/"><img alt="Home Assistant 2024.1+" src="https://img.shields.io/badge/Home_Assistant-2024.1%2B-18BCF2?logo=homeassistant&logoColor=fff"></a>
   <a href="https://developer.mozilla.org/docs/Web/API/WebGL_API"><img alt="WebGL" src="https://img.shields.io/badge/WebGL-990000?logo=webgl&logoColor=fff"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-333"></a>
@@ -22,6 +19,13 @@
 
 <p align="center">
   <a href="https://cielo.fscarparo.com/"><strong>Try the live demo</strong></a> with simulated skies across nine cities and every weather condition.
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/scrub-dark.webp">
+    <img alt="Scrubbing along the hourly forecast in Rome transitions the live sky from sunset through rain and thunderstorms to sunrise and a clear morning, before gliding back to the present moment" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/scrub-light.webp" width="440">
+  </picture>
 </p>
 
 Cielo renders an atmospheric sky driven directly by your weather entity. Volumetric clouds catch the shifting light of the sun and moon over a layered landscape, while stars, lunar phases, rain, snow, hail, fog, and lightning mirror the conditions outside. Solar and lunar paths follow your local coordinates, and clouds drift with the reported wind speed and direction.
@@ -70,14 +74,17 @@ Place the card alone in a **Panel** view to fill the viewport beneath the top ba
 
 ### Via HACS (recommended)
 
-1. In **HACS**, open the top-right menu and select **Custom repositories**.
-2. Add `https://github.com/fabioscarparo/cielo-weather-card` with category **Dashboard**.
-3. Install **Cielo Weather Card** and reload your browser.
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fabioscarparo&repository=cielo-weather-card&category=plugin)
+
+1. Select the button above, or open **HACS**, choose **Custom repositories** from the top-right menu, and add `https://github.com/fabioscarparo/cielo-weather-card` with category **Dashboard**.
+2. Download **Cielo Weather Card** and reload your browser.
 
 ### Manual installation
 
+[![Open your Home Assistant instance and show your dashboard resources.](https://my.home-assistant.io/badges/lovelace_resources.svg)](https://my.home-assistant.io/redirect/lovelace_resources/)
+
 1. Copy `dist/cielo-weather-card.js` to `config/www/`.
-2. Go to **Settings**, open **Dashboards**, choose **Resources** from the top-right menu, and add `/local/cielo-weather-card.js` as a **JavaScript module**.
+2. Select the button above, or go to **Settings**, open **Dashboards**, choose **Resources** from the top-right menu, and add `/local/cielo-weather-card.js` as a **JavaScript module**.
 3. Reload your browser.
 
 ## Configuration
