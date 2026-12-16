@@ -849,6 +849,12 @@ svg {
    column, top edge fixed, the way you push a picture away. It runs on the compositor
    through a scroll timeline; demo.js drives the same values where scroll timelines are
    missing. The page below follows with a translation of its own, so the two stay flush. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Compensate for below-follow's upward translateY so the pull-back leaves no dead space below the footer. */
+  :root:not([data-bare]) .below {
+    margin-bottom: calc((var(--pull, 1) - 1) * var(--hero-h, 100vh));
+  }
+}
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-bare]) .hero {
