@@ -1,10 +1,10 @@
-// Interactive demo harness: minimal Home Assistant element stubs, preview stage,
-// live configuration controls, and global city gallery. Forecast simulation lives in sim.js.
+// Live demo: a wall panel on the first screen with its settings beside it, then the same
+// sky as a card, a city gallery and the install steps. Forecast simulation lives in sim.js.
 //
-// Supported query parameters: city, cond, time (local HH:MM), lang, timefmt,
-// layout (card, landscape, portrait), scenery, quality, width, height, theme (light, dark).
-// panel=0 isolates the card for captures; gallery=0 omits the city grid.
-// State updates sync back to the query string via history.replaceState for shareable links.
+// Query parameters: city, cond, time (local HH:MM), lang, timefmt, scenery, quality, theme
+// (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations (0 or 1).
+// panel=0 keeps only the screen, for captures; gallery=0 leaves the city gallery out.
+// The query string follows the controls through history.replaceState, for shareable links.
 
 import { CITIES, CONDITIONS, DemoHass, clock, localParts } from "./sim.js";
 
@@ -26,15 +26,17 @@ customElements.define(
   },
 );
 
-// Application state and URL hydration
-
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const params = new URLSearchParams(location.search);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const wide = matchMedia("(min-width: 1024px)");
+const bare = params.get("panel") === "0";
+if (bare) root.dataset.bare = "";
 
 // The demo opens in the cinema tier wherever the browser can run it (WebGL 2 with float
-// render targets), matching the README images. The card still steps down to high on
-// devices that cannot keep up, and Auto stays one tap away.
+// render targets), matching the README images. The card still steps down on devices that
+// cannot keep up, and Auto stays one tap away.
 function cinemaCapable() {
   try {
     const gl = document.createElement("canvas").getContext("webgl2");
@@ -45,44 +47,52 @@ function cinemaCapable() {
     return false;
   }
 }
+const CINEMA_OK = cinemaCapable();
 
-const DEFAULTS = {
-  city: "rome",
-  cond: "mixed",
-  lang: "en",
-  timefmt: "language",
-  layout: "card",
-  scenery: "mountains",
-  quality: cinemaCapable() ? "cinema" : "auto",
-  width: 440,
-  height: 220,
-};
-const state = { ...DEFAULTS };
-for (const key of Object.keys(DEFAULTS)) {
-  const value = params.get(key);
-  if (value === null) continue;
-  state[key] = typeof DEFAULTS[key] === "number" ? Number(value) || DEFAULTS[key] : value;
-}
-if (!CITIES[state.city]) state.city = DEFAULTS.city;
+// Options
 
-const theme = params.get("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-if (theme === "dark") root.dataset.theme = "dark";
-if (params.get("panel") === "0") root.dataset.bare = "";
-
-// Target viewport dimensions (CSS px) for landscape and portrait wall panels.
-const PANELS = { landscape: [1280, 800], portrait: [800, 1280] };
-const LAYOUTS = [
-  ["card", "Card", "Standard dashboard card"],
-  ["landscape", "Wall panel", "Wall panel in landscape orientation"],
-  ["portrait", "Wall portrait", "Wall panel in portrait orientation"],
-];
 const LANGS = [
-  ["en", "EN", "English"],
-  ["it", "IT", "Italiano"],
-  ["de", "DE", "Deutsch"],
-  ["fr", "FR", "Français"],
-  ["es", "ES", "Español"],
-  ["cs", "CS", "Čeština"],
+  ["en", "English"],
+  ["it", "Italiano"],
+  ["de", "Deutsch"],
+  ["fr", "Français"],
+  ["es", "Español"],
+  ["cs", "Čeština"],
+];
+const TIMEFMTS = [
+  ["language", "Auto"],
+  ["24", "24-hour"],
+  ["12", "12-hour"],
+];
+const SCENERIES = [
+  ["mountains", "Mountains"],
+  ["hills", "Hills"],
+  ["none", "Open"],
+];
+const QUALITIES = [
+  ["auto", "Auto"],
+  ["low", "Low"],
+  ["medium", "Medium"],
+  ["high", "High"],
+  ["cinema", "Cinema"],
+];
+const QUALITY_NOTES = {
+  auto: "Picks a tier for the device and steps down when frames run slow.",
+  low: "The lightest sky, for older wall tablets.",
+  medium: "Soft clouds at a balanced cost.",
+  high: "Detailed clouds and light.",
+  cinema: "Volumetric clouds and light shafts, for powerful devices.",
+};
+const TOGGLES = [
+  ["show_metrics", "Metrics"],
+  ["show_hourly", "Hourly graph"],
+  ["show_daily", "Daily forecast"],
+  ["show_clock", "Clock"],
+  ["animations", "Animations"],
+];
+const YAML_KINDS = [
+  ["kiosk", "Wall panel"],
+  ["card", "Card"],
 ];
 const GALLERY = [
   ["tokyo", "clear-night"],
@@ -96,82 +106,73 @@ const GALLERY = [
 ];
 const condName = (key) => CONDITIONS.find(([k]) => k === key)?.[1] ?? (key === "clear-night" ? "Clear night" : key);
 
-// Control bindings
+// State, hydrated from the query string
 
-/** Populates a container with radio controls styled as chips or segmented buttons. */
-function radios(container, options, value, onChange) {
-  const name = container.id;
-  container.replaceChildren(
-    ...options.map(([key, label, title]) => {
-      const item = document.createElement("label");
-      if (title) item.title = title;
-      const input = document.createElement("input");
-      input.type = "radio";
-      input.name = name;
-      input.value = key;
-      input.checked = key === value;
-      if (title) input.setAttribute("aria-label", title);
-      const text = document.createElement("span");
-      text.textContent = label;
-      item.append(input, text);
-      return item;
-    }),
-  );
-  container.addEventListener("change", (e) => onChange(e.target.value));
-}
-const setRadio = (id, value) => {
-  for (const input of $(id).querySelectorAll("input")) input.checked = input.value === value;
+const DEFAULTS = {
+  city: "rome",
+  cond: "mixed",
+  lang: "en",
+  timefmt: "language",
+  scenery: "mountains",
+  quality: CINEMA_OK ? "cinema" : "auto",
 };
+const ALLOWED = {
+  city: Object.keys(CITIES),
+  cond: [...CONDITIONS.map(([k]) => k), "clear-night"],
+  lang: LANGS.map(([k]) => k),
+  timefmt: TIMEFMTS.map(([k]) => k),
+  scenery: SCENERIES.map(([k]) => k),
+  quality: QUALITIES.map(([k]) => k),
+};
+const state = { ...DEFAULTS, yamlKind: "kiosk" };
+for (const key of Object.keys(DEFAULTS)) {
+  const value = params.get(key);
+  if (value !== null && ALLOWED[key].includes(value)) state[key] = value;
+}
+for (const [key] of TOGGLES) {
+  const value = params.get(key);
+  state[key] = value === null ? true : value !== "0" && value !== "false";
+}
 
-radios($("layout"), LAYOUTS, state.layout, (v) => {
-  state.layout = v;
-  reconfigure();
-});
-radios($("city"), Object.entries(CITIES).map(([k, c]) => [k, c.name]), state.city, (v) => {
-  // Preserve the current local time of day when switching cities.
-  const keep = localMinutes(state.city);
-  state.city = v;
-  setLocalTime(keep);
-  refreshAll();
-});
-radios($("cond"), CONDITIONS, state.cond, (v) => {
-  state.cond = v;
-  refreshAll();
-});
-radios($("scenery"), [["mountains", "Mountains"], ["hills", "Hills"], ["none", "Open"]], state.scenery, (v) => {
-  state.scenery = v;
-  reconfigure();
-});
-radios(
-  $("quality"),
-  [
-    ["auto", "Auto"],
-    ["low", "Low"],
-    ["medium", "Medium"],
-    ["high", "High"],
-    ["cinema", "Cinema", "WebGL 2 volumetric clouds and light shafts"],
-  ],
-  state.quality,
-  (v) => {
-    state.quality = v;
-    reconfigure();
-  },
-);
-radios($("lang"), LANGS, state.lang, (v) => {
-  state.lang = v;
-  refreshAll();
-});
-radios($("timefmt"), [["language", "Auto"], ["24", "24 h"], ["12", "12 h"]], state.timefmt, (v) => {
-  state.timefmt = v;
-  refreshAll();
-});
-$("width").value = state.width;
-$("height").value = state.height;
+// Theme: System, Light or Dark. The page resolves it before the first paint (index.html);
+// here the button cycles through the three, showing the one a click leads to.
 
-// Solar timeline and local clock helpers
+const THEMES = ["system", "light", "dark"];
+const THEME_LABEL = { system: "System", light: "Light", dark: "Dark" };
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+let themePref = (() => {
+  const p = params.get("theme");
+  if (p === "light" || p === "dark") return p;
+  try {
+    const saved = localStorage.getItem("cielo-demo-theme");
+    return saved === "light" || saved === "dark" ? saved : "system";
+  } catch {
+    return "system";
+  }
+})();
+let themeTimer;
+function applyTheme(animate) {
+  const next = themePref === "system" ? (darkQuery.matches ? "dark" : "light") : themePref;
+  const changed = root.dataset.theme !== next;
+  if (changed && animate && !reduceMotion.matches) {
+    root.classList.add("theme-shift");
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(() => root.classList.remove("theme-shift"), 320);
+  }
+  root.dataset.theme = next;
+  const dest = THEMES[(THEMES.indexOf(themePref) + 1) % THEMES.length];
+  for (const svg of $("theme").querySelectorAll("svg")) svg.dataset.on = String(svg.dataset.icon === dest);
+  const label = `Switch to the ${THEME_LABEL[dest]} theme`;
+  $("theme").setAttribute("aria-label", label);
+  $("theme").title = label;
+  return changed;
+}
+applyTheme(false);
 
-function localMinutes(city) {
-  const p = localParts(Date.now(), CITIES[city].tz);
+// Time helpers
+
+function localMinutes(city, at = Date.now()) {
+  const p = localParts(at, CITIES[city].tz);
   return p.hour * 60 + p.minute;
 }
 function setLocalTime(minutes) {
@@ -179,10 +180,12 @@ function setLocalTime(minutes) {
 }
 if (params.get("time")) {
   const [h, m] = params.get("time").split(":").map(Number);
-  setLocalTime(h * 60 + (m || 0));
+  if (Number.isFinite(h)) setLocalTime(((h * 60 + (m || 0)) % 1440 + 1440) % 1440);
 }
+const realNow = () => Date.now() - clock.offset;
+const isLive = () => Math.abs(clock.offset) < 60000 && !playTimer;
 
-/** Computes approximate solar altitude in degrees for the time-slider gradient. */
+/** Approximate solar altitude in degrees, for the light along the timeline. */
 function sunAltitude(ms, lat, lon) {
   const RAD = Math.PI / 180;
   const n = (ms - 946728000000) / 86400000;
@@ -196,7 +199,7 @@ function sunAltitude(ms, lat, lon) {
   return Math.asin(Math.sin(lat * RAD) * Math.sin(dec) + Math.cos(lat * RAD) * Math.cos(dec) * Math.cos(ha)) / RAD;
 }
 
-// Diurnal sky color stops indexed by solar altitude (night, blue hour, twilight, golden hour, day).
+// Sky colors by solar altitude: night, blue hour, twilight, golden hour, day.
 const SKY = [
   [-90, [20, 26, 52]],
   [-12, [24, 32, 64]],
@@ -218,168 +221,572 @@ function skyAt(alt) {
   return `rgb(${SKY[SKY.length - 1][1].join(",")})`;
 }
 
-const hhmm = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(Math.round(minutes) % 60).padStart(2, "0")}`;
+/** Formats minutes after midnight the way the card will, following language and clock. */
+function formatTime(minutes) {
+  const d = new Date(Date.UTC(2026, 0, 1, Math.floor(minutes / 60) % 24, Math.round(minutes) % 60));
+  const hour12 = state.timefmt === "12" ? true : state.timefmt === "24" ? false : undefined;
+  return new Intl.DateTimeFormat(state.lang, { hour: "numeric", minute: "2-digit", hour12, timeZone: "UTC" }).format(d);
+}
 
-// Renders the diurnal light gradient on the time scrubber and calculates local sunrise/sunset.
+// The light of the day along the timeline, and sunrise and sunset for the city.
 let dayKey = "";
+let dayAlts = [];
 function paintDay() {
   const city = CITIES[state.city];
   const now = Date.now();
   const p = localParts(now, city.tz);
-  const key = `${state.city}|${p.key}`;
+  const key = `${state.city}|${p.key}|${state.timefmt}|${state.lang}`;
   if (key === dayKey) return;
   dayKey = key;
   const midnight = now - (p.hour * 60 + p.minute) * 60000;
   const stops = [];
   const events = [];
+  dayAlts = [];
   let prev;
-  for (let m = 0; m <= 1440; m += 15) {
+  for (let m = 0; m <= 1440; m += 10) {
     const alt = sunAltitude(midnight + m * 60000, city.lat, city.lon);
+    dayAlts.push([m, alt]);
     stops.push(`${skyAt(alt)} ${((m / 1440) * 100).toFixed(2)}%`);
-    if (prev !== undefined && (prev < -0.83) !== (alt < -0.83)) {
-      const at = m - 15 + (15 * (-0.83 - prev)) / (alt - prev);
+    if (prev !== undefined && prev < -0.83 !== alt < -0.83) {
+      const at = m - 10 + (10 * (-0.83 - prev)) / (alt - prev);
       events.push([alt > prev ? "Sunrise" : "Sunset", at]);
     }
     prev = alt;
   }
-  $("time").style.setProperty("--day", `linear-gradient(90deg, ${stops.join(", ")})`);
-  let text;
-  if (events.length) text = events.map(([name, at]) => `${name} ${hhmm(at)}`).join(" · ");
-  else text = prev > 0 ? "Midnight sun, remaining above the horizon all day" : "Polar night, remaining below the horizon all day";
-  $("sunOut").textContent = text;
+  $("day").style.setProperty("--day", `linear-gradient(90deg, ${stops.join(", ")})`);
+  $("sunOut").textContent = events.length
+    ? events.map(([name, at]) => `${name} ${formatTime(at)}`).join(" · ")
+    : prev > 0
+      ? "Midnight sun: the sun stays above the horizon all day."
+      : "Polar night: the sun stays below the horizon all day.";
 }
 
-// Card configuration, YAML export, and stage sizing
+// Card configurations
 
-function cardConfig(extra = {}) {
-  const kiosk = !!PANELS[state.layout];
+function heroConfig() {
   return {
     type: "custom:cielo-weather-card",
     entity: "weather.demo",
-    layout: kiosk ? "kiosk" : "card",
+    layout: "kiosk",
     scenery: state.scenery,
     quality: state.quality,
-    sky_height: state.height,
-    show_metrics: $("show_metrics").checked,
-    show_hourly: $("show_hourly").checked,
-    show_daily: $("show_daily").checked,
-    show_clock: $("show_clock").checked,
-    animations: $("animations").checked,
-    ...extra,
+    show_metrics: state.show_metrics,
+    show_hourly: state.show_hourly,
+    show_daily: state.show_daily,
+    show_clock: state.show_clock,
+    animations: state.animations,
   };
 }
-const TILE = { layout: "card", show_hourly: false, show_daily: false, sky_height: 200 };
+function dashConfig() {
+  return { ...heroConfig(), layout: "card", sky_height: 220 };
+}
+// Gallery tiles stop at high, so eight previews do not allocate eight cinema cloud volumes
+// or run into the browser's limit on WebGL contexts.
+function tileConfig() {
+  return {
+    ...heroConfig(),
+    layout: "card",
+    show_metrics: false,
+    show_hourly: false,
+    show_daily: false,
+    sky_height: 200,
+    quality: state.quality === "cinema" ? "high" : state.quality,
+  };
+}
 
-// Gallery tiles cap quality at "high" so eight previews do not allocate eight WebGL 2
-// cloud volumes (~72 MB VRAM) or hit browser WebGL context limits.
-const tileConfig = () => cardConfig({ ...TILE, quality: state.quality === "cinema" ? "high" : state.quality });
-// Serializes non-default card options as minimal Home Assistant YAML.
-function yaml() {
-  const c = cardConfig();
-  const lines = [["type", "custom:cielo-weather-card"], ["entity", "weather.home"]];
-  if (c.layout === "kiosk") lines.push(["layout", "kiosk"]);
-  if (c.scenery !== "mountains") lines.push(["scenery", c.scenery]);
-  if (c.quality !== "auto") lines.push(["quality", c.quality]);
-  if (c.layout === "card" && c.sky_height !== 220) lines.push(["sky_height", c.sky_height]);
-  for (const key of ["show_metrics", "show_hourly", "show_daily"]) if (!c[key]) lines.push([key, false]);
-  if (c.layout === "kiosk" && !c.show_clock) lines.push(["show_clock", false]);
-  if (!c.animations) lines.push(["animations", false]);
+/** The YAML for a card with these settings, without the options left at their defaults. */
+function yamlLines(kind) {
+  const lines = [
+    ["type", "custom:cielo-weather-card"],
+    ["entity", "weather.home"],
+  ];
+  if (kind === "kiosk") lines.push(["layout", "kiosk"]);
+  if (state.scenery !== "mountains") lines.push(["scenery", state.scenery]);
+  if (state.quality !== "auto") lines.push(["quality", state.quality]);
+  for (const key of ["show_metrics", "show_hourly", "show_daily"]) if (!state[key]) lines.push([key, "false"]);
+  if (kind === "kiosk" && !state.show_clock) lines.push(["show_clock", "false"]);
+  if (!state.animations) lines.push(["animations", "false"]);
   return lines;
 }
+const yamlText = (kind) => yamlLines(kind).map(([k, v]) => `${k}: ${v}`).join("\n");
 function renderYaml() {
-  const pre = $("yaml");
-  pre.replaceChildren(
-    ...yaml().flatMap(([key, value], i) => {
+  $("yaml").replaceChildren(
+    ...yamlLines(state.yamlKind).flatMap(([key, value], i) => {
       const k = document.createElement("span");
       k.className = "k";
       k.textContent = key;
-      return [...(i ? ["\n"] : []), k, `: ${value}`];
+      const v = document.createElement("span");
+      v.className = "v";
+      v.textContent = value;
+      return [...(i ? ["\n"] : []), k, ": ", v];
     }),
   );
 }
 
-// Applies explicit card width or scales a full-resolution wall panel to fit the stage.
-function applySize() {
-  const frame = $("main-frame");
-  const slot = $("main-slot");
-  const panel = PANELS[state.layout];
-  frame.classList.toggle("wall", !!panel);
-  for (const el of document.querySelectorAll(".card-only")) el.hidden = !!panel;
-  for (const el of document.querySelectorAll(".kiosk-only")) el.hidden = !panel;
-  if (!panel) {
-    frame.style.width = `${state.width}px`;
-    frame.style.height = "";
-    slot.style.cssText = "";
-    return;
-  }
-  const [w, h] = panel;
-  const body = $("stage-body");
-  const cs = getComputedStyle(body);
-  const roomW = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const roomH = mobileQuery.matches ? innerHeight * 0.72 : Math.max(380, innerHeight - 230);
-  const k = Math.min(1, roomW / w, roomH / h);
-  frame.style.width = `${Math.floor(w * k)}px`;
-  frame.style.height = `${Math.floor(h * k)}px`;
-  // Override --cw-kiosk-height so the kiosk layout tracks the virtual tablet frame, not the window.
-  slot.style.cssText = `width:${w}px;height:${h}px;--cw-kiosk-height:${h}px;transform:scale(${k})`;
+// Controls
+
+/** Chips: one choice among many, as buttons with aria-pressed. */
+function chips(el, items, get, onChange) {
+  const buttons = items.map(([key, label]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pillbtn";
+    b.dataset.key = key;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (get() !== key) onChange(key);
+    });
+    return b;
+  });
+  el.replaceChildren(...buttons);
+  return {
+    update() {
+      for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.key === get()));
+    },
+  };
 }
 
-// Reflects non-default state in the query string without pushing history entries.
-function syncUrl() {
-  const q = new URLSearchParams();
-  for (const [key, value] of Object.entries(state)) if (value !== DEFAULTS[key]) q.set(key, value);
-  if (clock.offset !== 0 && !playTimer) q.set("time", hhmm(localMinutes(state.city)));
-  if (root.dataset.theme === "dark") q.set("theme", "dark");
-  for (const key of ["panel", "gallery"]) if (params.has(key)) q.set(key, params.get(key));
-  const search = q.toString();
-  history.replaceState(null, "", search ? `?${search}` : location.pathname);
+/**
+ * Sliding tabs: the pill follows the chosen tab. When the tabs do not fit on one row
+ * they become a grid of equal cells, instead of a wrap that leaves one tab alone.
+ * Positions are measured from rectangles and divided by the scale of the first view,
+ * which shrinks under a transform while the page scrolls.
+ */
+const segs = [];
+function segTabs(el, items, get, onChange) {
+  const pill = document.createElement("span");
+  pill.className = "seg2-pill";
+  pill.setAttribute("aria-hidden", "true");
+  const tabs = items.map(([key, label]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "seg2-tab";
+    b.setAttribute("role", "tab");
+    b.dataset.key = key;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (get() === key) return;
+      onChange(key);
+      seg.update(true);
+    });
+    return b;
+  });
+  el.replaceChildren(pill, ...tabs);
+  el.addEventListener("keydown", (e) => {
+    const i = tabs.findIndex((t) => t.dataset.key === get());
+    let j = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % tabs.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = tabs.length - 1;
+    if (j < 0) return;
+    e.preventDefault();
+    tabs[j].click();
+    tabs[j].focus();
+  });
+
+  function move(animate) {
+    const tab = tabs.find((t) => t.dataset.key === get());
+    if (!tab || !el.offsetWidth) return;
+    delete el.dataset.rows;
+    if (el.scrollWidth > el.clientWidth + 1) el.dataset.rows = "grid";
+    const wr = el.getBoundingClientRect();
+    const er = tab.getBoundingClientRect();
+    const k = wr.width / el.offsetWidth;
+    const s = k > 0.01 ? k : 1;
+    const cs = getComputedStyle(el);
+    const x = (er.left - wr.left) / s - parseFloat(cs.borderLeftWidth);
+    const y = (er.top - wr.top) / s - parseFloat(cs.borderTopWidth);
+    if (!animate || reduceMotion.matches) pill.style.transition = "none";
+    pill.style.transform = `translate(${x}px, ${y}px)`;
+    pill.style.width = `${er.width / s}px`;
+    pill.style.height = `${er.height / s}px`;
+    if (!animate || reduceMotion.matches) {
+      void pill.offsetWidth;
+      pill.style.transition = "";
+    }
+  }
+  const seg = {
+    update(animate = false) {
+      for (const t of tabs) {
+        const on = t.dataset.key === get();
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+      }
+      move(animate);
+    },
+  };
+  new ResizeObserver(() => move(false)).observe(el);
+  segs.push(seg);
+  return seg;
 }
+document.fonts?.ready.then(() => segs.forEach((s) => s.update(false)));
+
+/** A switch in the cell of a slider. */
+function switches(el) {
+  const cells = TOGGLES.map(([key, label]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "switch";
+    b.setAttribute("role", "switch");
+    const text = document.createElement("span");
+    text.className = "switch-label";
+    text.textContent = label;
+    const track = document.createElement("span");
+    track.className = "switch-track";
+    track.setAttribute("aria-hidden", "true");
+    track.append(document.createElement("i"));
+    b.append(text, track);
+    b.addEventListener("click", () => {
+      state[key] = !state[key];
+      reconfigure();
+    });
+    return [key, b];
+  });
+  el.replaceChildren(...cells.map(([, b]) => b));
+  return {
+    update() {
+      for (const [key, b] of cells) b.setAttribute("aria-checked", String(state[key]));
+    },
+  };
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
+  }
+}
+/** Swaps a label: out through the top blurred, back in from below. */
+function swapText(el, next) {
+  if (el.textContent === next) return;
+  if (reduceMotion.matches) {
+    el.textContent = next;
+    return;
+  }
+  el.classList.add("is-exit");
+  setTimeout(() => {
+    el.textContent = next;
+    el.classList.remove("is-exit");
+    el.classList.add("is-enter-start");
+    void el.offsetWidth;
+    el.classList.remove("is-enter-start");
+  }, 150);
+}
+function copyButton(btn, getText) {
+  const text = btn.querySelector(".copy-text");
+  const idle = text.textContent;
+  const label = btn.getAttribute("aria-label");
+  let timer;
+  btn.addEventListener("click", async () => {
+    if (!(await copyText(getText()))) return;
+    btn.dataset.done = "true";
+    btn.setAttribute("aria-label", "Copied to the clipboard");
+    swapText(text, "Copied");
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      btn.dataset.done = "false";
+      btn.setAttribute("aria-label", label);
+      swapText(text, idle);
+    }, 1800);
+  });
+}
+
+// Wiring
+
+const controls = {
+  city: chips(
+    $("city"),
+    Object.entries(CITIES).map(([k, c]) => [k, c.name]),
+    () => state.city,
+    (v) => {
+      // The time of day stays the same when the city changes.
+      const keep = localMinutes(state.city);
+      state.city = v;
+      setLocalTime(keep);
+      refreshAll();
+    },
+  ),
+  cond: chips($("cond"), CONDITIONS, () => state.cond, (v) => {
+    state.cond = v;
+    refreshAll();
+  }),
+  scenery: segTabs($("scenery"), SCENERIES, () => state.scenery, (v) => {
+    state.scenery = v;
+    reconfigure();
+  }),
+  quality: segTabs($("quality"), QUALITIES, () => state.quality, (v) => {
+    state.quality = v;
+    reconfigure();
+  }),
+  lang: segTabs($("lang"), LANGS, () => state.lang, (v) => {
+    state.lang = v;
+    dayKey = "";
+    refreshAll();
+  }),
+  timefmt: segTabs($("timefmt"), TIMEFMTS, () => state.timefmt, (v) => {
+    state.timefmt = v;
+    dayKey = "";
+    refreshAll();
+  }),
+  yamlKind: segTabs($("yaml-kind"), YAML_KINDS, () => state.yamlKind, (v) => {
+    state.yamlKind = v;
+    renderYaml();
+  }),
+  toggles: switches($("toggles")),
+};
+
+copyButton($("copy-top"), () => yamlText("kiosk"));
+copyButton($("copy-yaml"), () => yamlText(state.yamlKind));
+copyButton($("copy-repo"), () => "https://github.com/fabioscarparo/cielo-weather-card");
+
+$("theme").addEventListener("click", () => {
+  themePref = THEMES[(THEMES.indexOf(themePref) + 1) % THEMES.length];
+  try {
+    if (themePref === "system") localStorage.removeItem("cielo-demo-theme");
+    else localStorage.setItem("cielo-demo-theme", themePref);
+  } catch {
+    /* private windows can refuse storage */
+  }
+  if (applyTheme(true)) refreshAll();
+  else syncUrl();
+});
+darkQuery.addEventListener("change", () => {
+  if (themePref === "system" && applyTheme(true)) refreshAll();
+});
+
+// The timeline
+
+const ticks = $("timeTicks");
+for (let h = 3; h < 24; h += 3) {
+  const i = document.createElement("i");
+  i.style.left = `${((h * 60) / 1439) * 100}%`;
+  ticks.append(i);
+}
+const timeInput = $("time");
+let tileFrame = 0;
+timeInput.addEventListener("input", () => {
+  stopPlay();
+  setLocalTime(Number(timeInput.value));
+  refreshMain();
+  // Gallery tiles show the same instant; they follow once per frame at most.
+  cancelAnimationFrame(tileFrame);
+  tileFrame = requestAnimationFrame(refreshTiles);
+});
+// A focused range reacts to the wheel; dropping focus keeps the page scrolling instead.
+timeInput.addEventListener("wheel", () => timeInput.blur(), { passive: true });
+timeInput.addEventListener("pointerup", () => timeInput.blur());
+timeInput.addEventListener("pointercancel", () => timeInput.blur());
+
+$("live").addEventListener("click", () => {
+  stopPlay();
+  clock.offset = 0;
+  refreshAll();
+});
+
+// Time-lapse: six simulated minutes every 100 ms, an hour a second.
+let playTimer = null;
+function setPlayIcon(playing) {
+  for (const svg of $("play").querySelectorAll("svg")) svg.dataset.on = String((svg.dataset.icon === "pause") === playing);
+  $("play").setAttribute("aria-pressed", String(playing));
+  $("play").setAttribute("aria-label", playing ? "Pause the time-lapse" : "Play the day as a time-lapse");
+}
+function stopPlay() {
+  if (!playTimer) return;
+  clearInterval(playTimer);
+  playTimer = null;
+  setPlayIcon(false);
+  refreshTiles();
+  updateUI();
+}
+$("play").addEventListener("click", () => {
+  if (playTimer) return stopPlay();
+  setPlayIcon(true);
+  let n = 0;
+  playTimer = setInterval(() => {
+    clock.offset += 6 * 60000;
+    refreshMain();
+    if (++n % 10 === 0) updateMeter();
+  }, 100);
+  updateUI();
+});
+setPlayIcon(false);
+
+// Random sky: another city, another weather, and a time with some light most of the time.
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+$("random").addEventListener("click", () => {
+  stopPlay();
+  state.city = pick(Object.keys(CITIES).filter((c) => c !== state.city));
+  state.cond = pick(CONDITIONS.map(([k]) => k).filter((k) => k !== state.cond && k !== "exceptional"));
+  dayKey = "";
+  paintDay();
+  const golden = dayAlts.filter(([, a]) => a > -8 && a < 12);
+  const day = dayAlts.filter(([, a]) => a >= 12);
+  const night = dayAlts.filter(([, a]) => a <= -8);
+  const r = Math.random();
+  const pool = (r < 0.4 && golden.length ? golden : r < 0.8 && day.length ? day : night.length ? night : dayAlts).filter(
+    ([m]) => m < 1440,
+  );
+  setLocalTime(pick(pool)[0] + Math.floor(Math.random() * 10));
+  refreshAll();
+});
+
+// Settings sheet on phones and portrait tablets
+
+const hero = $("top");
+const panel = $("controls");
+function syncInert() {
+  panel.inert = !wide.matches && hero.dataset.sheet !== "open";
+}
+function setSheet(open) {
+  if ((hero.dataset.sheet === "open") === open) return;
+  const hadFocus = panel.contains(document.activeElement);
+  hero.dataset.sheet = open ? "open" : "closed";
+  $("open-controls").setAttribute("aria-expanded", String(open));
+  syncInert();
+  if (open) {
+    requestAnimationFrame(() => segs.forEach((s) => s.update(false)));
+    $("close-controls").focus({ preventScroll: true });
+  } else if (hadFocus) {
+    $("open-controls").focus({ preventScroll: true });
+  }
+}
+$("open-controls").addEventListener("click", () => setSheet(hero.dataset.sheet !== "open"));
+$("close-controls").addEventListener("click", () => setSheet(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && hero.dataset.sheet === "open") setSheet(false);
+});
+document.addEventListener("pointerdown", (e) => {
+  if (hero.dataset.sheet !== "open") return;
+  if (panel.contains(e.target) || $("open-controls").contains(e.target)) return;
+  setSheet(false);
+});
+wide.addEventListener("change", () => {
+  if (wide.matches) setSheet(false);
+  syncInert();
+  measurePull();
+});
+syncInert();
+
+// Pulling the first view back while the page scrolls. The factor is the width of the text
+// column over the width of the window, measured once per resize; on phones it is fixed, so
+// the screen still steps back where the column is as wide as the window.
+
+const below = $("below");
+const timelines = CSS.supports("animation-timeline: scroll()");
+let pull = 1;
+let heroHeight = innerHeight;
+function measurePull() {
+  if (bare) return;
+  if (wide.matches) {
+    const cs = getComputedStyle(below);
+    const column = below.offsetWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    pull = Math.min(1, column / innerWidth);
+  } else {
+    pull = 0.9;
+  }
+  heroHeight = hero.offsetHeight;
+  root.style.setProperty("--pull", pull.toFixed(4));
+  root.style.setProperty("--hero-h", `${heroHeight}px`);
+  pullFrame();
+}
+let pullQueued = false;
+function pullFrame() {
+  pullQueued = false;
+  if (timelines || bare) return;
+  if (reduceMotion.matches) {
+    hero.style.transform = below.style.transform = hero.style.borderRadius = hero.style.borderColor = "";
+    return;
+  }
+  const p = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.55)));
+  const radius = parseFloat(getComputedStyle(hero).getPropertyValue("--r-pull")) || 16;
+  hero.classList.add("js-pull");
+  hero.style.transform = `scale(${1 - (1 - pull) * p})`;
+  hero.style.borderRadius = `${radius * p}px`;
+  hero.style.borderColor = p > 0.005 ? "var(--chrome-line)" : "transparent";
+  below.style.transform = `translateY(${(pull - 1) * heroHeight * p}px)`;
+}
+addEventListener(
+  "scroll",
+  () => {
+    if (hero.dataset.sheet === "open" && scrollY > 40) setSheet(false);
+    if (!timelines && !pullQueued) {
+      pullQueued = true;
+      requestAnimationFrame(pullFrame);
+    }
+  },
+  { passive: true },
+);
+addEventListener("resize", measurePull);
+new ResizeObserver(measurePull).observe(below);
+
+// Cards
 
 let main;
 let mainHass;
-const gallery = [];
+let dash;
+let dashHass;
+const tiles = [];
+const hassOpts = () => ({ city: state.city, cond: state.cond, lang: state.lang, timefmt: state.timefmt });
 
-function updateLabels() {
-  const city = CITIES[state.city];
-  const minutes = localMinutes(state.city);
-  $("time").value = minutes;
-  $("timeOut").textContent = hhmm(minutes);
-  $("dateOut").textContent = new Intl.DateTimeFormat("en-GB", {
-    timeZone: city.tz,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(new Date());
-  $("time").setAttribute("aria-valuetext", `${hhmm(minutes)} in ${city.name}`);
-  $("widthOut").textContent = `${state.width} px`;
-  $("heightOut").textContent = `${state.height} px`;
-  const dark = root.dataset.theme === "dark";
-  $("theme").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-  $("theme").setAttribute("aria-pressed", String(dark));
-  paintDay();
-  renderYaml();
-  syncUrl();
-}
-
-function refreshAll() {
-  mainHass.opts = { ...mainHass.opts, ...state };
+function refreshMain() {
+  if (!mainHass) return;
+  mainHass.opts = hassOpts();
   mainHass.refresh();
-  for (const g of gallery) {
-    g.opts.lang = state.lang;
-    g.opts.timefmt = state.timefmt;
-    g.refresh();
+  if (dashHass) {
+    dashHass.opts = hassOpts();
+    dashHass.refresh();
   }
-  updateLabels();
+  updateTime();
 }
-
+function refreshTiles() {
+  for (const t of tiles) {
+    t.hass.opts.cond = skyCond(t.city, t.cond);
+    t.hass.opts.lang = state.lang;
+    t.hass.opts.timefmt = state.timefmt;
+    t.hass.refresh();
+  }
+}
+function refreshAll() {
+  refreshMain();
+  refreshTiles();
+  updateUI();
+}
 function reconfigure() {
-  main.setConfig(cardConfig());
-  for (const g of gallery) g.card.setConfig(tileConfig());
-  applySize();
+  lastTier = null;
+  main?.setConfig(heroConfig());
+  dash?.setConfig(dashConfig());
+  for (const t of tiles) t.card.setConfig(tileConfig());
   refreshAll();
 }
 
-// World gallery
+// The card's kiosk layout fills the height it is given: the stage passes its own.
+function sizeStage() {
+  $("slot").style.setProperty("--cw-kiosk-height", `${$("stage").clientHeight}px`);
+}
+
+/** A clear sky is a clear night where the sun is down, and sunny where it is up. */
+function skyCond(city, cond) {
+  const c = CITIES[city];
+  const up = sunAltitude(Date.now(), c.lat, c.lon) > -0.83;
+  if (cond === "clear-night" && up) return "sunny";
+  if (cond === "sunny" && !up) return "clear-night";
+  return cond;
+}
 
 function buildGallery() {
   for (const [city, cond] of GALLERY) {
@@ -390,244 +797,137 @@ function buildGallery() {
     const foot = document.createElement("div");
     foot.className = "tile-foot";
     const caption = document.createElement("span");
-    caption.textContent = `${CITIES[city].name} · ${condName(cond)}`;
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "btn ghost small";
-    open.textContent = "Preview";
-    open.setAttribute("aria-label", `Preview ${CITIES[city].name}, ${condName(cond)}`);
-    // Load the selected city and weather condition at the same instant in time.
-    open.addEventListener("click", () => {
+    const show = document.createElement("button");
+    show.type = "button";
+    show.className = "pillbtn ghost sm";
+    show.textContent = "Show above";
+    const t = { city, cond, card, caption, show };
+    // The gallery shares one instant, so the screen takes the city and the weather as they are.
+    show.addEventListener("click", () => {
+      stopPlay();
       state.city = city;
-      state.cond = cond;
-      setRadio("city", city);
-      setRadio("cond", cond);
+      state.cond = t.hass.opts.cond;
       refreshAll();
-      $("top").scrollIntoView({ block: "start" });
+      scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
     });
-    foot.append(caption, open);
+    foot.append(caption, show);
     tile.append(card, foot);
     $("gallery").appendChild(tile);
-    gallery.push(new DemoHass(card, { city, cond, lang: state.lang, timefmt: state.timefmt }));
+    t.hass = new DemoHass(card, { city, cond: skyCond(city, cond), lang: state.lang, timefmt: state.timefmt });
+    tiles.push(t);
   }
 }
 
-// Responsive right sidebar (docked on desktop, swipe-to-dismiss popover drawer on mobile)
+// Labels, meter and URL
 
-const mobileQuery = matchMedia("(max-width: 980px)");
-const drawer = $("drawer");
-const drawerScroller = $("drawer-scroller");
-const drawerSheet = $("drawer-sheet");
-const drawerToggle = $("drawer-toggle");
-const drawerClose = $("drawer-close");
-const topbar = $("topbar");
-const workspace = $("top");
+function updateTime() {
+  paintDay();
+  const city = CITIES[state.city];
+  const minutes = localMinutes(state.city);
+  const pct = (minutes / 1439) * 100;
+  timeInput.value = minutes;
+  $("timeFill").style.width = `${pct}%`;
+  $("timeGrip").style.left = `max(5px, calc(${pct}% - 1px))`;
+  const text = formatTime(minutes);
+  $("timeOut").textContent = text;
+  $("timeLabel").textContent = city.name;
+  timeInput.setAttribute("aria-label", `Local time in ${city.name}`);
+  timeInput.setAttribute("aria-valuetext", `${text} in ${city.name}`);
+  $("timeNow").style.left = `${(localMinutes(state.city, realNow()) / 1439) * 100}%`;
+  const live = isLive();
+  $("dock").dataset.live = String(live);
+  $("live").disabled = live;
+  $("stage").style.setProperty("--sky", skyAt(sunAltitude(Date.now(), city.lat, city.lon)));
+}
 
-function syncDrawerMode() {
-  if (mobileQuery.matches) {
-    drawer.setAttribute("role", "dialog");
-    drawerToggle.setAttribute("aria-expanded", drawer.hasAttribute("aria-modal") ? "true" : "false");
-  } else {
-    if (drawer.hasAttribute("aria-modal")) {
-      drawer.hidePopover();
-      topbar.inert = false;
-      workspace.inert = false;
-      drawer.removeAttribute("aria-modal");
-    }
-    drawer.removeAttribute("role");
-    drawerToggle.setAttribute("aria-expanded", String(!root.hasAttribute("data-sidebar-closed")));
+const TIER_LABEL = Object.fromEntries(QUALITIES);
+let lastTier = null;
+function updateMeter() {
+  const city = CITIES[state.city];
+  $("m-date").textContent = new Intl.DateTimeFormat(state.lang, {
+    timeZone: city.tz,
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
+  $("m-sun").textContent = `${Math.round(sunAltitude(Date.now(), city.lat, city.lon))}°`;
+  const liveTier = main?._renderer?.quality;
+  if (liveTier) lastTier = liveTier;
+  const tier = liveTier || lastTier || (main?._glFailed ? "Fallback" : null);
+  $("m-tier").textContent = tier ? TIER_LABEL[tier] ?? tier : "Starting";
+}
+
+function updateUI() {
+  for (const c of Object.values(controls)) c.update();
+  $("qualityNote").textContent =
+    state.quality === "cinema" && !CINEMA_OK
+      ? "This browser cannot run cinema, so the card draws the high tier."
+      : QUALITY_NOTES[state.quality];
+  for (const t of tiles) {
+    const cond = t.hass.opts.cond;
+    const name = document.createElement("b");
+    name.textContent = CITIES[t.city].name;
+    t.caption.replaceChildren(name, ` · ${condName(cond)}`);
+    const on = t.city === state.city && cond === state.cond;
+    t.show.setAttribute("aria-pressed", String(on));
+    t.show.textContent = on ? "On screen" : "Show above";
+    t.show.setAttribute("aria-label", on ? `${CITIES[t.city].name} is on the screen above` : `Show ${CITIES[t.city].name}, ${condName(cond)}, on the screen above`);
   }
-}
-
-let drawerSettled = false;
-
-async function openMobileDrawer() {
-  if (drawer.hasAttribute("aria-modal")) return;
-  drawerSettled = false;
-  drawer.showPopover();
-  topbar.inert = true;
-  workspace.inert = true;
-  drawer.setAttribute("aria-modal", "true");
-  drawerScroller.scrollTo({ left: 0, behavior: "instant" });
-  // Wait two frames so the initial closed scroll offset commits before smooth slide-in.
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  drawerScroller.scrollTo({ left: drawerSheet.offsetWidth, behavior: "auto" });
-}
-
-function closeMobileDrawer() {
-  if (!drawer.hasAttribute("aria-modal")) return;
-  drawerSettled = true;
-  drawerScroller.scrollTo({ left: 0, behavior: "auto" });
-}
-
-function onMobileDrawerClosed() {
-  if (!drawer.hasAttribute("aria-modal")) return;
-  drawerSettled = false;
-  drawer.hidePopover();
-  topbar.inert = false;
-  workspace.inert = false;
-  drawer.removeAttribute("aria-modal");
-  drawerToggle.setAttribute("aria-expanded", "false");
-  drawerToggle.focus();
-}
-
-const drawerObserver = new IntersectionObserver(
-  (entries) => {
-    if (!mobileQuery.matches || !drawer.hasAttribute("aria-modal")) return;
-    const entry = entries[entries.length - 1];
-    if (entry.intersectionRatio >= 0.5) {
-      drawerSettled = true;
-      drawerToggle.setAttribute("aria-expanded", "true");
-    } else if (entry.intersectionRatio < 0.01 && drawerSettled) {
-      onMobileDrawerClosed();
-    }
-  },
-  { root: drawer, threshold: [0.01, 0.5, 1] },
-);
-drawerObserver.observe(drawerSheet);
-
-if (!CSS.supports("animation-timeline: scroll()")) {
-  drawerScroller.addEventListener(
-    "scroll",
-    () => {
-      if (!mobileQuery.matches || !drawerSheet.offsetWidth) return;
-      drawer.style.setProperty("--drawer-backdrop", String(drawerScroller.scrollLeft / drawerSheet.offsetWidth));
-    },
-    { passive: true },
-  );
-}
-
-drawerToggle.addEventListener("click", () => {
-  if (mobileQuery.matches) {
-    if (drawer.hasAttribute("aria-modal")) closeMobileDrawer();
-    else openMobileDrawer();
-    return;
-  }
-  const closed = root.toggleAttribute("data-sidebar-closed");
-  drawerToggle.setAttribute("aria-expanded", String(!closed));
-  // Re-evaluate wall panel scale after the workspace width transition finishes.
-  setTimeout(applySize, 260);
-});
-
-drawerClose.addEventListener("click", closeMobileDrawer);
-drawer.addEventListener("click", (ev) => {
-  if (mobileQuery.matches && !drawerSheet.contains(ev.target)) closeMobileDrawer();
-});
-document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape" && mobileQuery.matches && drawer.hasAttribute("aria-modal")) closeMobileDrawer();
-});
-mobileQuery.addEventListener("change", () => {
-  syncDrawerMode();
-  applySize();
-});
-syncDrawerMode();
-
-// Event listeners
-
-$("time").addEventListener("input", (e) => {
-  stopPlay();
-  setLocalTime(Number(e.target.value));
-  refreshAll();
-});
-$("width").addEventListener("input", (e) => {
-  state.width = Number(e.target.value);
-  applySize();
-  updateLabels();
-});
-$("height").addEventListener("input", (e) => {
-  state.height = Number(e.target.value);
-  main.setConfig(cardConfig());
-  updateLabels();
-});
-for (const id of ["show_metrics", "show_hourly", "show_daily", "show_clock", "animations"]) {
-  $(id).addEventListener("change", reconfigure);
-}
-$("theme").addEventListener("click", () => {
-  if (root.dataset.theme === "dark") delete root.dataset.theme;
-  else root.dataset.theme = "dark";
-  refreshAll();
-});
-$("live").addEventListener("click", () => {
-  stopPlay();
-  clock.offset = 0;
-  refreshAll();
-});
-$("copy").addEventListener("click", async () => {
-  const text = yaml()
-    .map(([key, value]) => `${key}: ${value}`)
-    .join("\n");
-  try {
-    await navigator.clipboard.writeText(text);
-    $("copy").textContent = "Copied";
-  } catch {
-    $("copy").textContent = "Copy manually";
-  }
-  setTimeout(() => ($("copy").textContent = "Copy"), 1600);
-});
-$("copy-repo")?.addEventListener("click", async () => {
-  const stateEl = $("copy-repo").querySelector(".copy-state");
-  try {
-    await navigator.clipboard.writeText("fabioscarparo/cielo-weather-card");
-    stateEl.textContent = "Copied";
-  } catch {
-    stateEl.textContent = "Copy manually";
-  }
-  setTimeout(() => (stateEl.textContent = "Copy"), 1600);
-});
-$("jump-yaml")?.addEventListener("click", async () => {
-  if (mobileQuery.matches) {
-    await openMobileDrawer();
-  } else if (root.hasAttribute("data-sidebar-closed")) {
-    root.removeAttribute("data-sidebar-closed");
-    drawerToggle.setAttribute("aria-expanded", "true");
-  }
-  $("yaml-group").scrollIntoView({ behavior: "smooth", block: "nearest" });
-});
-
-// Time-lapse playback advancing 6 simulated minutes every 100 ms (1 hour/sec).
-let playTimer = null;
-function stopPlay() {
-  if (!playTimer) return;
-  clearInterval(playTimer);
-  playTimer = null;
-  $("play").setAttribute("aria-pressed", "false");
-  $("play").setAttribute("aria-label", "Play day time-lapse");
+  updateTime();
+  updateMeter();
+  renderYaml();
   syncUrl();
 }
-$("play").addEventListener("click", () => {
-  if (playTimer) return stopPlay();
-  $("play").setAttribute("aria-pressed", "true");
-  $("play").setAttribute("aria-label", "Pause time-lapse");
-  playTimer = setInterval(() => {
-    clock.offset += 6 * 60000;
-    mainHass.refresh();
-    updateLabels();
-  }, 100);
-});
 
-// Keep live wall-clock labels current while time-lapse is paused.
+function syncUrl() {
+  const q = new URLSearchParams();
+  for (const [key, value] of Object.entries(DEFAULTS)) if (state[key] !== value) q.set(key, state[key]);
+  for (const [key] of TOGGLES) if (!state[key]) q.set(key, "0");
+  if (Math.abs(clock.offset) >= 60000 && !playTimer) {
+    const m = localMinutes(state.city);
+    q.set("time", `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+  }
+  if (themePref !== "system") q.set("theme", themePref);
+  for (const key of ["panel", "gallery"]) if (params.has(key)) q.set(key, params.get(key));
+  const search = q.toString();
+  history.replaceState(null, "", search ? `?${search}` : location.pathname);
+}
+
+// Live labels follow the clock while nothing plays, and the meter notices when the
+// automatic tier steps down.
 setInterval(() => {
-  if (!playTimer) updateLabels();
-}, 20000);
+  if (!playTimer) updateTime();
+  updateMeter();
+}, 5000);
 
-// Bootstrap
+// Start
 
 async function start() {
   customElements.define("home-assistant", class extends HTMLElement {});
   await import("../dist/cielo-weather-card.js");
   await customElements.whenDefined("cielo-weather-card");
 
+  new ResizeObserver(sizeStage).observe($("stage"));
+  new IntersectionObserver((entries) => {
+    if (entries[entries.length - 1].isIntersecting) requestAnimationFrame(updateMeter);
+  }).observe($("stage"));
+  sizeStage();
   main = document.createElement("cielo-weather-card");
-  main.setConfig(cardConfig());
-  $("main-slot").appendChild(main);
-  mainHass = new DemoHass(main, { ...state });
-  new ResizeObserver(applySize).observe($("stage-body"));
-  addEventListener("resize", applySize);
-  applySize();
+  main.setConfig(heroConfig());
+  $("slot").appendChild(main);
+  mainHass = new DemoHass(main, hassOpts());
 
-  if (params.get("gallery") === "0") $("gallery").closest("section").hidden = true;
-  else buildGallery();
-  updateLabels();
+  if (!bare) {
+    dash = document.createElement("cielo-weather-card");
+    dash.setConfig(dashConfig());
+    $("card-slot").appendChild(dash);
+    dashHass = new DemoHass(dash, hassOpts());
+    if (params.get("gallery") === "0") $("world").hidden = true;
+    else buildGallery();
+  }
+  measurePull();
+  updateUI();
 }
 
+updateUI();
 start();
