@@ -1283,7 +1283,7 @@ class CieloWeatherCard extends HTMLElement {
   _sunDay(key, around) {
     const m = this._model;
     const cacheKey = `${key}|${m.lat}|${m.lon}|${timeZoneOf(this._hass) || ""}`;
-    this._sunCache ||= new Map();
+    if (!this._sunCache) this._sunCache = new Map();
     if (!this._sunCache.has(cacheKey)) {
       const ev = sunEvents(around - 30 * 3600000, around + 30 * 3600000, m.lat, m.lon).filter((e) => dateParts(e.t, this._hass).key === key);
       this._sunCache.set(cacheKey, ev);
