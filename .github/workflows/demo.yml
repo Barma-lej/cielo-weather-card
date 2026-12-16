@@ -18,21 +18,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}demo/
     steps:
       - uses: actions/checkout@v4
-      - name: Site with the demo and the card
+      - name: Site with the demo at root and legacy /demo/ redirect
         run: |
-          mkdir -p _site
-          cp -r demo dist _site/
-          printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=demo/"><title>Cielo Weather Card</title>' > _site/index.html
+          mkdir -p _site/demo
+          cp demo/* _site/
+          cp -r dist _site/
+          printf '<!doctype html><meta charset="utf-8"><title>Cielo Weather Card</title><script>location.replace("../"+location.search+location.hash);</script><meta http-equiv="refresh" content="0; url=../">\n' > _site/demo/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://fabioscarparo.github.io/cielo-weather-card/demo/"><strong>Try the live demo</strong></a> with simulated skies across nine cities and every weather condition.
+  <a href="https://cielo.fscarparo.com/"><strong>Try the live demo</strong></a> with simulated skies across nine cities and every weather condition.
 </p>
 
 Cielo renders an atmospheric sky driven directly by your weather entity. Volumetric clouds catch the shifting light of the sun and moon over a layered landscape, while stars, lunar phases, rain, snow, hail, fog, and lightning mirror the conditions outside. Solar and lunar paths follow your local coordinates, and clouds drift with the reported wind speed and direction.
