@@ -17,11 +17,11 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 
 /* Sky hero */
 .hero { position: relative; height: var(--cw-sky-height, 220px); cursor: pointer; outline: none; overflow: hidden; }
-.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
 .hero.nogl canvas, .hero.canvas-off canvas { display: none; }
-.scrim { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(130% 100% at 0% 0%, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 62%); }
+.scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; background: radial-gradient(130% 100% at 0% 0%, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 62%); }
 .overlay {
-  position: absolute; inset: 0; box-sizing: border-box;
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; box-sizing: border-box;
   padding: var(--ha-space-4, 16px) var(--ha-space-4, 16px) calc(var(--cw-ground) + 12px);
   display: flex; flex-direction: column; gap: var(--ha-space-1, 4px);
   color: var(--text-primary-color, #fff);
@@ -116,7 +116,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .daily { display: flex; gap: var(--ha-space-1, 4px); padding: var(--ha-space-1, 4px) var(--ha-space-3, 12px) var(--ha-space-3, 12px); overflow-x: auto; scrollbar-width: none; }
 .daily::-webkit-scrollbar { display: none; }
 .day { position: relative; flex: 1 0 46px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 10px; border-radius: var(--ha-border-radius-lg, 12px); outline: none; -webkit-tap-highlight-color: transparent; }
-.day::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--primary-color); opacity: 0; transition: opacity 180ms ease-in-out; pointer-events: none; }
+.day::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: var(--primary-color); opacity: 0; transition: opacity 180ms ease-in-out; pointer-events: none; }
 .day:hover::before { opacity: 0.06; }
 .day.sel::before { opacity: 0.12; }
 .day:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color); }
@@ -127,8 +127,8 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .dh { font-size: var(--ha-font-size-m, 14px); font-weight: var(--ha-font-weight-medium, 500); font-variant-numeric: tabular-nums; }
 .dl { font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
 .track { position: relative; width: 6px; height: 52px; margin: 3px 0; border-radius: var(--ha-border-radius-pill, 9999px); }
-.track::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--disabled-color, #bdbdbd); opacity: 0.25; }
-.fill { position: absolute; inset: 0; border-radius: inherit; }
+.track::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: var(--disabled-color, #bdbdbd); opacity: 0.25; }
+.fill { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; }
 .tdot { position: absolute; left: 50%; width: 10px; height: 10px; margin: 0 0 -5px -5px; box-sizing: border-box; border-radius: 50%; background: var(--primary-text-color); border: 2px solid var(--ha-card-background, var(--card-background-color, #fff)); }
 
 /* Weather icon palette and CSS animations */
@@ -204,7 +204,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 .cf-tile::before {
-  content: ""; position: absolute; inset: 0 0 50% 0; pointer-events: none;
+  content: ""; position: absolute; top: 0; right: 0; bottom: 50%; left: 0; pointer-events: none;
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02));
 }
 .cf-tile::after {
@@ -251,15 +251,18 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .wrap.has-clock.scrubbing:not(.kiosk) .top { grid-column: 1 / -1; }
 .wrap.has-clock:not(.kiosk) .clock { grid-column: 2; grid-row: 1; align-self: start; align-items: flex-end; text-align: right; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), 0 0 18px rgba(0, 0, 0, 0.26); }
 .wrap.has-clock:not(.kiosk) .ctime {
+  font-size: min(calc(32px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.38));
   font-size: min(calc(clamp(24px, 7.5cqw, 36px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.38));
   font-weight: var(--ha-font-weight-light, 300); letter-spacing: -0.03em;
 }
 .wrap.has-clock:not(.kiosk) .cper { font-size: 0.38em; margin-left: 0.24em; opacity: 0.9; }
 .wrap.has-clock:not(.kiosk) .cstack {
   justify-items: end;
+  font-size: min(calc(24px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.22));
   font-size: min(calc(clamp(19px, 6cqw, 25px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.22));
 }
 .wrap.has-clock:not(.kiosk) .cflip {
+  font-size: min(calc(22px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.27));
   font-size: min(calc(clamp(17px, 5.2cqw, 25px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.27));
 }
 .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(46px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.44)); }
@@ -306,45 +309,52 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 /* Wrapper elements are transparent to layout in standard card mode. */
 .deck, .panel { display: contents; }
 .wrap.kiosk {
-  --cw-pad: clamp(16px, 3.2cqw, 44px);
+  --cw-pad: clamp(16px, 3.2vw, 44px);
   position: relative; height: 100%;
   min-height: var(--cw-kiosk-height, calc(100vh - var(--header-height, 56px)));
 }
-.kiosk .hero { position: absolute; inset: 0; height: auto; }
+.kiosk .hero { position: absolute; top: 0; right: 0; bottom: 0; left: 0; height: auto; }
 .kiosk .scrim { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0) 45%), radial-gradient(110% 80% at 0% 0%, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0) 60%); }
 .kiosk .overlay {
   padding: var(--cw-pad) var(--cw-pad) calc(var(--cw-ground) + var(--cw-pad) * 0.6);
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: var(--cw-pad);
 }
 .kiosk .top { grid-column: 1 / -1; }
-.kiosk .place { font-size: clamp(16px, 1.9cqw, 26px); }
-.kiosk .when { font-size: clamp(12px, 1.3cqw, 18px); line-height: 1.4; }
+.kiosk .place { font-size: clamp(16px, 1.9vw, 26px); font-size: clamp(16px, 1.9cqw, 26px); }
+.kiosk .when { font-size: clamp(12px, 1.3vw, 18px); font-size: clamp(12px, 1.3cqw, 18px); line-height: 1.4; }
 .kiosk .now-btn { height: 40px; padding: 0 16px 0 12px; font-size: var(--ha-font-size-m, 14px); }
 .kiosk .now-btn .mi { width: 20px; height: 20px; }
 .kiosk .clock { grid-column: 1; align-self: end; align-items: flex-start; }
 .kiosk .ctime {
+  font-size: min(clamp(calc(52px * var(--_cs)), calc(12vw * var(--_cs)), calc(180px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.58));
   font-size: min(clamp(calc(52px * var(--_cs)), calc(12cqw * var(--_cs)), calc(180px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.58));
 }
-.kiosk .cday { font-size: min(clamp(44px, 7.2cqw, 112px), calc(var(--cw-sky-free, 420px) * 0.44)); }
+.kiosk .cday {
+  font-size: min(clamp(44px, 7.2vw, 112px), calc(var(--cw-sky-free, 420px) * 0.44));
+  font-size: min(clamp(44px, 7.2cqw, 112px), calc(var(--cw-sky-free, 420px) * 0.44));
+}
 .kiosk .cstack {
+  font-size: min(clamp(calc(38px * var(--_cs)), calc(8.4vw * var(--_cs)), calc(122px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.34));
   font-size: min(clamp(calc(38px * var(--_cs)), calc(8.4cqw * var(--_cs)), calc(122px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.34));
 }
 .kiosk .cflip {
+  font-size: min(clamp(calc(38px * var(--_cs)), calc(8.8vw * var(--_cs)), calc(128px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.38));
   font-size: min(clamp(calc(38px * var(--_cs)), calc(8.8cqw * var(--_cs)), calc(128px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.38));
 }
 .kiosk .canalog {
-  --_dial: min(clamp(calc(84px * var(--_cs)), calc(15cqw * var(--_cs)), calc(200px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.68));
+  --_dial: min(clamp(calc(84px * var(--_cs)), calc(15vw * var(--_cs)), calc(200px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.68));
 }
 .kiosk .cdate {
+  font-size: clamp(15px, calc(2.3vw * (0.65 + 0.35 * var(--_cs))), calc(32px * (0.65 + 0.35 * var(--_cs))));
   font-size: clamp(15px, calc(2.3cqw * (0.65 + 0.35 * var(--_cs))), calc(32px * (0.65 + 0.35 * var(--_cs))));
   margin-top: 0.35em;
 }
 .kiosk[data-clock-style="flip"] .cdate,
 .kiosk[data-clock-style="analog"] .cdate { margin-top: 0.55em; }
-.kiosk .main { grid-column: 2; align-self: end; justify-content: flex-end; gap: clamp(12px, 1.6cqw, 24px); }
-.kiosk .temp { font-size: clamp(64px, 9.5cqw, 144px); }
-.kiosk .cond { font-size: clamp(18px, 2.4cqw, 34px); }
-.kiosk .hilo { font-size: clamp(13px, 1.5cqw, 20px); line-height: 1.4; }
+.kiosk .main { grid-column: 2; align-self: end; justify-content: flex-end; gap: clamp(12px, 1.6vw, 24px); gap: clamp(12px, 1.6cqw, 24px); }
+.kiosk .temp { font-size: clamp(64px, 9.5vw, 144px); font-size: clamp(64px, 9.5cqw, 144px); }
+.kiosk .cond { font-size: clamp(18px, 2.4vw, 34px); font-size: clamp(18px, 2.4cqw, 34px); }
+.kiosk .hilo { font-size: clamp(13px, 1.5vw, 20px); font-size: clamp(13px, 1.5cqw, 20px); line-height: 1.4; }
 .kiosk .deck { position: absolute; left: var(--cw-pad); right: var(--cw-pad); bottom: var(--cw-pad); z-index: 2; display: flex; flex-direction: column; gap: 12px; }
 .kiosk .metrics { margin: 0; height: auto; padding: 0; }
 .kiosk .chip { height: 44px; padding: 0 16px 0 12px; }
@@ -383,26 +393,45 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 /* Portrait wall panels stack the clock at the top and anchor weather details near the horizon. */
 .kiosk.tall .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; }
-.kiosk.tall .clock { grid-column: 1; grid-row: 2; align-self: start; margin-top: clamp(16px, 5cqw, 56px); }
+.kiosk.tall .clock { grid-column: 1; grid-row: 2; align-self: start; margin-top: clamp(16px, 5vw, 56px); margin-top: clamp(16px, 5cqw, 56px); }
 .kiosk.tall .ctime {
+  font-size: min(calc(clamp(60px, 22vw, 210px) * (0.4 + 0.6 * var(--_cs))), 29vw, calc(var(--cw-sky-free, 420px) * 0.46));
   font-size: min(calc(clamp(60px, 22cqw, 210px) * (0.4 + 0.6 * var(--_cs))), 29cqw, calc(var(--cw-sky-free, 420px) * 0.46));
 }
-.kiosk.tall .cday { font-size: min(clamp(40px, 13cqw, 116px), calc(var(--cw-sky-free, 420px) * 0.38)); }
+.kiosk.tall .cday {
+  font-size: min(clamp(40px, 13vw, 116px), calc(var(--cw-sky-free, 420px) * 0.38));
+  font-size: min(clamp(40px, 13cqw, 116px), calc(var(--cw-sky-free, 420px) * 0.38));
+}
 .kiosk.tall .cstack {
+  font-size: min(calc(clamp(48px, 18vw, 160px) * (0.5 + 0.5 * var(--_cs))), 28vw, calc(var(--cw-sky-free, 420px) * 0.32));
   font-size: min(calc(clamp(48px, 18cqw, 160px) * (0.5 + 0.5 * var(--_cs))), 28cqw, calc(var(--cw-sky-free, 420px) * 0.32));
 }
 .kiosk.tall .cflip {
+  font-size: min(calc(clamp(44px, 16vw, 148px) * (0.45 + 0.55 * var(--_cs))), 23vw, calc(var(--cw-sky-free, 420px) * 0.34));
   font-size: min(calc(clamp(44px, 16cqw, 148px) * (0.45 + 0.55 * var(--_cs))), 23cqw, calc(var(--cw-sky-free, 420px) * 0.34));
 }
 .kiosk.tall .canalog {
-  --_dial: min(calc(clamp(108px, 34cqw, 240px) * (0.55 + 0.45 * var(--_cs))), 52cqw, calc(var(--cw-sky-free, 420px) * 0.52));
+  --_dial: min(calc(clamp(108px, 34vw, 240px) * (0.55 + 0.45 * var(--_cs))), 52vw, calc(var(--cw-sky-free, 420px) * 0.52));
 }
 .kiosk.tall .cper { font-size: 0.24em; margin-left: 0.25em; }
-.kiosk.tall .cdate { font-size: clamp(15px, calc(4cqw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs)))); }
+.kiosk.tall .cdate {
+  font-size: clamp(15px, calc(4vw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs))));
+  font-size: clamp(15px, calc(4cqw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs))));
+}
 .kiosk.tall .main { grid-column: 1; grid-row: 4; justify-content: flex-start; margin-top: 0; }
-.kiosk.tall .temp { font-size: clamp(56px, 13cqw, 132px); }
-.kiosk.tall .cond { font-size: clamp(18px, 3.8cqw, 32px); }
-.kiosk.tall .hilo { font-size: clamp(13px, 2.4cqw, 20px); }
+.kiosk.tall .temp { font-size: clamp(56px, 13vw, 132px); font-size: clamp(56px, 13cqw, 132px); }
+.kiosk.tall .cond { font-size: clamp(18px, 3.8vw, 32px); font-size: clamp(18px, 3.8cqw, 32px); }
+.kiosk.tall .hilo { font-size: clamp(13px, 2.4vw, 20px); font-size: clamp(13px, 2.4cqw, 20px); }
+/* Upgrade kiosk custom properties from vw to cqw where container query units are supported (Chrome 105+). */
+@supports (width: 1cqw) {
+  .wrap.kiosk { --cw-pad: clamp(16px, 3.2cqw, 44px); }
+  .kiosk .canalog {
+    --_dial: min(clamp(calc(84px * var(--_cs)), calc(15cqw * var(--_cs)), calc(200px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.68));
+  }
+  .kiosk.tall .canalog {
+    --_dial: min(calc(clamp(108px, 34cqw, 240px) * (0.55 + 0.45 * var(--_cs))), 52cqw, calc(var(--cw-sky-free, 420px) * 0.52));
+  }
+}
 /* Wide wall panels place hourly and daily sections side by side to preserve vertical sky area. */
 .kiosk.split .panel { display: flex; align-items: center; }
 .kiosk.split .hourly { flex: 1.4 1 0; min-width: 0; }
@@ -413,7 +442,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 
 /* Alert banner and responsive container overrides */
 .alert { position: relative; margin: var(--ha-space-4, 16px); padding: var(--ha-space-3, 12px); border-radius: var(--ha-border-radius-lg, 12px); overflow: hidden; --alert-color: var(--warning-color, #ffa600); }
-.alert::before { content: ""; position: absolute; inset: 0; background: var(--alert-color); opacity: 0.12; }
+.alert::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--alert-color); opacity: 0.12; }
 .alert span { position: relative; }
 .wrap.missing .hero, .wrap.missing .metrics, .wrap.missing .hourly, .wrap.missing .daily { display: none !important; }
 

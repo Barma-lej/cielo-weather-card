@@ -24,5 +24,7 @@ jobs:
           node-version: 22
       - run: npm test
       - run: npm run build
+      - name: bundle parses as ES2020
+        run: npx --yes es-check es2020 --module dist/cielo-weather-card.js
       - name: dist is up to date
         run: git diff --exit-code dist/
