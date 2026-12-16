@@ -999,6 +999,7 @@ svg {
 }
 .tile > cielo-weather-card {
   display: block;
+  --ha-card-background: transparent;
 }
 .tile-foot {
   display: flex;

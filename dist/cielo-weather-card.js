@@ -2845,7 +2845,7 @@ function buildGraph(o) {
 const STYLES = `
 :host { display: block; }
 :host([kiosk]) { height: 100%; }
-ha-card { position: relative; overflow: hidden; height: 100%; }
+ha-card { position: relative; overflow: hidden; height: 100%; box-sizing: border-box; }
 .wrap {
   container-type: inline-size;
   display: flex; flex-direction: column;
