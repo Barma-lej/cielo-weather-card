@@ -1,13 +1,18 @@
 // ---- 00-header.js ----
 /*!
- * Cielo Weather Card 0.1.5
+ * Cielo Weather Card 0.1.6
  * A living sky for Home Assistant weather entities.
  * Generated from src/ via build.mjs. Edit the source modules rather than this bundle.
  */
-const VERSION = "0.1.5";
+const VERSION = "0.1.6";
 const CARD_TYPE = "cielo-weather-card";
 const EDITOR_TYPE = "cielo-weather-card-editor";
 
+const CLOCK_SIZES = ["small", "medium", "large", "xlarge"];
+const CLOCK_STYLES = ["minimal", "stack", "flip", "analog"];
+
+// show_clock is intentionally omitted from DEFAULTS because its default depends on layout
+// (true in kiosk wall panels, false in standard dashboard cards).
 const DEFAULTS = {
   show_metrics: true,
   show_hourly: true,
@@ -22,7 +27,8 @@ const DEFAULTS = {
   parallax: true,
   decimals: 0,
   layout: "card",
-  show_clock: true,
+  clock_style: "minimal",
+  clock_size: "medium",
 };
 
 const METRIC_KEYS = [
@@ -124,6 +130,16 @@ const STRINGS = {
     layout_card: "Card",
     layout_kiosk: "Wall panel",
     editor_show_clock: "Clock and date",
+    editor_clock_style: "Clock style",
+    clock_style_minimal: "Minimal",
+    clock_style_stack: "Stacked",
+    clock_style_flip: "Flip",
+    clock_style_analog: "Analog",
+    editor_clock_size: "Clock size",
+    clock_size_small: "Small",
+    clock_size_medium: "Medium",
+    clock_size_large: "Large",
+    clock_size_xlarge: "Extra large",
     helper_layout: "Wall panel turns a Panel view into a full-screen living sky with a large clock and translucent forecast.",
   },
   it: {
@@ -206,6 +222,16 @@ const STRINGS = {
     layout_card: "Card",
     layout_kiosk: "Pannello a parete",
     editor_show_clock: "Orologio e data",
+    editor_clock_style: "Stile orologio",
+    clock_style_minimal: "Minimal",
+    clock_style_stack: "Impilato",
+    clock_style_flip: "Flip",
+    clock_style_analog: "Analogico",
+    editor_clock_size: "Dimensione orologio",
+    clock_size_small: "Piccola",
+    clock_size_medium: "Media",
+    clock_size_large: "Grande",
+    clock_size_xlarge: "Molto grande",
     helper_layout: "Pannello a parete trasforma una vista Pannello in un display a tutto schermo con cielo vivo, grande orologio e previsioni.",
   },
   de: {
@@ -288,6 +314,16 @@ const STRINGS = {
     layout_card: "Karte",
     layout_kiosk: "Wandpanel",
     editor_show_clock: "Uhr und Datum",
+    editor_clock_style: "Uhrstil",
+    clock_style_minimal: "Minimal",
+    clock_style_stack: "Gestapelt",
+    clock_style_flip: "Klappzahlen",
+    clock_style_analog: "Analog",
+    editor_clock_size: "Uhrgröße",
+    clock_size_small: "Klein",
+    clock_size_medium: "Mittel",
+    clock_size_large: "Groß",
+    clock_size_xlarge: "Sehr groß",
     helper_layout: "Wandpanel verwandelt eine Panel-Ansicht in ein Vollbild-Display mit lebendigem Himmel, großer Uhr und Vorhersage.",
   },
   fr: {
@@ -370,6 +406,16 @@ const STRINGS = {
     layout_card: "Carte",
     layout_kiosk: "Panneau mural",
     editor_show_clock: "Horloge et date",
+    editor_clock_style: "Style d'horloge",
+    clock_style_minimal: "Minimal",
+    clock_style_stack: "Empilé",
+    clock_style_flip: "À volets",
+    clock_style_analog: "Analogique",
+    editor_clock_size: "Taille de l'horloge",
+    clock_size_small: "Petite",
+    clock_size_medium: "Moyenne",
+    clock_size_large: "Grande",
+    clock_size_xlarge: "Très grande",
     helper_layout: "Panneau mural transforme une vue panneau en écran complet avec ciel vivant, grande horloge et prévisions translucides.",
   },
   es: {
@@ -452,6 +498,16 @@ const STRINGS = {
     layout_card: "Tarjeta",
     layout_kiosk: "Panel de pared",
     editor_show_clock: "Reloj y fecha",
+    editor_clock_style: "Estilo del reloj",
+    clock_style_minimal: "Minimal",
+    clock_style_stack: "Apilado",
+    clock_style_flip: "Solapas",
+    clock_style_analog: "Analógico",
+    editor_clock_size: "Tamaño del reloj",
+    clock_size_small: "Pequeño",
+    clock_size_medium: "Mediano",
+    clock_size_large: "Grande",
+    clock_size_xlarge: "Muy grande",
     helper_layout: "Panel de pared convierte una vista de panel en una pantalla completa con cielo vivo, reloj grande y previsión translúcida.",
   },
   cs: {
@@ -534,6 +590,16 @@ const STRINGS = {
     layout_card: "Karta",
     layout_kiosk: "Nástěnný panel",
     editor_show_clock: "Hodiny a datum",
+    editor_clock_style: "Styl hodin",
+    clock_style_minimal: "Minimalistický",
+    clock_style_stack: "Nad sebou",
+    clock_style_flip: "Překlápěcí",
+    clock_style_analog: "Analogový",
+    editor_clock_size: "Velikost hodin",
+    clock_size_small: "Malá",
+    clock_size_medium: "Střední",
+    clock_size_large: "Velká",
+    clock_size_xlarge: "Extra velká",
     helper_layout: "Nástěnný panel promění zobrazení typu Panel v celoobrazovkovou živou oblohu s velkými hodinami a průsvitnou předpovědí.",
   },
   nb: {
@@ -616,6 +682,16 @@ const STRINGS = {
     layout_card: "Kort",
     layout_kiosk: "Veggpanel",
     editor_show_clock: "Klokke og dato",
+    editor_clock_style: "Klokkestil",
+    clock_style_minimal: "Minimal",
+    clock_style_stack: "Stablet",
+    clock_style_flip: "Flipp",
+    clock_style_analog: "Analog",
+    editor_clock_size: "Klokkestørrelse",
+    clock_size_small: "Liten",
+    clock_size_medium: "Middels",
+    clock_size_large: "Stor",
+    clock_size_xlarge: "Ekstra stor",
     helper_layout: "Veggpanel gjør en panelvisning om til en fullskjerm med levende himmel, stor klokke og gjennomsiktig prognose.",
   },
 };
@@ -776,6 +852,23 @@ function formatDayLong(ms, hass) {
   return cachedFormatter("d", dateLocale(hass), {
     timeZone: timeZoneOf(hass),
     weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date(ms));
+}
+
+function formatDayShort(ms, hass) {
+  return cachedFormatter("d", dateLocale(hass), {
+    timeZone: timeZoneOf(hass),
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(ms));
+}
+
+function formatMonthDay(ms, hass) {
+  return cachedFormatter("d", dateLocale(hass), {
+    timeZone: timeZoneOf(hass),
     day: "numeric",
     month: "long",
   }).format(new Date(ms));
@@ -3092,6 +3185,140 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 @keyframes cw-drift { from { transform: translateX(-2px); } to { transform: translateX(3px); } }
 @keyframes cw-wind { from { stroke-dashoffset: 72; } to { stroke-dashoffset: 0; } }
 
+/* Clock scale presets, overridable via --cw-clock-scale in themes or card-mod */
+.wrap { --_cs: var(--cw-clock-scale, 1); }
+.wrap[data-clock-size="small"] { --_cs: var(--cw-clock-scale, 0.78); }
+.wrap[data-clock-size="large"] { --_cs: var(--cw-clock-scale, 1.28); }
+.wrap[data-clock-size="xlarge"] { --_cs: var(--cw-clock-scale, 1.56); }
+
+/* Clock and date block shared by card and kiosk layouts */
+.clock { display: flex; flex-direction: column; min-width: 0; }
+.ctime { display: flex; align-items: baseline; font-weight: 200; line-height: 0.95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cper { font-size: 0.26em; font-weight: var(--ha-font-weight-normal, 400); letter-spacing: 0; margin-left: 0.3em; }
+.cday { font-weight: 200; line-height: 1.02; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cdate { line-height: 1.3; opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Stacked editorial clock style */
+.cstack {
+  display: inline-grid; grid-template-columns: auto auto; align-items: start;
+  font-weight: 700; line-height: 0.84; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+}
+.cs-h { grid-column: 1; grid-row: 1; }
+.cs-m { grid-column: 1; grid-row: 2; opacity: 0.78; }
+.cs-p { grid-column: 2; grid-row: 1; font-size: 0.22em; font-weight: 500; letter-spacing: 0.06em; line-height: 1; margin: 0.14em 0 0 0.24em; opacity: 0.88; }
+
+/* Frosted glass split-flap clock style */
+.cflip { display: inline-flex; align-items: center; gap: 0.16em; font-weight: 500; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; perspective: 420px; }
+.cf-tile {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.56em; height: 1.44em; padding: 0 0.16em; box-sizing: border-box;
+  border-radius: 0.16em; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.cf-tile::before {
+  content: ""; position: absolute; inset: 0 0 50% 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02));
+}
+.cf-tile::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 50%, rgba(255, 255, 255, 0.14) 50%);
+}
+.cf-val { position: relative; z-index: 1; }
+.cf-per {
+  position: absolute; top: 0.32em; left: 0.38em; z-index: 2;
+  font-size: 0.2em; font-weight: 600; letter-spacing: 0.04em; line-height: 1; opacity: 0.88;
+}
+.cf-tile.tick { animation: cw-flip 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes cw-flip { 0% { transform: rotateX(-24deg); opacity: 0.85; } 100% { transform: rotateX(0); opacity: 1; } }
+
+/* Translucent Swiss glass analog dial style */
+.canalog {
+  width: var(--_dial, 96px); height: var(--_dial, 96px); flex: none;
+  border-radius: 50%; box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.24);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.ad-svg { display: block; width: 100%; height: 100%; }
+.ad-tick { stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; opacity: 0.9; }
+.ad-tick.top { stroke-width: 3.4; opacity: 1; }
+.ad-dot { fill: currentColor; opacity: 0.62; }
+.ad-hand { stroke: currentColor; stroke-linecap: round; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }
+.ad-hand.ah { stroke-width: 4.4; }
+.ad-hand.am { stroke-width: 2.6; opacity: 0.96; }
+.ad-hub { fill: currentColor; }
+.ad-pin { fill: var(--amber-color, #ffc107); }
+
+/* Card layout with clock enabled */
+.wrap.has-clock:not(.kiosk) .scrim {
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0) 52%), radial-gradient(130% 100% at 0% 0%, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0) 62%);
+}
+.wrap.has-clock:not(.kiosk) .overlay {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr;
+  column-gap: var(--ha-space-3, 12px); row-gap: var(--ha-space-1, 4px);
+}
+.wrap.has-clock:not(.kiosk) .top { grid-column: 1; grid-row: 1; }
+.wrap.has-clock.scrubbing:not(.kiosk) .top { grid-column: 1 / -1; }
+.wrap.has-clock:not(.kiosk) .clock { grid-column: 2; grid-row: 1; align-self: start; align-items: flex-end; text-align: right; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), 0 0 18px rgba(0, 0, 0, 0.26); }
+.wrap.has-clock:not(.kiosk) .ctime {
+  font-size: min(calc(clamp(24px, 7.5cqw, 36px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.38));
+  font-weight: var(--ha-font-weight-light, 300); letter-spacing: -0.03em;
+}
+.wrap.has-clock:not(.kiosk) .cper { font-size: 0.38em; margin-left: 0.24em; opacity: 0.9; }
+.wrap.has-clock:not(.kiosk) .cstack {
+  justify-items: end;
+  font-size: min(calc(clamp(19px, 6cqw, 25px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.22));
+}
+.wrap.has-clock:not(.kiosk) .cflip {
+  font-size: min(calc(clamp(17px, 5.2cqw, 25px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.27));
+}
+.wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(46px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.44)); }
+.wrap.has-clock:not(.kiosk) .cdate {
+  font-size: clamp(11px, calc(12px * (0.7 + 0.3 * var(--_cs))), 16px);
+  line-height: 1.25; margin-top: 3px; opacity: 0.9;
+}
+.wrap.has-clock:not(.kiosk)[data-clock-style="flip"] .cdate,
+.wrap.has-clock:not(.kiosk)[data-clock-style="analog"] .cdate { margin-top: 5px; }
+.wrap.has-clock:not(.kiosk) .main { grid-column: 1 / -1; grid-row: 2; align-self: start; margin-top: 2px; }
+@container (min-width: 380px) {
+  .wrap.has-clock:not(.kiosk):not(.scrubbing)[data-clock-style="stack"] .main,
+  .wrap.has-clock:not(.kiosk):not(.scrubbing)[data-clock-style="analog"] .main { grid-column: 1; align-self: end; margin-top: 0; }
+  .wrap.has-clock:not(.kiosk)[data-clock-style="stack"] .clock,
+  .wrap.has-clock:not(.kiosk)[data-clock-style="analog"] .clock { grid-row: 1 / -1; align-self: end; }
+  .wrap.has-clock:not(.kiosk)[data-clock-style="analog"] .clock { align-items: center; text-align: center; }
+  .wrap.has-clock:not(.kiosk) .cstack {
+    font-size: min(calc(clamp(30px, 8.8cqw, 42px) * var(--_cs)), calc((var(--cw-overlay-h, 140px) - 22px) * 0.52));
+  }
+  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(76px * var(--_cs)), 24cqw, calc(var(--cw-overlay-h, 140px) - 24px)); }
+}
+@container (min-width: 520px) {
+  .wrap.has-clock:not(.kiosk):not(.scrubbing) .main { grid-column: 1; align-self: end; margin-top: 0; }
+  .wrap.has-clock:not(.kiosk) .clock { grid-row: 1 / -1; align-self: end; }
+  .wrap.has-clock:not(.kiosk) .ctime {
+    font-size: min(calc(clamp(32px, 7.5cqw, 46px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.62));
+  }
+  .wrap.has-clock:not(.kiosk) .cstack {
+    font-size: min(calc(clamp(36px, 7.6cqw, 48px) * var(--_cs)), calc((var(--cw-overlay-h, 140px) - 24px) * 0.54));
+  }
+  .wrap.has-clock:not(.kiosk) .cflip {
+    font-size: min(calc(clamp(24px, 5.8cqw, 36px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.42));
+  }
+  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(86px * var(--_cs)), 24cqw, calc(var(--cw-overlay-h, 140px) - 24px)); }
+  .wrap.has-clock:not(.kiosk) .cdate {
+    font-size: clamp(12px, calc(13px * (0.7 + 0.3 * var(--_cs))), 18px);
+    margin-top: 4px;
+  }
+  .wrap.has-clock:not(.kiosk)[data-clock-style="flip"] .cdate,
+  .wrap.has-clock:not(.kiosk)[data-clock-style="analog"] .cdate { margin-top: 6px; }
+}
+
 /* Wall panel layout (kiosk) */
 /* Wrapper elements are transparent to layout in standard card mode. */
 .deck, .panel { display: contents; }
@@ -3111,10 +3338,26 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .kiosk .when { font-size: clamp(12px, 1.3cqw, 18px); line-height: 1.4; }
 .kiosk .now-btn { height: 40px; padding: 0 16px 0 12px; font-size: var(--ha-font-size-m, 14px); }
 .kiosk .now-btn .mi { width: 20px; height: 20px; }
-.clock { grid-column: 1; align-self: end; display: flex; flex-direction: column; min-width: 0; }
-.ctime { display: flex; align-items: baseline; font-size: clamp(64px, 12cqw, 180px); font-weight: 200; line-height: 0.95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cper { font-size: 0.26em; font-weight: var(--ha-font-weight-normal, 400); letter-spacing: 0; margin-left: 0.3em; }
-.cdate { font-size: clamp(16px, 2.3cqw, 32px); line-height: 1.3; margin-top: 0.35em; opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kiosk .clock { grid-column: 1; align-self: end; align-items: flex-start; }
+.kiosk .ctime {
+  font-size: min(clamp(calc(52px * var(--_cs)), calc(12cqw * var(--_cs)), calc(180px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.58));
+}
+.kiosk .cday { font-size: min(clamp(44px, 7.2cqw, 112px), calc(var(--cw-sky-free, 420px) * 0.44)); }
+.kiosk .cstack {
+  font-size: min(clamp(calc(38px * var(--_cs)), calc(8.4cqw * var(--_cs)), calc(122px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.34));
+}
+.kiosk .cflip {
+  font-size: min(clamp(calc(38px * var(--_cs)), calc(8.8cqw * var(--_cs)), calc(128px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.38));
+}
+.kiosk .canalog {
+  --_dial: min(clamp(calc(84px * var(--_cs)), calc(15cqw * var(--_cs)), calc(200px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.68));
+}
+.kiosk .cdate {
+  font-size: clamp(15px, calc(2.3cqw * (0.65 + 0.35 * var(--_cs))), calc(32px * (0.65 + 0.35 * var(--_cs))));
+  margin-top: 0.35em;
+}
+.kiosk[data-clock-style="flip"] .cdate,
+.kiosk[data-clock-style="analog"] .cdate { margin-top: 0.55em; }
 .kiosk .main { grid-column: 2; align-self: end; justify-content: flex-end; gap: clamp(12px, 1.6cqw, 24px); }
 .kiosk .temp { font-size: clamp(64px, 9.5cqw, 144px); }
 .kiosk .cond { font-size: clamp(18px, 2.4cqw, 34px); }
@@ -3136,14 +3379,43 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
 }
 @container (max-width: 640px) {
-  .kiosk .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
-  .kiosk .main { grid-column: 1; justify-content: flex-start; margin-top: var(--ha-space-3, 12px); }
+  .kiosk:not(.tall) .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+  .kiosk:not(.tall) .main { grid-column: 1; justify-content: flex-start; margin-top: var(--ha-space-3, 12px); }
+  .kiosk:not(.tall) .ctime { font-size: min(clamp(calc(52px * var(--_cs)), calc(12cqw * var(--_cs)), calc(180px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.45)); }
+  .kiosk:not(.tall) .cstack { font-size: min(clamp(calc(36px * var(--_cs)), calc(10cqw * var(--_cs)), calc(96px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.24)); }
+  .kiosk:not(.tall) .cflip { font-size: min(clamp(calc(34px * var(--_cs)), calc(10cqw * var(--_cs)), calc(96px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.28)); }
+  .kiosk:not(.tall) .canalog { --_dial: min(clamp(calc(76px * var(--_cs)), calc(22cqw * var(--_cs)), calc(150px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.42)); }
+}
+@container (max-width: 780px) {
+  .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+  .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .main { grid-column: 1; justify-content: flex-start; margin-top: var(--ha-space-3, 12px); }
+  .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .ctime { font-size: min(clamp(calc(52px * var(--_cs)), calc(12cqw * var(--_cs)), calc(180px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.45)); }
+  .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .cflip { font-size: min(clamp(calc(36px * var(--_cs)), calc(8.8cqw * var(--_cs)), calc(116px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.28)); }
+}
+@container (max-width: 980px) {
+  .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+  .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .main { grid-column: 1; justify-content: flex-start; margin-top: var(--ha-space-3, 12px); }
+  .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .ctime { font-size: min(clamp(calc(52px * var(--_cs)), calc(12cqw * var(--_cs)), calc(180px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.45)); }
+  .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .cflip { font-size: min(clamp(calc(36px * var(--_cs)), calc(8.8cqw * var(--_cs)), calc(116px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.28)); }
 }
 /* Portrait wall panels stack the clock at the top and anchor weather details near the horizon. */
 .kiosk.tall .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; }
 .kiosk.tall .clock { grid-column: 1; grid-row: 2; align-self: start; margin-top: clamp(16px, 5cqw, 56px); }
-.kiosk.tall .ctime { font-size: clamp(64px, 22cqw, 210px); }
-.kiosk.tall .cdate { font-size: clamp(16px, 4cqw, 34px); }
+.kiosk.tall .ctime {
+  font-size: min(calc(clamp(60px, 22cqw, 210px) * (0.4 + 0.6 * var(--_cs))), 29cqw, calc(var(--cw-sky-free, 420px) * 0.46));
+}
+.kiosk.tall .cday { font-size: min(clamp(40px, 13cqw, 116px), calc(var(--cw-sky-free, 420px) * 0.38)); }
+.kiosk.tall .cstack {
+  font-size: min(calc(clamp(48px, 18cqw, 160px) * (0.5 + 0.5 * var(--_cs))), 28cqw, calc(var(--cw-sky-free, 420px) * 0.32));
+}
+.kiosk.tall .cflip {
+  font-size: min(calc(clamp(44px, 16cqw, 148px) * (0.45 + 0.55 * var(--_cs))), 23cqw, calc(var(--cw-sky-free, 420px) * 0.34));
+}
+.kiosk.tall .canalog {
+  --_dial: min(calc(clamp(108px, 34cqw, 240px) * (0.55 + 0.45 * var(--_cs))), 52cqw, calc(var(--cw-sky-free, 420px) * 0.52));
+}
+.kiosk.tall .cper { font-size: 0.24em; margin-left: 0.25em; }
+.kiosk.tall .cdate { font-size: clamp(15px, calc(4cqw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs)))); }
 .kiosk.tall .main { grid-column: 1; grid-row: 4; justify-content: flex-start; margin-top: 0; }
 .kiosk.tall .temp { font-size: clamp(56px, 13cqw, 132px); }
 .kiosk.tall .cond { font-size: clamp(18px, 3.8cqw, 32px); }
@@ -3180,10 +3452,30 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .track { height: 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wi.anim * { animation: none !important; }
+  .wi.anim *, .cf-tile.tick { animation: none !important; }
   .arrow { transition: none; }
 }
 `;
+
+function analogDialSvg() {
+  const ticks = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i * 30 * Math.PI) / 180;
+    const s = Math.sin(a);
+    const c = -Math.cos(a);
+    if (i % 3 === 0) {
+      const r1 = i === 0 ? 41.5 : 43;
+      const r2 = 52;
+      ticks.push(
+        `<line class="ad-tick${i === 0 ? " top" : ""}" x1="${(60 + r1 * s).toFixed(2)}" y1="${(60 + r1 * c).toFixed(2)}" x2="${(60 + r2 * s).toFixed(2)}" y2="${(60 + r2 * c).toFixed(2)}"/>`
+      );
+    } else {
+      const r = 47.5;
+      ticks.push(`<circle class="ad-dot" cx="${(60 + r * s).toFixed(2)}" cy="${(60 + r * c).toFixed(2)}" r="1.7"/>`);
+    }
+  }
+  return `<svg class="ad-svg" viewBox="0 0 120 120" aria-hidden="true">${ticks.join("")}<line class="ad-hand ah" x1="60" y1="67" x2="60" y2="28"/><line class="ad-hand am" x1="60" y1="70" x2="60" y2="15"/><circle class="ad-hub" cx="60" cy="60" r="3.6"/><circle class="ad-pin" cx="60" cy="60" r="1.7"/></svg>`;
+}
 
 const TEMPLATE = `
 <ha-card>
@@ -3196,7 +3488,14 @@ const TEMPLATE = `
           <div class="titles"><div class="place"></div><div class="when"></div></div>
           <button class="now-btn" type="button" hidden>${'<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">' + METRIC_ICONS.now + "</svg>"}<span class="now-label"></span></button>
         </div>
-        <div class="clock" hidden><div class="ctime"><span class="cnum"></span><span class="cper"></span></div><div class="cdate"></div></div>
+        <div class="clock" hidden>
+          <div class="ctime"><span class="cnum"></span><span class="cper"></span></div>
+          <div class="cstack" hidden><span class="cs-h"></span><span class="cs-m"></span><span class="cs-p"></span></div>
+          <div class="cflip" hidden><span class="cf-tile cf-h"><span class="cf-val"></span><span class="cf-per"></span></span><span class="cf-tile cf-m"><span class="cf-val"></span></span></div>
+          <div class="canalog" hidden>${analogDialSvg()}</div>
+          <div class="cday" hidden></div>
+          <div class="cdate"></div>
+        </div>
         <div class="main">
           <div class="temp"><span class="tv"></span><span class="deg">°</span></div>
           <div class="desc"><div class="cond"></div><div class="hilo"></div></div>
@@ -3304,8 +3603,12 @@ class CieloWeatherCard extends HTMLElement {
     }
     const prevEntity = this._config?.entity;
     if (this._config && this._config.quality !== config.quality) this._cinemaOff = false;
-    this._config = { ...DEFAULTS, ...config };
-    if (!Array.isArray(this._config.metrics)) this._config.metrics = DEFAULTS.metrics.slice();
+    const merged = { ...DEFAULTS, ...config };
+    merged.show_clock = config.show_clock !== undefined ? Boolean(config.show_clock) : merged.layout === "kiosk";
+    merged.clock_style = CLOCK_STYLES.includes(merged.clock_style) ? merged.clock_style : DEFAULTS.clock_style;
+    merged.clock_size = CLOCK_SIZES.includes(merged.clock_size) ? merged.clock_size : DEFAULTS.clock_size;
+    if (!Array.isArray(merged.metrics)) merged.metrics = DEFAULTS.metrics.slice();
+    this._config = merged;
     this._build();
     if (prevEntity !== this._config.entity) {
       this._sel = this._hover = this._dayKey = null;
@@ -3472,8 +3775,23 @@ class CieloWeatherCard extends HTMLElement {
         deck: $(".deck"),
         panel: $(".panel"),
         clock: $(".clock"),
+        ctime: $(".ctime"),
         cnum: $(".cnum"),
         cper: $(".cper"),
+        cstack: $(".cstack"),
+        csH: $(".cs-h"),
+        csM: $(".cs-m"),
+        csP: $(".cs-p"),
+        cflip: $(".cflip"),
+        cfTileH: $(".cf-h"),
+        cfTileM: $(".cf-m"),
+        cfH: $(".cf-h .cf-val"),
+        cfM: $(".cf-m .cf-val"),
+        cfP: $(".cf-per"),
+        canalog: $(".canalog"),
+        ah: $(".ah"),
+        am: $(".am"),
+        cday: $(".cday"),
         cdate: $(".cdate"),
         hourly: $(".hourly"),
         graph: $(".graph"),
@@ -3486,15 +3804,27 @@ class CieloWeatherCard extends HTMLElement {
     }
     const c = this._config;
     this._kiosk = c.layout === "kiosk";
+    this._showClock = c.show_clock;
     this.toggleAttribute("kiosk", this._kiosk);
     this._els.wrap.classList.toggle("kiosk", this._kiosk);
-    this._els.clock.hidden = !(this._kiosk && c.show_clock !== false);
+    this._els.wrap.classList.toggle("has-clock", this._showClock);
+    if (this._els.wrap.dataset.clockStyle !== c.clock_style) this._flipH = this._flipM = null;
+    this._els.wrap.dataset.clockStyle = c.clock_style;
+    this._els.wrap.dataset.clockSize = c.clock_size;
+    this._els.clock.hidden = !this._showClock;
+    this._els.ctime.hidden = c.clock_style !== "minimal";
+    this._els.cstack.hidden = c.clock_style !== "stack";
+    this._els.cflip.hidden = c.clock_style !== "flip";
+    this._els.canalog.hidden = c.clock_style !== "analog";
     this._els.panel.hidden = this._kiosk && !c.show_hourly && !c.show_daily;
     this._ground = c.show_metrics ? 52 : 12;
     const height = clamp(Number(c.sky_height) || DEFAULTS.sky_height, 120, 600);
+    const overlayH = Math.max(40, height - 16 - (this._ground + 12));
     this._els.card.style.setProperty("--cw-sky-height", `${height}px`);
     this._els.card.style.setProperty("--cw-ground", `${this._ground}px`);
+    this._els.card.style.setProperty("--cw-overlay-h", `${overlayH}px`);
     this._kioskGround = null;
+    this._kioskSkyFree = null;
     this._els.metrics.hidden = !c.show_metrics;
     this._els.hourly.hidden = !c.show_hourly;
     this._els.daily.hidden = !c.show_daily;
@@ -4052,15 +4382,18 @@ class CieloWeatherCard extends HTMLElement {
 
     const place = this._config.name || m.so.attributes.friendly_name || hass.config?.location_name || "";
     e.place.textContent = place;
-    let when;
-    const clock = this._kiosk && !this._els.clock.hidden;
-    if (f.kind === "now") when = clock ? t(hass, "now") : `${t(hass, "now")} · ${formatTime(Date.now(), hass)}`;
-    else if (f.kind === "time") when = `${this._dayName(f.key, v.t)} · ${formatTime(v.t, hass)}`;
-    else when = capitalize(formatDayLong(v.t, hass));
+    const scrubbing = f.kind !== "now";
+    const clockVisible = this._showClock && (this._kiosk || !scrubbing);
+    e.wrap.classList.toggle("scrubbing", scrubbing);
+    e.clock.hidden = !clockVisible;
+    let when = "";
+    if (f.kind === "now") when = clockVisible ? t(hass, "now") : `${t(hass, "now")} · ${formatTime(Date.now(), hass)}`;
+    else if (f.kind === "time") when = clockVisible ? this._dayName(f.key, v.t) : `${this._dayName(f.key, v.t)} · ${formatTime(v.t, hass)}`;
+    else if (!clockVisible) when = capitalize(formatDayLong(v.t, hass));
     const polar = this._polarState(f.key, f.t ?? v.t);
-    if (polar) when += ` · ${t(hass, polar)}`;
+    if (polar) when += `${when ? " · " : ""}${t(hass, polar)}`;
     e.when.textContent = when;
-    if (clock) this._updateClock();
+    if (clockVisible) this._updateClock(f);
 
     const temp = v.temp;
     e.temp.textContent = temp === undefined ? "-" : formatNumber(hass, temp, clamp(Number(this._config.decimals) || 0, 0, 2));
@@ -4085,20 +4418,83 @@ class CieloWeatherCard extends HTMLElement {
     for (const el of this._scrollers || []) this._edges(el);
   }
 
-  _updateClock() {
+  _updateClock(f) {
     const hass = this._hass;
-    const now = Date.now();
+    const e = this._els;
+    const style = this._config.clock_style;
+    const kind = f?.kind || "now";
+    const isDay = kind === "day" || kind === "dayhour";
+    const at = kind === "now" ? Date.now() : f.v.t;
+
+    e.ctime.hidden = isDay || style !== "minimal";
+    e.cstack.hidden = isDay || style !== "stack";
+    e.cflip.hidden = isDay || style !== "flip";
+    e.canalog.hidden = isDay || style !== "analog";
+    e.cday.hidden = !isDay;
+
+    if (isDay) {
+      const label = this._dayName(f.key, at, "long");
+      const sub = f.key === this._model?.tomorrowKey ? capitalize(formatDayLong(at, hass)) : capitalize(formatMonthDay(at, hass));
+      e.cday.textContent = label;
+      e.cdate.textContent = sub;
+      e.clock.setAttribute("aria-label", `${label}, ${sub}`);
+      return;
+    }
+
     const parts = cachedFormatter("d", dateLocale(hass), {
       timeZone: timeZoneOf(hass),
       hour: "numeric",
       minute: "2-digit",
       hour12: hour12Of(hass),
-    }).formatToParts(new Date(now));
+    }).formatToParts(new Date(at));
     const period = parts.find((p) => p.type === "dayPeriod")?.value || "";
-    this._els.cnum.textContent = parts.filter((p) => p.type !== "dayPeriod").map((p) => p.value).join("").trim();
-    this._els.cper.textContent = period;
-    this._els.cper.hidden = !period;
-    this._els.cdate.textContent = capitalize(formatDayLong(now, hass));
+    const numText = parts.filter((p) => p.type !== "dayPeriod").map((p) => p.value).join("").trim();
+    const w = e.hero.clientWidth || 0;
+    const compact = !this._kiosk && w > 0 && w < 460;
+    this._clockCompact = compact;
+    const dateStr = capitalize((compact ? formatDayShort : formatDayLong)(at, hass));
+    e.cdate.textContent = dateStr;
+    e.clock.setAttribute("aria-label", `${period ? `${numText} ${period}` : numText}, ${dateStr}`);
+
+    if (style === "minimal") {
+      e.cnum.textContent = numText;
+      e.cper.textContent = period;
+      e.cper.hidden = !period;
+      return;
+    }
+    if (style === "analog") {
+      const dp = dateParts(at, hass);
+      e.ah.setAttribute("transform", `rotate(${(((dp.hour % 12) + dp.minute / 60) * 30).toFixed(2)} 60 60)`);
+      e.am.setAttribute("transform", `rotate(${(dp.minute * 6).toFixed(2)} 60 60)`);
+      return;
+    }
+    const hourPart = parts.find((p) => p.type === "hour")?.value || "";
+    const minPart = parts.find((p) => p.type === "minute")?.value || "";
+    const h2 = hourPart.padStart(2, "0");
+    const m2 = minPart.padStart(2, "0");
+    if (style === "stack") {
+      e.csH.textContent = h2;
+      e.csM.textContent = m2;
+      e.csP.textContent = period;
+      e.csP.hidden = !period;
+      return;
+    }
+    // Split-flap style: zero-padded in 24-hour mode, natural hour with corner AM/PM in 12-hour mode.
+    const flipH = period ? hourPart : h2;
+    const pulse = (tile) => {
+      if (this._still) return;
+      tile.classList.remove("tick");
+      void tile.offsetWidth;
+      tile.classList.add("tick");
+    };
+    if (this._flipH !== null && this._flipH !== undefined && this._flipH !== flipH) pulse(e.cfTileH);
+    if (this._flipM !== null && this._flipM !== undefined && this._flipM !== m2) pulse(e.cfTileM);
+    this._flipH = flipH;
+    this._flipM = m2;
+    e.cfH.textContent = flipH;
+    e.cfM.textContent = m2;
+    e.cfP.textContent = period;
+    e.cfP.hidden = !period;
   }
   _renderMetrics(f) {
     if (!this._config.show_metrics) return;
@@ -4586,6 +4982,14 @@ class CieloWeatherCard extends HTMLElement {
         this._kioskGround = ground;
         this._els.card.style.setProperty("--cw-ground", `${ground}px`);
       }
+      const skyFree = Math.max(120, Math.round(h - ground - 96));
+      if (skyFree !== this._kioskSkyFree) {
+        this._kioskSkyFree = skyFree;
+        this._els.card.style.setProperty("--cw-sky-free", `${skyFree}px`);
+      }
+    } else if (this._showClock && this._hass) {
+      const compact = w < 460;
+      if (compact !== this._clockCompact) this._updateClock(this._lastFocus);
     }
     const range = 1.1;
     const f = (ground + 0.18 * (h - ground)) / h;
@@ -4771,6 +5175,7 @@ async function loadHaForm() {
 
 function editorSchema(hass, config) {
   const kiosk = config?.layout === "kiosk";
+  const showClock = config?.show_clock !== undefined ? Boolean(config.show_clock) : kiosk;
   const opt = (prefix, values) => values.map((value) => ({ value, label: t(hass, `${prefix}_${value}`) }));
   return [
     { name: "entity", required: true, selector: { entity: { filter: { domain: "weather" } } } },
@@ -4795,9 +5200,21 @@ function editorSchema(hass, config) {
             { name: "show_metrics", selector: { boolean: {} } },
             { name: "show_hourly", selector: { boolean: {} } },
             { name: "show_daily", selector: { boolean: {} } },
-            ...(kiosk ? [{ name: "show_clock", selector: { boolean: {} } }] : []),
+            { name: "show_clock", selector: { boolean: {} } },
           ],
         },
+        ...(showClock
+          ? [
+              {
+                type: "grid",
+                name: "",
+                schema: [
+                  { name: "clock_style", selector: { select: { mode: "dropdown", options: opt("clock_style", CLOCK_STYLES) } } },
+                  { name: "clock_size", selector: { select: { mode: "dropdown", options: opt("clock_size", CLOCK_SIZES) } } },
+                ],
+              },
+            ]
+          : []),
         {
           name: "metrics",
           selector: {
@@ -4873,23 +5290,30 @@ class CieloWeatherCardEditor extends HTMLElement {
       this._form = document.createElement("ha-form");
       this._form.addEventListener("value-changed", (ev) => {
         const config = { ...ev.detail.value };
+        const prevLayout = this._config.layout || DEFAULTS.layout;
+        const nextLayout = config.layout || DEFAULTS.layout;
+        // Preserve layout-specific show_clock default when switching layout without an explicit override.
+        if (prevLayout !== nextLayout && this._config.show_clock === undefined) delete config.show_clock;
         for (const [key, value] of Object.entries(DEFAULTS)) {
           if (JSON.stringify(config[key]) === JSON.stringify(value)) delete config[key];
         }
+        if (config.show_clock === (nextLayout === "kiosk")) delete config.show_clock;
         for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined) delete config[key];
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
-    // Rebuild the ha-form schema whenever the active language or kiosk layout mode changes.
-    const key = `${langOf(this._hass)}|${this._config.layout === "kiosk"}`;
+    // Rebuild the ha-form schema whenever the active language, layout, or clock visibility changes.
+    const kiosk = this._config.layout === "kiosk";
+    const showClock = this._config.show_clock !== undefined ? Boolean(this._config.show_clock) : kiosk;
+    const key = `${langOf(this._hass)}|${kiosk}|${showClock}`;
     if (this._schemaKey !== key) {
       this._schema = editorSchema(this._hass, this._config);
       this._schemaKey = key;
     }
     this._form.hass = this._hass;
-    this._form.data = { ...DEFAULTS, ...this._config };
+    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config };
     this._form.schema = this._schema;
     this._form.computeLabel = (s) => t(this._hass, `editor_${s.name}`, null) ?? s.name;
     this._form.computeHelper = (s) => t(this._hass, `helper_${s.name}`, null);

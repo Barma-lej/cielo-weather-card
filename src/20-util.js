@@ -133,6 +133,23 @@ function formatDayLong(ms, hass) {
   }).format(new Date(ms));
 }
 
+function formatDayShort(ms, hass) {
+  return cachedFormatter("d", dateLocale(hass), {
+    timeZone: timeZoneOf(hass),
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(ms));
+}
+
+function formatMonthDay(ms, hass) {
+  return cachedFormatter("d", dateLocale(hass), {
+    timeZone: timeZoneOf(hass),
+    day: "numeric",
+    month: "long",
+  }).format(new Date(ms));
+}
+
 const capitalize = (s) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
 
 // Unit conversions and compass bearings.

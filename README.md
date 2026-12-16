@@ -101,7 +101,9 @@ entity: weather.home
 | `entity` | Required | Target Home Assistant `weather` entity. |
 | `name` | Entity name | Custom title shown over the sky. |
 | `layout` | `card` | Standard dashboard `card` or full-screen `kiosk` wall panel. |
-| `show_clock` | `true` | Large clock and date overlay (kiosk layout only). |
+| `show_clock` | `true` (`kiosk`), `false` (`card`) | Clock and date overlay over the sky. |
+| `clock_style` | `minimal` | Clock face style: `minimal`, `stack`, `flip`, or `analog`. |
+| `clock_size` | `medium` | Clock scale: `small`, `medium`, `large`, or `xlarge` (also overridable via `--cw-clock-scale`). |
 | `show_metrics` | `true` | Frosted metric badges anchored along the lower horizon. |
 | `metrics` | `wind`, `humidity`, `precipitation`, `uv_index`, `pressure` | Ordered badge list. Also accepts `feels_like`, `wind_gust`, `visibility`, `dew_point`, `cloud_coverage`, `sunrise`, and `sunset`. |
 | `show_hourly` | `true` | Interactive hourly temperature and precipitation graph. |

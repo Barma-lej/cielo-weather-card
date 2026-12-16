@@ -13,6 +13,7 @@ async function loadHaForm() {
 
 function editorSchema(hass, config) {
   const kiosk = config?.layout === "kiosk";
+  const showClock = config?.show_clock !== undefined ? Boolean(config.show_clock) : kiosk;
   const opt = (prefix, values) => values.map((value) => ({ value, label: t(hass, `${prefix}_${value}`) }));
   return [
     { name: "entity", required: true, selector: { entity: { filter: { domain: "weather" } } } },
@@ -37,9 +38,21 @@ function editorSchema(hass, config) {
             { name: "show_metrics", selector: { boolean: {} } },
             { name: "show_hourly", selector: { boolean: {} } },
             { name: "show_daily", selector: { boolean: {} } },
-            ...(kiosk ? [{ name: "show_clock", selector: { boolean: {} } }] : []),
+            { name: "show_clock", selector: { boolean: {} } },
           ],
         },
+        ...(showClock
+          ? [
+              {
+                type: "grid",
+                name: "",
+                schema: [
+                  { name: "clock_style", selector: { select: { mode: "dropdown", options: opt("clock_style", CLOCK_STYLES) } } },
+                  { name: "clock_size", selector: { select: { mode: "dropdown", options: opt("clock_size", CLOCK_SIZES) } } },
+                ],
+              },
+            ]
+          : []),
         {
           name: "metrics",
           selector: {
@@ -115,23 +128,30 @@ class CieloWeatherCardEditor extends HTMLElement {
       this._form = document.createElement("ha-form");
       this._form.addEventListener("value-changed", (ev) => {
         const config = { ...ev.detail.value };
+        const prevLayout = this._config.layout || DEFAULTS.layout;
+        const nextLayout = config.layout || DEFAULTS.layout;
+        // Preserve layout-specific show_clock default when switching layout without an explicit override.
+        if (prevLayout !== nextLayout && this._config.show_clock === undefined) delete config.show_clock;
         for (const [key, value] of Object.entries(DEFAULTS)) {
           if (JSON.stringify(config[key]) === JSON.stringify(value)) delete config[key];
         }
+        if (config.show_clock === (nextLayout === "kiosk")) delete config.show_clock;
         for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined) delete config[key];
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
-    // Rebuild the ha-form schema whenever the active language or kiosk layout mode changes.
-    const key = `${langOf(this._hass)}|${this._config.layout === "kiosk"}`;
+    // Rebuild the ha-form schema whenever the active language, layout, or clock visibility changes.
+    const kiosk = this._config.layout === "kiosk";
+    const showClock = this._config.show_clock !== undefined ? Boolean(this._config.show_clock) : kiosk;
+    const key = `${langOf(this._hass)}|${kiosk}|${showClock}`;
     if (this._schemaKey !== key) {
       this._schema = editorSchema(this._hass, this._config);
       this._schemaKey = key;
     }
     this._form.hass = this._hass;
-    this._form.data = { ...DEFAULTS, ...this._config };
+    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config };
     this._form.schema = this._schema;
     this._form.computeLabel = (s) => t(this._hass, `editor_${s.name}`, null) ?? s.name;
     this._form.computeHelper = (s) => t(this._hass, `helper_${s.name}`, null);

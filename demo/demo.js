@@ -1,8 +1,8 @@
 // Live demo: a wall panel on the first screen with its settings beside it, then the same
 // sky as a card, a city gallery and the install steps. Forecast simulation lives in sim.js.
 //
-// Query parameters: city, cond, time (local HH:MM), lang, timefmt, scenery, quality, theme
-// (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations (0 or 1).
+// Query parameters: city, cond, time (local HH:MM), lang, timefmt, scenery, quality, clock_style,
+// clock_size, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations (0 or 1).
 // panel=0 keeps only the screen, for captures; gallery=0 leaves the city gallery out.
 // The query string follows the controls through history.replaceState, for shareable links.
 
@@ -77,6 +77,18 @@ const QUALITIES = [
   ["high", "High"],
   ["cinema", "Cinema"],
 ];
+const CLOCK_STYLES = [
+  ["minimal", "Minimal"],
+  ["stack", "Stack"],
+  ["flip", "Flip"],
+  ["analog", "Analog"],
+];
+const CLOCK_SIZES = [
+  ["small", "Small"],
+  ["medium", "Medium"],
+  ["large", "Large"],
+  ["xlarge", "XL"],
+];
 const QUALITY_NOTES = {
   auto: "Picks a tier for the device and steps down when frames run slow.",
   low: "The lightest sky, for older wall tablets.",
@@ -116,6 +128,8 @@ const DEFAULTS = {
   timefmt: "language",
   scenery: "mountains",
   quality: CINEMA_OK ? "cinema" : "auto",
+  clock_style: "minimal",
+  clock_size: "medium",
 };
 const ALLOWED = {
   city: Object.keys(CITIES),
@@ -124,6 +138,8 @@ const ALLOWED = {
   timefmt: TIMEFMTS.map(([k]) => k),
   scenery: SCENERIES.map(([k]) => k),
   quality: QUALITIES.map(([k]) => k),
+  clock_style: CLOCK_STYLES.map(([k]) => k),
+  clock_size: CLOCK_SIZES.map(([k]) => k),
 };
 const state = { ...DEFAULTS, yamlKind: "kiosk" };
 for (const key of Object.keys(DEFAULTS)) {
@@ -275,6 +291,8 @@ function heroConfig() {
     show_hourly: state.show_hourly,
     show_daily: state.show_daily,
     show_clock: state.show_clock,
+    clock_style: state.clock_style,
+    clock_size: state.clock_size,
     animations: state.animations,
   };
 }
@@ -290,6 +308,7 @@ function tileConfig() {
     show_metrics: false,
     show_hourly: false,
     show_daily: false,
+    show_clock: false,
     sky_height: 200,
     quality: state.quality === "cinema" ? "high" : state.quality,
   };
@@ -306,6 +325,9 @@ function yamlLines(kind) {
   if (state.quality !== "auto") lines.push(["quality", state.quality]);
   for (const key of ["show_metrics", "show_hourly", "show_daily"]) if (!state[key]) lines.push([key, "false"]);
   if (kind === "kiosk" && !state.show_clock) lines.push(["show_clock", "false"]);
+  if (kind === "card" && state.show_clock) lines.push(["show_clock", "true"]);
+  if (state.show_clock && state.clock_style !== "minimal") lines.push(["clock_style", state.clock_style]);
+  if (state.show_clock && state.clock_size !== "medium") lines.push(["clock_size", state.clock_size]);
   if (!state.animations) lines.push(["animations", "false"]);
   return lines;
 }
@@ -532,6 +554,14 @@ const controls = {
   }),
   quality: segTabs($("quality"), QUALITIES, () => state.quality, (v) => {
     state.quality = v;
+    reconfigure();
+  }),
+  clockStyle: segTabs($("clock-style"), CLOCK_STYLES, () => state.clock_style, (v) => {
+    state.clock_style = v;
+    reconfigure();
+  }),
+  clockSize: segTabs($("clock-size"), CLOCK_SIZES, () => state.clock_size, (v) => {
+    state.clock_size = v;
     reconfigure();
   }),
   lang: segTabs($("lang"), LANGS, () => state.lang, (v) => {
@@ -859,6 +889,8 @@ function updateMeter() {
 }
 
 function updateUI() {
+  $("clock-style-group").hidden = !state.show_clock;
+  $("clock-size-group").hidden = !state.show_clock;
   for (const c of Object.values(controls)) c.update();
   $("qualityNote").textContent =
     state.quality === "cinema" && !CINEMA_OK
