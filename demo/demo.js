@@ -59,6 +59,7 @@ const LANGS = [
   ["es", "Español"],
   ["cs", "Čeština"],
   ["nb", "Norsk"],
+  ["da", "Dansk"],
 ];
 const TIMEFMTS = [
   ["language", "Auto"],
