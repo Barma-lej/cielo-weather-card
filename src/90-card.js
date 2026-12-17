@@ -115,6 +115,9 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 /* Daily forecast strip */
 .daily { display: flex; gap: var(--ha-space-1, 4px); padding: var(--ha-space-1, 4px) var(--ha-space-3, 12px) var(--ha-space-3, 12px); overflow-x: auto; scrollbar-width: none; }
 .daily::-webkit-scrollbar { display: none; }
+/* Without the hourly graph the days sit right under the sky, so they get the same room above
+   as below. The wall panel's own padding already does this. */
+.wrap:not(.kiosk) .hourly[hidden] + .daily { padding-top: var(--ha-space-3, 12px); }
 .day { position: relative; flex: 1 0 46px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 10px; border-radius: var(--ha-border-radius-lg, 12px); outline: none; -webkit-tap-highlight-color: transparent; }
 .day::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: var(--primary-color); opacity: 0; transition: opacity 180ms ease-in-out; pointer-events: none; }
 .day:hover::before { opacity: 0.06; }
@@ -497,6 +500,8 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .wrap.rtl .chip { padding: 0 10px 0 12px; }
 .wrap.rtl.kiosk .chip { padding: 0 12px 0 16px; }
 .wrap.rtl.kiosk.split .daily { border-left: 0; border-right: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12)); }
+/* The divider separates the days from the graph, so it goes when the graph is hidden. */
+.kiosk.split .hourly[hidden] + .daily { border-left: 0; border-right: 0; }
 @container (max-width: 420px) {
   .wrap.rtl .chip { padding: 0 8px 0 10px; }
 }
