@@ -57,6 +57,7 @@ const LANGS = [
   ["de", "Deutsch"],
   ["fr", "Français"],
   ["es", "Español"],
+  ["pt", "Português"],
   ["cs", "Čeština"],
   ["nb", "Norsk"],
   ["hu", "Magyar"],
