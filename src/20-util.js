@@ -190,6 +190,10 @@ function bearingDeg(b) {
   return undefined;
 }
 
+// Wrap text in a Unicode first-strong isolate so numbers, units and degree signs keep their
+// reading order inside right-to-left layouts ("18°" rather than "°18"). Invisible in LTR.
+const bidi = (s) => `\u2068${s}\u2069`;
+
 function cardinal(deg, hass) {
   if (deg === undefined) return "";
   const letters = CARDINAL_LETTERS[langOf(hass)] || CARDINAL_LETTERS.en;

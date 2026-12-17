@@ -249,7 +249,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 .wrap.has-clock:not(.kiosk) .top { grid-column: 1; grid-row: 1; }
 .wrap.has-clock.scrubbing:not(.kiosk) .top { grid-column: 1 / -1; }
-.wrap.has-clock:not(.kiosk) .clock { grid-column: 2; grid-row: 1; align-self: start; align-items: flex-end; text-align: right; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), 0 0 18px rgba(0, 0, 0, 0.26); }
+.wrap.has-clock:not(.kiosk) .clock { grid-column: 2; grid-row: 1; align-self: start; align-items: flex-end; text-align: end; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), 0 0 18px rgba(0, 0, 0, 0.26); }
 .wrap.has-clock:not(.kiosk) .ctime {
   font-size: min(calc(32px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.38));
   font-size: min(calc(clamp(24px, 7.5cqw, 36px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.38));
@@ -462,6 +462,24 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .cond { font-size: var(--ha-font-size-xl, 20px); }
   .day { flex-basis: 56px; }
   .track { height: 60px; }
+}
+/* Right-to-left languages. The layout mirrors with the page direction; numbers, clocks and the
+   hourly graph's time axis stay left-to-right, and asymmetric physical details are mirrored. */
+.temp, .ctime, .cstack, .cflip, .graph { direction: ltr; }
+.wrap.rtl .scrim { background: radial-gradient(130% 100% at 100% 0%, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 62%); }
+.wrap.rtl.kiosk .scrim { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0) 45%), radial-gradient(110% 80% at 100% 0%, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0) 60%); }
+.wrap.rtl.has-clock:not(.kiosk) .scrim {
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0) 52%), radial-gradient(130% 100% at 100% 0%, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0) 62%);
+}
+.wrap.rtl .more-l { --fl: 36px; }
+.wrap.rtl .more-r { --fr: 20px; }
+.wrap.rtl .now-btn { padding: 0 9px 0 12px; }
+.wrap.rtl.kiosk .now-btn { padding: 0 12px 0 16px; }
+.wrap.rtl .chip { padding: 0 10px 0 12px; }
+.wrap.rtl.kiosk .chip { padding: 0 12px 0 16px; }
+.wrap.rtl.kiosk.split .daily { border-left: 0; border-right: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12)); }
+@container (max-width: 420px) {
+  .wrap.rtl .chip { padding: 0 8px 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wi.anim *, .cf-tile.tick { animation: none !important; }
@@ -934,7 +952,7 @@ class CieloWeatherCard extends HTMLElement {
       (ev) => {
         if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
         const before = el.scrollLeft;
-        el.scrollLeft += ev.deltaY * (ev.deltaMode === 1 ? 16 : 1);
+        el.scrollLeft += ev.deltaY * (ev.deltaMode === 1 ? 16 : 1) * (this._rtl ? -1 : 1);
         if (el.scrollLeft !== before) ev.preventDefault();
       },
       { passive: false }
@@ -977,8 +995,10 @@ class CieloWeatherCard extends HTMLElement {
 
   _edges(el) {
     const max = el.scrollWidth - el.clientWidth;
-    el.classList.toggle("more-l", max > 1 && el.scrollLeft > 1);
-    el.classList.toggle("more-r", max > 1 && el.scrollLeft < max - 1);
+    // Distance from the left edge. RTL scrollLeft is 0 at the right edge and negative to the left.
+    const fromLeft = this._rtl ? max + Math.min(el.scrollLeft, 0) : el.scrollLeft;
+    el.classList.toggle("more-l", max > 1 && fromLeft > 1);
+    el.classList.toggle("more-r", max > 1 && fromLeft < max - 1);
   }
 
   // Forecast WebSocket subscriptions
@@ -1333,7 +1353,7 @@ class CieloWeatherCard extends HTMLElement {
 
   _fmtTemp(v) {
     if (v === undefined) return "-";
-    return `${formatNumber(this._hass, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`;
+    return bidi(`${formatNumber(this._hass, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`);
   }
 
   _condLabel(cond) {
@@ -1363,6 +1383,8 @@ class CieloWeatherCard extends HTMLElement {
   _updateAll() {
     if (!this._els || !this._hass || !this._config) return;
     const e = this._els;
+    this._rtl = getComputedStyle(this).direction === "rtl";
+    e.wrap.classList.toggle("rtl", this._rtl);
     const id = this._config.entity;
     const so = id ? this._hass.states[id] : null;
     if (!so) {
@@ -1588,7 +1610,7 @@ class CieloWeatherCard extends HTMLElement {
         return "";
     }
     const label = t(hass, key);
-    return `<div class="chip" title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(value)}</span></span></div>`;
+    return `<div class="chip" title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(bidi(value))}</span></span></div>`;
   }
 
   _graphWindow() {
@@ -1739,7 +1761,7 @@ class CieloWeatherCard extends HTMLElement {
         if (d.key === m.todayKey && m.cur.temp !== undefined) {
           dot = `<span class="tdot" style="bottom:${(((m.cur.temp - wMin) / range) * 100).toFixed(1)}%"></span>`;
         }
-        const prob = d.prob !== undefined && d.prob >= 10 ? `${formatNumber(hass, d.prob)}%` : "";
+        const prob = d.prob !== undefined && d.prob >= 10 ? bidi(`${formatNumber(hass, d.prob)}%`) : "";
         const aria = `${capitalize(formatDayLong(d.t, hass))}: ${this._condLabel(d.cond)}, ${this._fmtTemp(hi)} / ${this._fmtTemp(lo)}`;
         return `<button class="day" type="button" data-key="${escapeHtml(d.key)}" aria-label="${escapeHtml(aria)}" aria-pressed="false"><span class="dn">${escapeHtml(label)}</span>${weatherIcon(d.cond, false, { size: 30 })}<span class="dp">${escapeHtml(prob)}</span><span class="dh">${escapeHtml(this._fmtTemp(hi))}</span><span class="track"><span class="fill" style="background:${grad};clip-path:inset(${top.toFixed(1)}% 0 ${bottom.toFixed(1)}% 0 round 99px)"></span>${dot}</span><span class="dl">${escapeHtml(this._fmtTemp(lo))}</span></button>`;
       })
