@@ -79,6 +79,16 @@
 
         <section class="stage" id="stage" aria-label="Live preview of the wall panel">
           <div class="slot" id="slot"></div>
+          <div class="loader" id="loader" role="progressbar" aria-label="Loading Cielo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="loader-ring">
+              <svg viewBox="0 0 72 72" aria-hidden="true">
+                <circle class="loader-track" cx="36" cy="36" r="32" />
+                <circle class="loader-arc" id="loaderArc" cx="36" cy="36" r="32" />
+              </svg>
+              <span class="loader-pct"><span id="loaderPct">0</span><small>%</small></span>
+            </div>
+            <span class="loader-label" id="loaderLabel">Loading Cielo</span>
+          </div>
         </section>
 
         <div class="dock" id="dock">

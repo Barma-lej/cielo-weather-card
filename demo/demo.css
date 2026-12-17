@@ -672,6 +672,106 @@ svg {
   display: block;
   height: 100%;
 }
+
+/* Loading screen. Until the card draws its first frame, the stage shows a sky gradient built
+   from the color of the chosen hour, with a ring and the percentage of the load. */
+.loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #fff;
+  pointer-events: none;
+  background: var(--sky, #1d2547);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--sky, #1d2547) 76%, #050814) 0%,
+    var(--sky, #1d2547) 58%,
+    color-mix(in oklab, var(--sky, #1d2547) 78%, #fff) 100%
+  );
+  transition: opacity 600ms var(--ease), visibility 0s linear 600ms;
+}
+.loader[hidden] {
+  display: none;
+}
+.loader.done {
+  opacity: 0;
+  visibility: hidden;
+}
+/* A soft shade behind the ring keeps the white legible on a pale daytime sky. */
+.loader::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 280px;
+  height: 280px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.07), rgba(0, 0, 0, 0));
+}
+.loader-ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  transition: transform 600ms var(--ease);
+}
+.loader.done .loader-ring {
+  transform: scale(1.08);
+}
+.loader-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+.loader-track,
+.loader-arc {
+  fill: none;
+  stroke-width: 3;
+}
+.loader-track {
+  stroke: rgba(255, 255, 255, 0.22);
+}
+.loader-arc {
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-dasharray: 201.06;
+  stroke-dashoffset: 201.06;
+  opacity: 0;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+}
+.loader-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+}
+.loader-pct small {
+  margin-left: 1px;
+  font-size: 11px;
+  opacity: 0.72;
+}
+.loader-label {
+  position: relative;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  max-width: 80%;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+}
 .dock {
   flex: none;
   display: flex;
@@ -1351,5 +1451,12 @@ svg {
   }
   .controls {
     transition: none !important;
+  }
+  .loader,
+  .loader-ring {
+    transition: none !important;
+  }
+  .loader.done .loader-ring {
+    transform: none;
   }
 }

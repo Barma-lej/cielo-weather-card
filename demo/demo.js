@@ -938,12 +938,80 @@ setInterval(() => {
   updateMeter();
 }, 5000);
 
+// Loading screen
+
+// The ring follows the real steps of a load (this script, the card bundle, the card, its
+// first frame of sky), easing between them and creeping toward the next step while one is
+// under way. Most of the wait is the GPU building the sky shaders before the first frame.
+const LOADER_LEN = 2 * Math.PI * 32;
+let loadShown = 0;
+let loadTarget = 0;
+let loadCeil = 0;
+let loadRaf = 0;
+let loadEnded = false;
+
+function loadStep(target, ceil = target) {
+  if (loadEnded) return;
+  loadTarget = Math.max(loadTarget, target);
+  loadCeil = Math.max(loadCeil, ceil, loadTarget);
+  if (!loadRaf) loadRaf = requestAnimationFrame(loadTick);
+}
+
+function loadTick() {
+  loadRaf = 0;
+  if (reduceMotion.matches) loadShown = loadTarget;
+  else if (loadShown < loadTarget) {
+    // The last stretch runs faster: the sky is already drawn and only waits for the ring.
+    const k = loadTarget === 100 ? 0.28 : 0.16;
+    loadShown = Math.min(loadTarget, loadShown + Math.max(1, (loadTarget - loadShown) * k));
+  }
+  else loadShown += (loadCeil - loadShown) * 0.015;
+  paintLoad(Math.floor(loadShown));
+  if (loadShown >= 100) setTimeout(endLoad, reduceMotion.matches ? 0 : 160);
+  else if (loadShown < loadCeil - 0.05) loadRaf = requestAnimationFrame(loadTick);
+}
+
+function paintLoad(p) {
+  const arc = $("loaderArc");
+  arc.style.strokeDashoffset = String(LOADER_LEN * (1 - p / 100));
+  arc.style.opacity = p > 0 ? "1" : "0";
+  $("loaderPct").textContent = p;
+  $("loader").setAttribute("aria-valuenow", p);
+}
+
+function endLoad() {
+  if (loadEnded) return;
+  loadEnded = true;
+  const el = $("loader");
+  el.classList.add("done");
+  setTimeout(() => (el.hidden = true), reduceMotion.matches ? 0 : 700);
+}
+
+function failLoad() {
+  loadEnded = true;
+  cancelAnimationFrame(loadRaf);
+  $("loaderLabel").textContent = "Cielo could not load. Try reloading the page.";
+}
+
+// Resolves on the frame after the card has drawn its first sky, or has fallen back to a
+// plain gradient without WebGL. Reads the card's internals, as the quality meter does.
+function skyDrawn(card) {
+  return new Promise((resolve) => {
+    const check = () => requestAnimationFrame(card._sky || card._glFailed ? () => resolve() : check);
+    check();
+  });
+}
+
+loadStep(8, 15);
+
 // Start
 
 async function start() {
+  loadStep(15, 60);
   customElements.define("home-assistant", class extends HTMLElement {});
   await import("../dist/cielo-weather-card.js");
   await customElements.whenDefined("cielo-weather-card");
+  loadStep(70, 72);
 
   new ResizeObserver(sizeStage).observe($("stage"));
   new IntersectionObserver((entries) => {
@@ -954,6 +1022,9 @@ async function start() {
   main.setConfig(heroConfig());
   $("slot").appendChild(main);
   mainHass = new DemoHass(main, hassOpts());
+  loadStep(80, 96);
+  // A stage that starts off screen may never draw, so the loader also gives up after a while.
+  Promise.race([skyDrawn(main), new Promise((resolve) => setTimeout(resolve, 15000))]).then(() => loadStep(100));
 
   if (!bare) {
     dash = document.createElement("cielo-weather-card");
@@ -968,4 +1039,7 @@ async function start() {
 }
 
 updateUI();
-start();
+start().catch((err) => {
+  failLoad();
+  throw err;
+});
