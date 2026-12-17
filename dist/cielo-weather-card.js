@@ -3906,6 +3906,13 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .kiosk .temp { font-size: clamp(64px, 9.5vw, 144px); font-size: clamp(64px, 9.5cqw, 144px); }
 .kiosk .cond { font-size: clamp(18px, 2.4vw, 34px); font-size: clamp(18px, 2.4cqw, 34px); }
 .kiosk .hilo { font-size: clamp(13px, 1.5vw, 20px); font-size: clamp(13px, 1.5cqw, 20px); line-height: 1.4; }
+/* The date, the temperature digits and the highs and lows sit on one baseline, rather than on
+   the bottoms of their boxes, where the large digits leave their descender room. The .tv rule
+   makes the digits, not the degree sign, give .temp its baseline. Browsers without last
+   baseline alignment keep the end and center alignment above. */
+.kiosk .clock, .kiosk .main { align-self: last baseline; }
+.kiosk .main { align-items: last baseline; }
+.kiosk .tv { align-self: last baseline; }
 .kiosk .deck { position: absolute; left: var(--cw-pad); right: var(--cw-pad); bottom: var(--cw-pad); z-index: 2; display: flex; flex-direction: column; gap: 12px; }
 .kiosk .metrics { margin: 0; height: auto; padding: 0; }
 .kiosk .chip { height: 44px; padding: 0 16px 0 12px; }
