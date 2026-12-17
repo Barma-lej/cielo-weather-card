@@ -18,3 +18,15 @@ test("Home Assistant selects Polish for pl and pl-PL", () => {
   assert.equal(ctx.t(hass, "editor_show_clock"), "Zegar i data");
   assert.equal(ctx.t(hass, "entity_missing", { entity: "weather.home" }), "Nie znaleziono encji pogodowej weather.home.");
 });
+
+test("every language covers every English string, with the same placeholders", () => {
+  const strings = vm.runInContext("STRINGS", ctx);
+  const placeholders = (s) => (s.match(/\{[a-z_]+\}/g) || []).sort().join(",");
+  for (const [lang, table] of Object.entries(strings)) {
+    for (const [key, value] of Object.entries(strings.en)) {
+      assert.ok(table[key]?.trim(), `${lang} is missing ${key}`);
+      assert.equal(placeholders(table[key]), placeholders(value), `${lang}.${key} placeholders`);
+    }
+    for (const key of Object.keys(table)) assert.ok(key in strings.en, `${lang} has unknown key ${key}`);
+  }
+});

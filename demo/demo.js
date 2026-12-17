@@ -2,7 +2,7 @@
 // sky as a card, a city gallery and the install steps. Forecast simulation lives in sim.js.
 //
 // Query parameters: city, cond, time (local HH:MM), lang, timefmt, scenery, quality, clock_style,
-// clock_size, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations (0 or 1).
+// clock_size, weather_position, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations (0 or 1).
 // panel=0 keeps only the screen, for captures; gallery=0 leaves the city gallery out.
 // The query string follows the controls through history.replaceState, for shareable links.
 
@@ -94,6 +94,10 @@ const CLOCK_SIZES = [
   ["large", "Large"],
   ["xlarge", "XL"],
 ];
+const WEATHER_POSITIONS = [
+  ["bottom", "Bottom"],
+  ["top", "Top right"],
+];
 const QUALITY_NOTES = {
   auto: "Picks a tier for the device and steps down when frames run slow.",
   low: "The lightest sky, for older wall tablets.",
@@ -135,6 +139,7 @@ const DEFAULTS = {
   quality: CINEMA_OK ? "cinema" : "auto",
   clock_style: "minimal",
   clock_size: "medium",
+  weather_position: "bottom",
 };
 const ALLOWED = {
   city: Object.keys(CITIES),
@@ -145,6 +150,7 @@ const ALLOWED = {
   quality: QUALITIES.map(([k]) => k),
   clock_style: CLOCK_STYLES.map(([k]) => k),
   clock_size: CLOCK_SIZES.map(([k]) => k),
+  weather_position: WEATHER_POSITIONS.map(([k]) => k),
 };
 const state = { ...DEFAULTS, yamlKind: "kiosk" };
 for (const key of Object.keys(DEFAULTS)) {
@@ -298,6 +304,7 @@ function heroConfig() {
     show_clock: state.show_clock,
     clock_style: state.clock_style,
     clock_size: state.clock_size,
+    weather_position: state.weather_position,
     animations: state.animations,
   };
 }
@@ -333,6 +340,7 @@ function yamlLines(kind) {
   if (kind === "card" && state.show_clock) lines.push(["show_clock", "true"]);
   if (state.show_clock && state.clock_style !== "minimal") lines.push(["clock_style", state.clock_style]);
   if (state.show_clock && state.clock_size !== "medium") lines.push(["clock_size", state.clock_size]);
+  if (kind === "kiosk" && state.weather_position !== "bottom") lines.push(["weather_position", state.weather_position]);
   if (!state.animations) lines.push(["animations", "false"]);
   return lines;
 }
@@ -567,6 +575,10 @@ const controls = {
   }),
   clockSize: segTabs($("clock-size"), CLOCK_SIZES, () => state.clock_size, (v) => {
     state.clock_size = v;
+    reconfigure();
+  }),
+  weatherPos: segTabs($("weather-pos"), WEATHER_POSITIONS, () => state.weather_position, (v) => {
+    state.weather_position = v;
     reconfigure();
   }),
   lang: segTabs($("lang"), LANGS, () => state.lang, (v) => {

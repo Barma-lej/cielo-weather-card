@@ -345,8 +345,8 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   --_dial: min(clamp(calc(84px * var(--_cs)), calc(15vw * var(--_cs)), calc(200px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.68));
 }
 .kiosk .cdate {
-  font-size: clamp(15px, calc(2.3vw * (0.65 + 0.35 * var(--_cs))), calc(32px * (0.65 + 0.35 * var(--_cs))));
-  font-size: clamp(15px, calc(2.3cqw * (0.65 + 0.35 * var(--_cs))), calc(32px * (0.65 + 0.35 * var(--_cs))));
+  font-size: min(clamp(15px, calc(2.3vw * (0.65 + 0.35 * var(--_cs))), calc(32px * (0.65 + 0.35 * var(--_cs)))), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
+  font-size: min(clamp(15px, calc(2.3cqw * (0.65 + 0.35 * var(--_cs))), calc(32px * (0.65 + 0.35 * var(--_cs)))), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
   margin-top: 0.35em;
 }
 .kiosk[data-clock-style="flip"] .cdate,
@@ -380,14 +380,14 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .kiosk:not(.tall) .canalog { --_dial: min(clamp(calc(76px * var(--_cs)), calc(22cqw * var(--_cs)), calc(150px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.42)); }
 }
 @container (max-width: 780px) {
-  .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
-  .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .main { grid-column: 1; justify-content: flex-start; margin-top: var(--ha-space-3, 12px); }
+  .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]):not([data-weather-pos="top"]) .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+  .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]):not([data-weather-pos="top"]) .main { grid-column: 1; justify-content: flex-start; margin-top: var(--ha-space-3, 12px); }
   .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .ctime { font-size: min(clamp(calc(52px * var(--_cs)), calc(12cqw * var(--_cs)), calc(180px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.45)); }
   .kiosk:not(.tall)[data-clock-size="large"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .cflip { font-size: min(clamp(calc(36px * var(--_cs)), calc(8.8cqw * var(--_cs)), calc(116px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.28)); }
 }
 @container (max-width: 980px) {
-  .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
-  .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .main { grid-column: 1; justify-content: flex-start; margin-top: var(--ha-space-3, 12px); }
+  .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]):not([data-weather-pos="top"]) .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+  .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]):not([data-weather-pos="top"]) .main { grid-column: 1; justify-content: flex-start; margin-top: var(--ha-space-3, 12px); }
   .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .ctime { font-size: min(clamp(calc(52px * var(--_cs)), calc(12cqw * var(--_cs)), calc(180px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.45)); }
   .kiosk:not(.tall)[data-clock-size="xlarge"]:not([data-clock-style="stack"]):not([data-clock-style="analog"]) .cflip { font-size: min(clamp(calc(36px * var(--_cs)), calc(8.8cqw * var(--_cs)), calc(116px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.28)); }
 }
@@ -415,8 +415,8 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 .kiosk.tall .cper { font-size: 0.24em; margin-left: 0.25em; }
 .kiosk.tall .cdate {
-  font-size: clamp(15px, calc(4vw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs))));
-  font-size: clamp(15px, calc(4cqw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs))));
+  font-size: min(clamp(15px, calc(4vw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs)))), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
+  font-size: min(clamp(15px, calc(4cqw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs)))), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
 }
 .kiosk.tall .main { grid-column: 1; grid-row: 4; justify-content: flex-start; margin-top: 0; }
 .kiosk.tall .temp { font-size: clamp(56px, 13vw, 132px); font-size: clamp(56px, 13cqw, 132px); }
@@ -439,6 +439,18 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .kiosk.split .daily { flex: 1 1 0; min-width: 0; align-self: stretch; align-items: center; border-left: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12)); }
 /* Hide the daily strip when vertical space is too constrained for both forecast rows. */
 .kiosk.compact .daily { display: none !important; }
+/* weather_position: top puts the weather block in the top corner, opposite the place name,
+   and leaves the rest of the sky to the clock. Narrow panels stack the temperature above the
+   condition so the corner stays compact. */
+.kiosk[data-weather-pos="top"] .overlay { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; }
+.kiosk[data-weather-pos="top"] .top { grid-column: 1; grid-row: 1; }
+.kiosk[data-weather-pos="top"] .main { grid-column: 2; grid-row: 1; align-self: start; justify-content: flex-end; margin-top: 0; }
+.kiosk[data-weather-pos="top"] .clock { grid-column: 1 / -1; grid-row: 2; align-self: end; }
+.kiosk.tall[data-weather-pos="top"] .clock { align-self: start; }
+@container (max-width: 640px) {
+  .kiosk[data-weather-pos="top"] .main { flex-direction: column; align-items: flex-end; gap: 2px; }
+  .kiosk[data-weather-pos="top"] .desc { align-items: flex-end; text-align: end; }
+}
 
 /* Alert banner and responsive container overrides */
 .alert { position: relative; margin: var(--ha-space-4, 16px); padding: var(--ha-space-3, 12px); border-radius: var(--ha-border-radius-lg, 12px); overflow: hidden; --alert-color: var(--warning-color, #ffa600); }
@@ -637,6 +649,7 @@ class CieloWeatherCard extends HTMLElement {
     merged.show_clock = config.show_clock !== undefined ? Boolean(config.show_clock) : merged.layout === "kiosk";
     merged.clock_style = CLOCK_STYLES.includes(merged.clock_style) ? merged.clock_style : DEFAULTS.clock_style;
     merged.clock_size = CLOCK_SIZES.includes(merged.clock_size) ? merged.clock_size : DEFAULTS.clock_size;
+    merged.weather_position = WEATHER_POSITIONS.includes(merged.weather_position) ? merged.weather_position : DEFAULTS.weather_position;
     if (!Array.isArray(merged.metrics)) merged.metrics = DEFAULTS.metrics.slice();
     this._config = merged;
     this._build();
@@ -701,6 +714,10 @@ class CieloWeatherCard extends HTMLElement {
     }
     this._ro.observe(this._els.card);
     this._ro.observe(this._els.deck);
+    // The clock and the weather block change size with their text, which changes how much
+    // room the clock can have above the deck.
+    this._ro.observe(this._els.main);
+    this._ro.observe(this._els.clock);
     if ("IntersectionObserver" in window) {
       this._visible = null;
       if (!this._io) {
@@ -793,6 +810,8 @@ class CieloWeatherCard extends HTMLElement {
         card: $("ha-card"),
         wrap: $(".wrap"),
         hero: $(".hero"),
+        overlay: $(".overlay"),
+        main: $(".main"),
         canvas: $("canvas"),
         place: $(".place"),
         when: $(".when"),
@@ -841,6 +860,7 @@ class CieloWeatherCard extends HTMLElement {
     if (this._els.wrap.dataset.clockStyle !== c.clock_style) this._flipH = this._flipM = null;
     this._els.wrap.dataset.clockStyle = c.clock_style;
     this._els.wrap.dataset.clockSize = c.clock_size;
+    this._els.wrap.dataset.weatherPos = c.weather_position;
     this._els.clock.hidden = !this._showClock;
     this._els.ctime.hidden = c.clock_style !== "minimal";
     this._els.cstack.hidden = c.clock_style !== "stack";
@@ -2021,11 +2041,7 @@ class CieloWeatherCard extends HTMLElement {
         this._kioskGround = ground;
         this._els.card.style.setProperty("--cw-ground", `${ground}px`);
       }
-      const skyFree = Math.max(120, Math.round(h - ground - 96));
-      if (skyFree !== this._kioskSkyFree) {
-        this._kioskSkyFree = skyFree;
-        this._els.card.style.setProperty("--cw-sky-free", `${skyFree}px`);
-      }
+      this._fitSky(Math.max(120, Math.round(h - ground - 96)));
     } else if (this._showClock && this._hass) {
       const compact = w < 460;
       if (compact !== this._clockCompact) this._updateClock(this._lastFocus);
@@ -2042,6 +2058,36 @@ class CieloWeatherCard extends HTMLElement {
       this._skyInput.hfov = hfov;
       this._skyTarget = buildSkyTarget(this._skyInput);
     }
+  }
+
+  // The clock is sized from the sky left above the deck. On short skies the clock and the
+  // weather block can still need more than that and run into the metric chips, so the free
+  // height is narrowed until the overlay fits, by halving the range a few times.
+  _fitSky(free) {
+    const apply = (v) => {
+      if (v === this._kioskSkyFree) return;
+      this._kioskSkyFree = v;
+      this._els.card.style.setProperty("--cw-sky-free", `${v}px`);
+    };
+    // The overlay's bottom padding is the deck's room, so measure where its blocks end
+    // against the top of that padding rather than against its scroll height.
+    const ov = this._els.overlay;
+    const pad = parseFloat(getComputedStyle(ov).paddingBottom) || 0;
+    const overflows = (v) => {
+      apply(v);
+      let bottom = 0;
+      for (const el of ov.children) bottom = Math.max(bottom, el.offsetTop + el.offsetHeight);
+      return bottom > ov.clientHeight - pad + 1;
+    };
+    if (!overflows(free)) return;
+    let lo = 40;
+    let hi = free;
+    for (let i = 0; i < 6 && hi - lo > 2; i++) {
+      const mid = Math.round((lo + hi) / 2);
+      if (overflows(mid)) hi = mid;
+      else lo = mid;
+    }
+    apply(lo);
   }
 
   _setSkyTarget(f) {

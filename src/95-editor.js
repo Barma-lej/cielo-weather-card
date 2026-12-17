@@ -53,6 +53,9 @@ function editorSchema(hass, config) {
               },
             ]
           : []),
+        ...(kiosk
+          ? [{ name: "weather_position", selector: { select: { mode: "dropdown", options: opt("weather_position", WEATHER_POSITIONS) } } }]
+          : []),
         {
           name: "metrics",
           selector: {

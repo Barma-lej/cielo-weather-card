@@ -91,6 +91,9 @@ const STRINGS = {
     clock_size_medium: "Medium",
     clock_size_large: "Large",
     clock_size_xlarge: "Extra large",
+    editor_weather_position: "Temperature position",
+    weather_position_bottom: "Bottom",
+    weather_position_top: "Top right",
     helper_layout: "Wall panel turns a Panel view into a full-screen living sky with a large clock and translucent forecast.",
   },
   it: {
@@ -183,6 +186,9 @@ const STRINGS = {
     clock_size_medium: "Media",
     clock_size_large: "Grande",
     clock_size_xlarge: "Molto grande",
+    editor_weather_position: "Posizione della temperatura",
+    weather_position_bottom: "In basso",
+    weather_position_top: "In alto a destra",
     helper_layout: "Pannello a parete trasforma una vista Pannello in un display a tutto schermo con cielo vivo, grande orologio e previsioni.",
   },
   de: {
@@ -275,6 +281,9 @@ const STRINGS = {
     clock_size_medium: "Mittel",
     clock_size_large: "Groß",
     clock_size_xlarge: "Sehr groß",
+    editor_weather_position: "Position der Temperatur",
+    weather_position_bottom: "Unten",
+    weather_position_top: "Oben rechts",
     helper_layout: "Wandpanel verwandelt eine Panel-Ansicht in ein Vollbild-Display mit lebendigem Himmel, großer Uhr und Vorhersage.",
   },
   fr: {
@@ -367,6 +376,9 @@ const STRINGS = {
     clock_size_medium: "Moyenne",
     clock_size_large: "Grande",
     clock_size_xlarge: "Très grande",
+    editor_weather_position: "Position de la température",
+    weather_position_bottom: "En bas",
+    weather_position_top: "En haut à droite",
     helper_layout: "Panneau mural transforme une vue panneau en écran complet avec ciel vivant, grande horloge et prévisions translucides.",
   },
   es: {
@@ -459,6 +471,9 @@ const STRINGS = {
     clock_size_medium: "Mediano",
     clock_size_large: "Grande",
     clock_size_xlarge: "Muy grande",
+    editor_weather_position: "Posición de la temperatura",
+    weather_position_bottom: "Abajo",
+    weather_position_top: "Arriba a la derecha",
     helper_layout: "Panel de pared convierte una vista de panel en una pantalla completa con cielo vivo, reloj grande y previsión translúcida.",
   },
   cs: {
@@ -551,6 +566,9 @@ const STRINGS = {
     clock_size_medium: "Střední",
     clock_size_large: "Velká",
     clock_size_xlarge: "Extra velká",
+    editor_weather_position: "Umístění teploty",
+    weather_position_bottom: "Dole",
+    weather_position_top: "Vpravo nahoře",
     helper_layout: "Nástěnný panel promění zobrazení typu Panel v celoobrazovkovou živou oblohu s velkými hodinami a průsvitnou předpovědí.",
   },
   nb: {
@@ -643,6 +661,9 @@ const STRINGS = {
     clock_size_medium: "Middels",
     clock_size_large: "Stor",
     clock_size_xlarge: "Ekstra stor",
+    editor_weather_position: "Plassering av temperatur",
+    weather_position_bottom: "Nederst",
+    weather_position_top: "Øverst til høyre",
     helper_layout: "Veggpanel gjør en panelvisning om til en fullskjerm med levende himmel, stor klokke og gjennomsiktig prognose.",
   },
   hu: {
@@ -735,6 +756,9 @@ const STRINGS = {
     clock_size_medium: "Közepes",
     clock_size_large: "Nagy",
     clock_size_xlarge: "Extra nagy",
+    editor_weather_position: "Hőmérséklet helye",
+    weather_position_bottom: "Lent",
+    weather_position_top: "Fent jobbra",
     helper_layout: "A fali kijelző a panelnézetet teljes képernyős, animált égbolttá alakítja nagy órával és áttetsző előrejelzési szekcióval.",
   },
   pl: {
@@ -827,6 +851,9 @@ const STRINGS = {
     clock_size_medium: "Średni",
     clock_size_large: "Duży",
     clock_size_xlarge: "Bardzo duży",
+    editor_weather_position: "Położenie temperatury",
+    weather_position_bottom: "Na dole",
+    weather_position_top: "U góry po prawej",
     helper_layout: "W układzie „Panel ścienny” widok typu „Panel” wyświetla na całym ekranie animowane niebo, duży zegar i prognozę pogody na półprzezroczystym tle.",
   },
   nl: {
@@ -919,6 +946,9 @@ const STRINGS = {
     clock_size_medium: "Middel",
     clock_size_large: "Groot",
     clock_size_xlarge: "Extra groot",
+    editor_weather_position: "Positie van de temperatuur",
+    weather_position_bottom: "Onderaan",
+    weather_position_top: "Rechtsboven",
     helper_layout: "Wandpaneel maakt van een paneelweergave een schermvullend display met levende lucht, grote klok en doorschijnende verwachting.",
   },
   da: {
@@ -1011,6 +1041,9 @@ const STRINGS = {
     clock_size_medium: "Mellem",
     clock_size_large: "Stor",
     clock_size_xlarge: "Ekstra stor",
+    editor_weather_position: "Placering af temperatur",
+    weather_position_bottom: "Nederst",
+    weather_position_top: "Øverst til højre",
     helper_layout: "Vægpanel gør en panelvisning til en fuldskærm med levende himmel, stort ur og gennemsigtig prognose.",
   },
   he: {
@@ -1103,6 +1136,9 @@ const STRINGS = {
     clock_size_medium: "בינוני",
     clock_size_large: "גדול",
     clock_size_xlarge: "גדול מאוד",
+    editor_weather_position: "מיקום הטמפרטורה",
+    weather_position_bottom: "למטה",
+    weather_position_top: "למעלה משמאל",
     helper_layout: "פאנל קיר הופך תצוגת פאנל למסך מלא עם שמיים חיים, שעון גדול ותחזית שקופה למחצה.",
   },
 };
