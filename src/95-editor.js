@@ -99,6 +99,7 @@ function editorSchema(hass, config) {
           schema: [
             { name: "animations", selector: { boolean: {} } },
             { name: "parallax", selector: { boolean: {} } },
+            { name: "veil", selector: { boolean: {} } },
           ],
         },
       ],

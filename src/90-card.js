@@ -19,12 +19,19 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .hero { position: relative; height: var(--cw-sky-height, 220px); cursor: pointer; outline: none; overflow: hidden; }
 .hero canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
 .hero.nogl canvas, .hero.canvas-off canvas { display: none; }
+/* Optional daytime readability veil behind sky text; --cw-veil tracks solar altitude and fades to 0 at night. */
+.scrim::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0;
+  background: linear-gradient(to bottom, rgba(8, 14, 26, 0.34), rgba(8, 14, 26, 0.12) 46%, rgba(8, 14, 26, 0.12) 58%, rgba(8, 14, 26, 0.3));
+  transition: opacity 1200ms ease;
+}
+.wrap.veil .scrim::after { opacity: var(--cw-veil, 1); }
 .scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; background: radial-gradient(130% 100% at 0% 0%, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 62%); }
 .overlay {
   position: absolute; top: 0; right: 0; bottom: 0; left: 0; box-sizing: border-box;
   padding: var(--ha-space-4, 16px) var(--ha-space-4, 16px) calc(var(--cw-ground) + 12px);
   display: flex; flex-direction: column; gap: var(--ha-space-1, 4px);
-  color: var(--text-primary-color, #fff);
+  color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 0 16px rgba(0, 0, 0, 0.2);
   pointer-events: none;
 }
@@ -45,10 +52,10 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.22);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   font-size: var(--ha-font-size-s, 12px); font-weight: var(--ha-font-weight-medium, 500); text-shadow: none;
-  color: var(--text-primary-color, #fff);
+  color: #fff;
 }
 .now-btn .mi { stroke: currentColor; width: 16px; height: 16px; }
-.now-btn:focus-visible { outline: 2px solid var(--text-primary-color, #fff); outline-offset: 2px; }
+.now-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* Metric strip anchored over the foreground horizon */
 .metrics {
@@ -77,7 +84,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   background: rgba(0, 0, 0, 0.26);
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
   backdrop-filter: blur(14px) saturate(1.3);
-  color: var(--text-primary-color, #fff);
+  color: #fff;
 }
 .chip .mi { stroke: currentColor; opacity: 0.85; }
 .chip .cl, .chip .cv { color: inherit; }
@@ -119,6 +126,8 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
    as below. The wall panel's own padding already does this. */
 .wrap:not(.kiosk) .hourly[hidden] + .daily { padding-top: var(--ha-space-3, 12px); }
 .day { position: relative; flex: 1 0 46px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 10px; border-radius: var(--ha-border-radius-lg, 12px); outline: none; -webkit-tap-highlight-color: transparent; }
+/* Concentric inner radius for card day tiles (card radius minus 12px inset, floored at 8px). */
+.wrap:not(.kiosk) .day { border-radius: max(var(--ha-border-radius-md, 8px), calc(var(--ha-card-border-radius, var(--ha-border-radius-lg, 12px)) - var(--ha-space-3, 12px))); }
 .day::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: var(--primary-color); opacity: 0; transition: opacity 180ms ease-in-out; pointer-events: none; }
 .day:hover::before { opacity: 0.06; }
 .day.sel::before { opacity: 0.12; }
@@ -253,6 +262,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .wrap.has-clock:not(.kiosk) .top { grid-column: 1; grid-row: 1; }
 .wrap.has-clock.scrubbing:not(.kiosk) .top { grid-column: 1 / -1; }
 .wrap.has-clock:not(.kiosk) .clock { grid-column: 2; grid-row: 1; align-self: start; align-items: flex-end; text-align: end; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), 0 0 18px rgba(0, 0, 0, 0.26); }
+.wrap.veil .overlay, .wrap.veil.has-clock:not(.kiosk) .clock { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 26px rgba(0, 0, 0, 0.32); }
 .wrap.has-clock:not(.kiosk) .ctime {
   font-size: min(calc(32px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.38));
   font-size: min(calc(clamp(24px, 7.5cqw, 36px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.38));
@@ -374,13 +384,19 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 /* Translucent forecast deck inheriting the active Home Assistant card surface color. */
 .kiosk .panel {
   display: block; overflow: hidden; padding: var(--ha-space-2, 8px) var(--ha-space-2, 8px) 0;
-  border-radius: var(--ha-border-radius-3xl, 24px);
+  --cw-panel-radius: var(--ha-border-radius-4xl, 28px);
+  --cw-day-inset: var(--ha-space-4, 16px);
+  border-radius: var(--cw-panel-radius);
   background: var(--ha-card-background, var(--card-background-color, #fff));
   background: color-mix(in srgb, var(--ha-card-background, var(--card-background-color, #fff)) 86%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(1.3);
   backdrop-filter: blur(24px) saturate(1.3);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
 }
+/* Equal outer inset and concentric day-tile radius (panel radius minus inset, accounting for the panel's 8px padding). */
+.kiosk .daily { padding: var(--ha-space-1, 4px) calc(var(--cw-day-inset) - var(--ha-space-2, 8px)) var(--cw-day-inset); }
+.kiosk .hourly[hidden] + .daily, .kiosk.split .daily { padding-top: calc(var(--cw-day-inset) - var(--ha-space-2, 8px)); }
+.kiosk .day { border-radius: calc(var(--cw-panel-radius) - var(--cw-day-inset)); }
 @container (max-width: 640px) {
   .kiosk:not(.tall) .overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
   .kiosk:not(.tall) .main { grid-column: 1; justify-content: flex-start; margin-top: var(--ha-space-3, 12px); }
@@ -507,7 +523,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 @media (prefers-reduced-motion: reduce) {
   .wi.anim *, .cf-tile.tick { animation: none !important; }
-  .arrow { transition: none; }
+  .arrow, .scrim::after { transition: none; }
 }
 `;
 
@@ -873,6 +889,7 @@ class CieloWeatherCard extends HTMLElement {
     this._els.wrap.dataset.clockStyle = c.clock_style;
     this._els.wrap.dataset.clockSize = c.clock_size;
     this._els.wrap.dataset.weatherPos = c.weather_position;
+    this._els.wrap.classList.toggle("veil", c.veil === true);
     this._els.clock.hidden = !this._showClock;
     this._els.ctime.hidden = c.clock_style !== "minimal";
     this._els.cstack.hidden = c.clock_style !== "stack";
@@ -2122,6 +2139,12 @@ class CieloWeatherCard extends HTMLElement {
     this._skyInput = input;
     this._skyTarget = buildSkyTarget(input);
     this._targetStamp = performance.now();
+    // Scale readability veil with daylight using the sky model's twilight transition (-4 deg to -13 deg).
+    const veil = (1 - smooth(-4, -13, this._skyTarget.altDeg)).toFixed(2);
+    if (veil !== this._veil) {
+      this._veil = veil;
+      this._els.card.style.setProperty("--cw-veil", veil);
+    }
     this._paintFallback();
     this._requestStill();
     this._startLoop();

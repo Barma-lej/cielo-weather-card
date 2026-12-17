@@ -25,6 +25,7 @@ const DEFAULTS = {
   quality: "auto",
   animations: true,
   parallax: true,
+  veil: false,
   decimals: 0,
   layout: "card",
   clock_style: "minimal",

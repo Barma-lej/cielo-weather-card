@@ -117,6 +117,7 @@ entity: weather.home
 | `quality` | `auto` | Rendering tier: `auto`, `low`, `medium`, `high`, or `cinema` (WebGL 2 volumetric clouds and light shafts). |
 | `animations` | `true` | Set to `false` for static minute-by-minute frames. |
 | `parallax` | `true` | Subtle landscape depth shift following the pointer. |
+| `veil` | `false` | Subtle daytime shading behind sky text for better legibility over fog, snow, or bright clouds; fades out at night. |
 
 ### Complete example
 

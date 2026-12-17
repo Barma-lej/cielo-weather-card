@@ -2,7 +2,7 @@
 // sky as a card, a city gallery and the install steps. Forecast simulation lives in sim.js.
 //
 // Query parameters: city, cond, time (local HH:MM), lang, timefmt, scenery, quality, clock_style,
-// clock_size, weather_position, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations (0 or 1).
+// clock_size, weather_position, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations, veil (0 or 1).
 // panel=0 keeps only the screen, for captures; gallery=0 leaves the city gallery out.
 // The query string follows the controls through history.replaceState, for shareable links.
 
@@ -112,7 +112,10 @@ const TOGGLES = [
   ["show_daily", "Daily forecast"],
   ["show_clock", "Clock"],
   ["animations", "Animations"],
+  ["veil", "Text veil"],
 ];
+// Boolean card options that default to false.
+const OFF_BY_DEFAULT = new Set(["veil"]);
 const YAML_KINDS = [
   ["kiosk", "Wall panel"],
   ["card", "Card"],
@@ -160,7 +163,7 @@ for (const key of Object.keys(DEFAULTS)) {
 }
 for (const [key] of TOGGLES) {
   const value = params.get(key);
-  state[key] = value === null ? true : value !== "0" && value !== "false";
+  state[key] = value === null ? !OFF_BY_DEFAULT.has(key) : value !== "0" && value !== "false";
 }
 
 // Theme: System, Light or Dark. The page resolves it before the first paint (index.html);
@@ -307,6 +310,7 @@ function heroConfig() {
     clock_size: state.clock_size,
     weather_position: state.weather_position,
     animations: state.animations,
+    veil: state.veil,
   };
 }
 function dashConfig() {
@@ -343,6 +347,7 @@ function yamlLines(kind) {
   if (state.show_clock && state.clock_size !== "medium") lines.push(["clock_size", state.clock_size]);
   if (kind === "kiosk" && state.weather_position !== "bottom") lines.push(["weather_position", state.weather_position]);
   if (!state.animations) lines.push(["animations", "false"]);
+  if (state.veil) lines.push(["veil", "true"]);
   return lines;
 }
 const yamlText = (kind) => yamlLines(kind).map(([k, v]) => `${k}: ${v}`).join("\n");
@@ -933,7 +938,7 @@ function updateUI() {
 function syncUrl() {
   const q = new URLSearchParams();
   for (const [key, value] of Object.entries(DEFAULTS)) if (state[key] !== value) q.set(key, state[key]);
-  for (const [key] of TOGGLES) if (!state[key]) q.set(key, "0");
+  for (const [key] of TOGGLES) if (state[key] === OFF_BY_DEFAULT.has(key)) q.set(key, state[key] ? "1" : "0");
   if (Math.abs(clock.offset) >= 60000 && !playTimer) {
     const m = localMinutes(state.city);
     q.set("time", `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
