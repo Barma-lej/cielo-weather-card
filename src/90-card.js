@@ -995,8 +995,8 @@ class CieloWeatherCard extends HTMLElement {
 
   _edges(el) {
     const max = el.scrollWidth - el.clientWidth;
-    // Distance from the left edge. RTL scrollLeft is 0 at the right edge and negative to the left.
-    const fromLeft = this._rtl ? max + Math.min(el.scrollLeft, 0) : el.scrollLeft;
+    // Distance from the left edge, whichever way this browser counts RTL scrollLeft.
+    const fromLeft = scrollFromLeft(el.scrollLeft, max, this._rtl, this._rtl && rtlScrollIsPositive());
     el.classList.toggle("more-l", max > 1 && fromLeft > 1);
     el.classList.toggle("more-r", max > 1 && fromLeft < max - 1);
   }
@@ -1353,7 +1353,12 @@ class CieloWeatherCard extends HTMLElement {
 
   _fmtTemp(v) {
     if (v === undefined) return "-";
-    return bidi(`${formatNumber(this._hass, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`);
+    return this._bidi(`${formatNumber(this._hass, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`);
+  }
+
+  // Isolate numbers and units only in right-to-left layouts, so left-to-right output is unchanged.
+  _bidi(s) {
+    return this._rtl ? bidi(s) : s;
   }
 
   _condLabel(cond) {
@@ -1610,7 +1615,7 @@ class CieloWeatherCard extends HTMLElement {
         return "";
     }
     const label = t(hass, key);
-    return `<div class="chip" title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(bidi(value))}</span></span></div>`;
+    return `<div class="chip" title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(this._bidi(value))}</span></span></div>`;
   }
 
   _graphWindow() {
@@ -1761,7 +1766,7 @@ class CieloWeatherCard extends HTMLElement {
         if (d.key === m.todayKey && m.cur.temp !== undefined) {
           dot = `<span class="tdot" style="bottom:${(((m.cur.temp - wMin) / range) * 100).toFixed(1)}%"></span>`;
         }
-        const prob = d.prob !== undefined && d.prob >= 10 ? bidi(`${formatNumber(hass, d.prob)}%`) : "";
+        const prob = d.prob !== undefined && d.prob >= 10 ? this._bidi(`${formatNumber(hass, d.prob)}%`) : "";
         const aria = `${capitalize(formatDayLong(d.t, hass))}: ${this._condLabel(d.cond)}, ${this._fmtTemp(hi)} / ${this._fmtTemp(lo)}`;
         return `<button class="day" type="button" data-key="${escapeHtml(d.key)}" aria-label="${escapeHtml(aria)}" aria-pressed="false"><span class="dn">${escapeHtml(label)}</span>${weatherIcon(d.cond, false, { size: 30 })}<span class="dp">${escapeHtml(prob)}</span><span class="dh">${escapeHtml(this._fmtTemp(hi))}</span><span class="track"><span class="fill" style="background:${grad};clip-path:inset(${top.toFixed(1)}% 0 ${bottom.toFixed(1)}% 0 round 99px)"></span>${dot}</span><span class="dl">${escapeHtml(this._fmtTemp(lo))}</span></button>`;
       })

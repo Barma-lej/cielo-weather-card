@@ -191,8 +191,35 @@ function bearingDeg(b) {
 }
 
 // Wrap text in a Unicode first-strong isolate so numbers, units and degree signs keep their
-// reading order inside right-to-left layouts ("18°" rather than "°18"). Invisible in LTR.
+// reading order inside right-to-left layouts ("18°" rather than "°18"). Used only in RTL.
 const bidi = (s) => `\u2068${s}\u2069`;
+
+// Right-to-left scrollers report scrollLeft in one of two models. The standard one, used by
+// Chromium 85 and later, starts at 0 on the right edge and goes negative leftwards. Older
+// Chromium WebViews start at the maximum on the right edge and count down to 0 on the left.
+// Probed once; a probe without layout (a hidden page) is not cached.
+let rtlScrollPositive;
+function rtlScrollIsPositive() {
+  if (rtlScrollPositive !== undefined) return rtlScrollPositive;
+  if (typeof document === "undefined" || !document.body) return false;
+  const probe = document.createElement("div");
+  probe.dir = "rtl";
+  probe.style.cssText = "position:absolute;top:0;left:0;width:4px;height:1px;overflow:hidden;visibility:hidden;pointer-events:none";
+  probe.innerHTML = '<div style="width:8px;height:1px"></div>';
+  document.body.appendChild(probe);
+  const laidOut = probe.scrollWidth > probe.clientWidth;
+  const positive = probe.scrollLeft > 0;
+  probe.remove();
+  if (!laidOut) return false;
+  rtlScrollPositive = positive;
+  return positive;
+}
+
+// Distance of a scroller's viewport from its left edge, in either direction and scroll model.
+function scrollFromLeft(scrollLeft, max, rtl, positive) {
+  if (!rtl || positive) return scrollLeft;
+  return max + scrollLeft;
+}
 
 function cardinal(deg, hass) {
   if (deg === undefined) return "";

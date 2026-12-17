@@ -1380,8 +1380,35 @@ function bearingDeg(b) {
 }
 
 // Wrap text in a Unicode first-strong isolate so numbers, units and degree signs keep their
-// reading order inside right-to-left layouts ("18°" rather than "°18"). Invisible in LTR.
+// reading order inside right-to-left layouts ("18°" rather than "°18"). Used only in RTL.
 const bidi = (s) => `\u2068${s}\u2069`;
+
+// Right-to-left scrollers report scrollLeft in one of two models. The standard one, used by
+// Chromium 85 and later, starts at 0 on the right edge and goes negative leftwards. Older
+// Chromium WebViews start at the maximum on the right edge and count down to 0 on the left.
+// Probed once; a probe without layout (a hidden page) is not cached.
+let rtlScrollPositive;
+function rtlScrollIsPositive() {
+  if (rtlScrollPositive !== undefined) return rtlScrollPositive;
+  if (typeof document === "undefined" || !document.body) return false;
+  const probe = document.createElement("div");
+  probe.dir = "rtl";
+  probe.style.cssText = "position:absolute;top:0;left:0;width:4px;height:1px;overflow:hidden;visibility:hidden;pointer-events:none";
+  probe.innerHTML = '<div style="width:8px;height:1px"></div>';
+  document.body.appendChild(probe);
+  const laidOut = probe.scrollWidth > probe.clientWidth;
+  const positive = probe.scrollLeft > 0;
+  probe.remove();
+  if (!laidOut) return false;
+  rtlScrollPositive = positive;
+  return positive;
+}
+
+// Distance of a scroller's viewport from its left edge, in either direction and scroll model.
+function scrollFromLeft(scrollLeft, max, rtl, positive) {
+  if (!rtl || positive) return scrollLeft;
+  return max + scrollLeft;
+}
 
 function cardinal(deg, hass) {
   if (deg === undefined) return "";
@@ -4481,8 +4508,8 @@ class CieloWeatherCard extends HTMLElement {
 
   _edges(el) {
     const max = el.scrollWidth - el.clientWidth;
-    // Distance from the left edge. RTL scrollLeft is 0 at the right edge and negative to the left.
-    const fromLeft = this._rtl ? max + Math.min(el.scrollLeft, 0) : el.scrollLeft;
+    // Distance from the left edge, whichever way this browser counts RTL scrollLeft.
+    const fromLeft = scrollFromLeft(el.scrollLeft, max, this._rtl, this._rtl && rtlScrollIsPositive());
     el.classList.toggle("more-l", max > 1 && fromLeft > 1);
     el.classList.toggle("more-r", max > 1 && fromLeft < max - 1);
   }
@@ -4839,7 +4866,12 @@ class CieloWeatherCard extends HTMLElement {
 
   _fmtTemp(v) {
     if (v === undefined) return "-";
-    return bidi(`${formatNumber(this._hass, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`);
+    return this._bidi(`${formatNumber(this._hass, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`);
+  }
+
+  // Isolate numbers and units only in right-to-left layouts, so left-to-right output is unchanged.
+  _bidi(s) {
+    return this._rtl ? bidi(s) : s;
   }
 
   _condLabel(cond) {
@@ -5096,7 +5128,7 @@ class CieloWeatherCard extends HTMLElement {
         return "";
     }
     const label = t(hass, key);
-    return `<div class="chip" title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(bidi(value))}</span></span></div>`;
+    return `<div class="chip" title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(this._bidi(value))}</span></span></div>`;
   }
 
   _graphWindow() {
@@ -5247,7 +5279,7 @@ class CieloWeatherCard extends HTMLElement {
         if (d.key === m.todayKey && m.cur.temp !== undefined) {
           dot = `<span class="tdot" style="bottom:${(((m.cur.temp - wMin) / range) * 100).toFixed(1)}%"></span>`;
         }
-        const prob = d.prob !== undefined && d.prob >= 10 ? bidi(`${formatNumber(hass, d.prob)}%`) : "";
+        const prob = d.prob !== undefined && d.prob >= 10 ? this._bidi(`${formatNumber(hass, d.prob)}%`) : "";
         const aria = `${capitalize(formatDayLong(d.t, hass))}: ${this._condLabel(d.cond)}, ${this._fmtTemp(hi)} / ${this._fmtTemp(lo)}`;
         return `<button class="day" type="button" data-key="${escapeHtml(d.key)}" aria-label="${escapeHtml(aria)}" aria-pressed="false"><span class="dn">${escapeHtml(label)}</span>${weatherIcon(d.cond, false, { size: 30 })}<span class="dp">${escapeHtml(prob)}</span><span class="dh">${escapeHtml(this._fmtTemp(hi))}</span><span class="track"><span class="fill" style="background:${grad};clip-path:inset(${top.toFixed(1)}% 0 ${bottom.toFixed(1)}% 0 round 99px)"></span>${dot}</span><span class="dl">${escapeHtml(this._fmtTemp(lo))}</span></button>`;
       })
