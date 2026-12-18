@@ -15,6 +15,7 @@
   <a href="https://www.home-assistant.io/"><img alt="Home Assistant 2024.1+" src="https://img.shields.io/badge/Home_Assistant-2024.1%2B-18BCF2?logo=homeassistant&logoColor=fff"></a>
   <a href="https://developer.mozilla.org/docs/Web/API/WebGL_API"><img alt="WebGL" src="https://img.shields.io/badge/WebGL-990000?logo=webgl&logoColor=fff"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-333"></a>
+  <a href="https://paypal.me/FlareZephyr"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy_me_a_coffee-PayPal-0070BA?logo=paypal&logoColor=fff"></a>
 </p>
 
 <p align="center">
@@ -177,6 +178,12 @@ python3 -m http.server 8787
 ```
 
 URL parameters set the initial scene and stay synchronized as you adjust controls, so any view can be shared directly (for example, `?city=oslo&cond=snowy&time=16:30&theme=dark&lang=it`). Add `layout=landscape` or `layout=portrait` for wall panels, or `panel=0` to isolate the card.
+
+## Support
+
+If Cielo brightens your dashboard, you can buy me a coffee. Every coffee helps keep the sky moving and the card growing.
+
+<a href="https://paypal.me/FlareZephyr"><img alt="Buy me a coffee via PayPal" src="https://img.shields.io/badge/Buy_me_a_coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=fff"></a>
 
 ## License
 
