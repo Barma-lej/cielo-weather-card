@@ -773,6 +773,7 @@ const STRINGS = {
     quality_medium: "Balanserad",
     quality_high: "Hög",
     quality_cinema: "Cinema (kraftfulla enheter)",
+    quality_epic: "Episk (beta, kraftfulla enheter)",
     helper_name: "Lämna tomt för att använda väderentitetens namn.",
     helper_quality: "Automatisk anpassar renderingsdetaljerna så att rörelserna förblir jämna på alla enheter.",
     helper_animations: "När den är avstängd visar Cielo en skarp stillbild som uppdateras varje minut.",
