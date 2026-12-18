@@ -1610,6 +1610,8 @@ const STRINGS = {
     clock_size_medium: "กลาง",
     clock_size_large: "ใหญ่",
     clock_size_xlarge: "ใหญ่มาก",
+    editor_swap_clock: "สลับนาฬิกาและอุณหภูมิ",
+    helper_swap_clock: "ย้ายนาฬิกาไปไว้ทางซ้ายใต้ชื่อ เหมือนแผงติดผนัง และย้ายอุณหภูมิไปไว้ทางขวา",
     editor_weather_position: "ตำแหน่งอุณหภูมิ",
     weather_position_bottom: "ด้านล่าง",
     weather_position_top: "ด้านบนขวา",
