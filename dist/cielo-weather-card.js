@@ -3784,16 +3784,16 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   background: rgba(0, 0, 0, 0.26);
   color: #fff;
 }
-/* Optional frosted chips, glass like the analog dial. WebKit confines a backdrop blur to a
-   masked ancestor, so the strip drops its edge fade while the chips blur the sky behind them.
-   No drop shadow: the scrolling strip clips it to its own edges, which reads as a box. */
+/* Optional frosted chips, styled like the glass clock dial. WebKit confines a backdrop blur to
+   its masked ancestor, so this mode gives up the strip's edge fade. Shadows are left out on
+   purpose: the scroller would clip an outer one into a visible box, and an inset highlight
+   would make the top edge heavier than the rest. */
 .wrap.metrics-blur .metrics { -webkit-mask-image: none; mask-image: none; }
 .wrap.metrics-blur .chip {
   border-color: rgba(255, 255, 255, 0.22);
   background: rgba(0, 0, 0, 0.24);
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
   backdrop-filter: blur(14px) saturate(1.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 .chip .mi { stroke: currentColor; opacity: 0.85; }
 .chip .cl, .chip .cv { color: inherit; }
