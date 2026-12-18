@@ -36,6 +36,7 @@ Below the horizon sit key weather metrics, a smooth temperature curve, and a mul
 - **Current and legacy forecast APIs** supporting hourly, daily, and twice-daily streams, with automatic fallback for older providers.
 - **Native theme and locale awareness** honoring your light or dark theme, measurement units, number format, 12-hour or 24-hour clock, and time zone.
 - **Dashboard and wall layouts** fitting Sections and Masonry grids cleanly, or expanding into a full-screen kiosk display.
+- **Rendering tiers for every device**, from a featherweight sky for older tablets to volumetric clouds and a dedicated cloud engine.
 - **Built-in visual editor and accessibility** with full keyboard navigation and screen reader labels.
 - **Thirteen languages out of the box** in English, Italiano, Deutsch, Français, Español, Português, Čeština, Norsk, Magyar, Polski, Nederlands, Dansk, and עברית.
 
@@ -44,7 +45,26 @@ Below the horizon sit key weather metrics, a smooth temperature curve, and a mul
   <img alt="Cielo Weather Card across nine global scenes: sunset in Rome, snowfall in Oslo, a partly cloudy night in Tokyo, a nighttime storm in Singapore, rain in London, midday winter light in Reykjavik, summer noon in Sydney, an evening thunderstorm in New York, and polar night in Longyearbyen" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/wall-light.svg">
 </picture>
 
-Every image here is rendered by the card itself with `quality: cinema`. The default `auto` tier draws lighter clouds so it stays smooth on any device; see [Performance](#performance).
+Every image here is rendered by the card itself, in the `cinema` tier except where another is named. The default `auto` tier draws lighter clouds so it stays smooth on any device; see [Quality tiers](#quality-tiers).
+
+## Weather in motion
+
+The sky never stands still. Clouds drift or race with the wind, rain and snow sweep across the view, and lightning flickers inside storm clouds, all paced in real time.
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img alt="Broken clouds glowing pink and gold above the hills of Rome at golden hour" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/sky-sunset.webp"><br><sub>Golden hour in Rome</sub></td>
+    <td align="center" width="50%"><img alt="Lightning flashing twice through dark storm clouds and heavy rain over New York in the evening" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/sky-storm.webp"><br><sub>Evening thunderstorm in New York</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="Steady rain falling from a grey morning overcast in London" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/sky-rain.webp"><br><sub>Morning rain in London</sub></td>
+    <td align="center"><img alt="Snowflakes drifting through the low winter light of an Oslo afternoon" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/sky-snow.webp"><br><sub>Snowfall in Oslo</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="Clouds racing on a gale beneath the low winter sun of a Reykjavik noon" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/sky-wind.webp"><br><sub>A windy noon in Reykjavik</sub></td>
+    <td align="center"><img alt="Stars twinkling around a half moon above the dark hills of Longyearbyen during the polar night" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/sky-night.webp"><br><sub>Moonlit polar night in Longyearbyen</sub></td>
+  </tr>
+</table>
 
 ## Wall panel mode
 
@@ -69,6 +89,57 @@ layout: kiosk
 ```
 
 Place the card alone in a **Panel** view to fill the viewport beneath the top bar, or drop it into a **Sections** view where it spans the full width automatically. If a kiosk integration hides the header bar, add `cw-kiosk-height: 100vh` to your theme so the sky reaches the top edge.
+
+## Quality tiers
+
+The `quality` option trades detail for battery and GPU headroom. Left on `auto`, Cielo starts at `medium` (or `low` on devices with four cores or two gigabytes of memory at most) and steps down whenever frames begin to slip. The loops below show the same golden hour in Rome, each drawn at its tier's own resolution.
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img alt="The Rome golden hour sky in the low tier, soft and slightly blurred" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/quality-low.webp"><br><sub><code>low</code> draws at a third of the native resolution with lighter clouds, the gentlest load for older tablets.</sub></td>
+    <td align="center" width="50%"><img alt="The Rome golden hour sky in the medium tier" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/quality-medium.webp"><br><sub><code>medium</code> settles at half resolution and 30 FPS, where <code>auto</code> begins on most devices.</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="The Rome golden hour sky in the high tier, with sharper cloud edges" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/quality-high.webp"><br><sub><code>high</code> reaches three quarters of the native resolution with finer clouds, at up to 60 FPS.</sub></td>
+    <td align="center"><img alt="The Rome golden hour sky in the cinema tier, with volumetric clouds and light shafts" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/quality-cinema.webp"><br><sub><code>cinema</code> raymarches volumetric clouds through WebGL 2 and adds radial light shafts.</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img alt="The Rome golden hour sky in the epic tier, a broken cloud deck glowing in the low sun" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/quality-epic.webp" width="50%"><br><sub><code>epic</code> (beta) hands the sky to a dedicated cloud engine, described below.</sub></td>
+  </tr>
+</table>
+
+## Epic sky (beta)
+
+Set `quality: epic` and a volumetric cloud engine bundled with the card takes over the sky. Every condition has a formation of its own, framed to fill the view and lit by the real sun and moon: broken stratocumulus at golden hour, a supercell towering over a tropical dusk, lenticular clouds stacked above a windy Reykjavik noon, a moonlit deck over the polar night. Fog, rain, snow, hail, and lightning are still drawn by the card on top, so the weather reads just as it does in the other tiers.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/epic-scrub-dark.webp">
+    <img alt="The epic tier in Rome: scrubbing the hourly forecast dissolves one cloud formation into the next, from a golden afternoon through rain and a night storm to a clear morning" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/epic-scrub-light.webp" width="440">
+  </picture>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/epic-wall-dark.svg">
+  <img alt="Nine cards in the epic tier, one per cloud formation: golden hour in Rome, snow in Oslo, a moonlit partly cloudy night in Tokyo, a thunderstorm at dusk in Singapore, fog in London, lenticular clouds over windy Reykjavik, a hailstorm in Sydney, evening rain in New York, and an overcast polar night in Longyearbyen" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/epic-wall-light.svg">
+</picture>
+
+On a wall panel, the formation spans the whole display behind the clock and the forecast sheet.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/epic-kiosk-scrub-dark.webp">
+    <img alt="The epic tier on a 1280 by 800 wall panel in Rome, the timeline scrubbing from a golden afternoon through an evening storm into morning while the clouds reshape behind the clock" src="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/beta/images/epic-kiosk-scrub-light.webp">
+  </picture>
+</p>
+
+```yaml
+type: custom:cielo-weather-card
+entity: weather.home
+quality: epic
+```
+
+Epic is still in beta. It needs WebGL 2 and a capable GPU, and leaves out the landscape silhouette so the clouds own the frame. Unlike `auto` and `cinema`, it never steps down on its own: if the sky stutters on your device, choose a lighter tier. [Performance](#performance) explains how it budgets the GPU.
 
 ## Installation
 
@@ -114,7 +185,7 @@ entity: weather.home
 | `decimals` | `0` | Decimal places for temperatures, from 0 to 2. |
 | `sky_height` | `220` | Sky height in pixels for card layout, from 140 to 420. |
 | `scenery` | `mountains` | Horizon silhouette: `mountains`, `hills`, or `none`. |
-| `quality` | `auto` | Rendering tier: `auto`, `low`, `medium`, `high`, `cinema` (WebGL 2 volumetric clouds and light shafts), or `epic` (beta: a dedicated cloud engine paints one formation per weather, without scenery). |
+| `quality` | `auto` | Rendering tier: `auto`, `low`, `medium`, `high`, `cinema`, or `epic` (beta). See [Quality tiers](#quality-tiers). |
 | `animations` | `true` | Set to `false` for static minute-by-minute frames. |
 | `parallax` | `true` | Subtle landscape depth shift following the pointer. |
 | `veil` | `false` | Subtle daytime shading behind sky text for better legibility over fog, snow, or bright clouds; fades out at night. |
@@ -155,7 +226,7 @@ On the client, Cielo adapts automatically to protect battery and GPU headroom:
 - **Idle pause** suspends rendering whenever the card leaves the viewport, the tab moves to the background, or the dashboard closes.
 - **Adaptive tiers** (`quality: auto`) pick a starting preset from CPU cores and device memory, then step down through medium, low, lite, and minute-interval snapshots if frame times slip.
 - **Cinema tier** (`quality: cinema`) uses WebGL 2 to precompute tileable 3D Perlin-Worley cloud volumes (~9 MB VRAM), raymarch clouds at three quarters of the CSS resolution (up to about 0.5 megapixels) with temporal reprojection, and add radial light shafts. Devices without WebGL 2 or floating-point render targets fall back cleanly to `high`, and sustained frame drops automatically step down to `high`.
-- **Epic tier** (`quality: epic`, beta) hands the sky to a volumetric cloud engine bundled with the card. Each weather gets its own formation, framed to fill the view and lit by the real sun and moon, while the card's canvas keeps fog, precipitation and lightning on top. The engine runs at up to 30 FPS, bakes its noise volume once per page in a background worker, and scales its resolution to a GPU time budget wherever the browser can measure one. It requires WebGL 2: other devices, and any that lag for a few seconds, drop back to `high`.
+- **Epic tier** (`quality: epic`, beta) runs its cloud engine at up to 30 FPS beneath the card's own canvas, which keeps fog, precipitation, and lightning at full rate. The engine bakes its noise volume once per page in a background worker and scales its resolution to a GPU time budget wherever the browser can measure one. Devices without WebGL 2 fall back to `high`, while every other device keeps the epic sky even when frames slow down.
 - **Hardware fallbacks** switch straight to static rendering on software GPUs (such as VMs or basic kiosks) and fall back to a matched CSS sky gradient when WebGL is unavailable.
 - **Reduced motion** honors both `animations: false` and the system reduced-motion setting.
 
@@ -163,7 +234,7 @@ On older tablets, `quality: low` or `animations: false` offers the lowest power 
 
 ## Development
 
-Cielo is written in dependency-free JavaScript. Modules in `src/` are concatenated in filename order by `build.mjs` into `dist/cielo-weather-card.js`.
+Cielo is written in dependency-free JavaScript. Modules in `src/` are concatenated in filename order by `build.mjs` into `dist/cielo-weather-card.js`, together with the epic cloud engine from `vendor/epic-engine/`.
 
 ```bash
 npm run build
@@ -176,8 +247,8 @@ To run the interactive demo locally, serve the repository root and open `http://
 python3 -m http.server 8787
 ```
 
-URL parameters set the initial scene and stay synchronized as you adjust controls, so any view can be shared directly (for example, `?city=oslo&cond=snowy&time=16:30&theme=dark&lang=it`). Add `layout=landscape` or `layout=portrait` for wall panels, or `panel=0` to isolate the card.
+URL parameters set the initial scene and stay synchronized as you adjust controls, so any view can be shared directly (for example, `?city=oslo&cond=snowy&time=16:30&theme=dark&lang=it&quality=epic`). Add `layout=landscape` or `layout=portrait` for wall panels, `panel=0` to isolate the card, or `tour=1` for a time-lapse that visits every condition in turn.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). The epic cloud engine in `vendor/epic-engine/` keeps its own MIT notice.
