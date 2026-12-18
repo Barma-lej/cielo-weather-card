@@ -5766,6 +5766,8 @@ class CieloWeatherCard extends HTMLElement {
     const h = hero.clientHeight;
     if (!w || !h) return;
     let ground = this._ground;
+    // Height of the foreground crest above the bottom edge, in px.
+    let crest = ground + 9;
     // Choose wall panel sub-layout based on viewport aspect ratio and height.
     const kiosk = !!this._kiosk;
     const split = kiosk && (w >= 1000 || (w >= 820 && h < 760));
@@ -5781,6 +5783,13 @@ class CieloWeatherCard extends HTMLElement {
         this._els.card.style.setProperty("--cw-ground", `${ground}px`);
       }
       this._fitSky(Math.max(120, Math.round(h - ground - 96)));
+      // The foreground meadow starts behind the forecast sheet (or below the deck when the
+      // sheet is hidden), so the metric chips float over the sky and the ridges instead of
+      // over a strip of ground that reads as a box behind them.
+      const deck = this._els.deck;
+      const panel = this._els.panel;
+      const below = panel.hidden ? deck.offsetTop + deck.offsetHeight : deck.offsetTop + panel.offsetTop;
+      crest = clamp(Math.round(h - below - 30), 12, ground + 9);
     } else if (this._showClock && this._hass) {
       const compact = w < 460;
       if (compact !== this._clockCompact) this._updateClock(this._lastFocus);
@@ -5791,7 +5800,7 @@ class CieloWeatherCard extends HTMLElement {
     const pxh = range / h;
     const hfov = clamp(range * (w / h), 1.1, 2.9);
     const changed = Math.abs(hfov - this._view.hfov) > 0.005;
-    this._view = { w, h, hfov, hMin, hMax: hMin + range, front: hMin + (ground + 9) * pxh };
+    this._view = { w, h, hfov, hMin, hMax: hMin + range, front: hMin + crest * pxh };
     this._renderer?.resize(w, h);
     if (changed && this._skyInput) {
       this._skyInput.hfov = hfov;
