@@ -1657,6 +1657,7 @@ const STRINGS = {
     quality_medium: "สมดุล",
     quality_high: "สูง",
     quality_cinema: "Cinema (อุปกรณ์แรง)",
+    quality_epic: "Epic (เบต้า, อุปกรณ์แรง)",
     helper_name: "เว้นว่างไว้เพื่อใช้ชื่อของเอนทิตีสภาพอากาศ",
     helper_quality: "โหมดอัตโนมัติปรับรายละเอียดการแสดงผลให้ภาพเคลื่อนไหวลื่นไหลบนทุกอุปกรณ์",
     helper_animations: "เมื่อปิดใช้งาน Cielo จะแสดงภาพนิ่งที่คมชัดและอัปเดตทุกนาที",
