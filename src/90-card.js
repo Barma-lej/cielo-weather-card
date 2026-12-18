@@ -681,7 +681,10 @@ class CieloWeatherCard extends HTMLElement {
       throw new Error("Cielo Weather Card requires an entity in the weather domain.");
     }
     const prevEntity = this._config?.entity;
-    if (this._config && this._config.quality !== config.quality) this._cinemaOff = false;
+    if (this._config && this._config.quality !== config.quality) {
+      this._cinemaOff = false;
+      this._epicOff = false;
+    }
     const merged = { ...DEFAULTS, ...config };
     merged.show_clock = config.show_clock !== undefined ? Boolean(config.show_clock) : merged.layout === "kiosk";
     merged.clock_style = CLOCK_STYLES.includes(merged.clock_style) ? merged.clock_style : DEFAULTS.clock_style;
@@ -924,6 +927,7 @@ class CieloWeatherCard extends HTMLElement {
       this._releaseRenderer();
       if (this._connected && this._visible === true) this._ensureRenderer();
     } else if (this._renderer) {
+      this._syncEpic();
       this._renderer.setQuality(this._qualityName());
       if (this._renderer.failed) this._noGL();
     }
@@ -1941,6 +1945,7 @@ class CieloWeatherCard extends HTMLElement {
   _qualityName() {
     const q = this._config?.quality;
     if (q === "cinema") return this._cinemaOff ? "high" : "cinema";
+    if (q === "epic") return !this._epicOff && this._epic?.ready ? "epic" : "high";
     if (q === "low" || q === "medium" || q === "high") return q;
     return this._autoQuality || "medium";
   }
@@ -1980,10 +1985,39 @@ class CieloWeatherCard extends HTMLElement {
       return;
     }
     this._renderer = r;
+    this._syncEpic();
     ACTIVE_GL.delete(this);
     ACTIVE_GL.add(this);
     this._els.hero.classList.remove("nogl", "canvas-off");
     this._layout();
+  }
+
+  // Prototype: creates or disposes the EpicSky layer to match quality "epic" (WebGL only).
+  // A layer that fails to start, or is dropped by the watchdog, stays off until the quality
+  // option changes.
+  _syncEpic() {
+    const want = this._config?.quality === "epic" && !this._epicOff && this._renderer && !this._renderer.software;
+    if (!want) {
+      if (this._epic) {
+        this._epic.dispose();
+        this._epic = null;
+      }
+      return;
+    }
+    if (this._epic) return;
+    const epic = new EpicSky(this._els.hero, this._els.canvas);
+    epic.onReady = () => {
+      if (this._epic !== epic || !this._renderer) return;
+      this._renderer.setQuality(this._qualityName());
+      this._layout();
+      this._requestStill();
+    };
+    epic.onFail = () => {
+      if (this._epic !== epic) return;
+      this._epicOff = true;
+      this._syncEpic();
+    };
+    this._epic = epic;
   }
 
   _releaseRenderer() {
@@ -1992,6 +2026,8 @@ class CieloWeatherCard extends HTMLElement {
     cancelAnimationFrame(this._raf);
     this._raf = 0;
     ACTIVE_GL.delete(this);
+    this._epic?.dispose();
+    this._epic = null;
     if (this._renderer) {
       this._renderer.dispose();
       this._renderer = null;
@@ -2102,6 +2138,7 @@ class CieloWeatherCard extends HTMLElement {
     const changed = Math.abs(hfov - this._view.hfov) > 0.005;
     this._view = { w, h, hfov, hMin, hMax: hMin + range, front: hMin + crest * pxh };
     this._renderer?.resize(w, h);
+    this._epic?.resize(w, h);
     if (changed && this._skyInput) {
       this._skyInput.hfov = hfov;
       this._skyTarget = buildSkyTarget(this._skyInput);
@@ -2202,11 +2239,13 @@ class CieloWeatherCard extends HTMLElement {
     this._frame(Math.min(elapsed / 1000, 0.1), false);
   }
 
-  // EMA frame-time watchdog for quality "auto" and "cinema": steps down from medium to low,
-  // lite, and still frames (or drops cinema once to high) when frame times exceed budget for >3 s.
+  // EMA frame-time watchdog for quality "auto", "cinema" and "epic": steps down from medium to
+  // low, lite, and still frames (or drops cinema or epic once to high) when frame times exceed
+  // budget for >3 s.
   _watchPerf(elapsed, minDt) {
-    const cinema = this._renderer.quality === "cinema";
-    if (this._config.quality && this._config.quality !== "auto" && !cinema) return;
+    const tier = this._renderer.quality;
+    const heavy = tier === "cinema" || tier === "epic";
+    if (this._config.quality && this._config.quality !== "auto" && !heavy) return;
     const p = this._perf;
     p.ema = p.ema ? p.ema * 0.92 + elapsed * 0.08 : elapsed;
     if (p.ema > minDt * 1.7 && elapsed < 500) p.slowFor += elapsed;
@@ -2214,8 +2253,12 @@ class CieloWeatherCard extends HTMLElement {
     if (p.slowFor > 3000) {
       p.ema = 0;
       p.slowFor = 0;
-      if (cinema) {
-        this._cinemaOff = true;
+      if (heavy) {
+        if (tier === "cinema") this._cinemaOff = true;
+        else {
+          this._epicOff = true;
+          this._syncEpic();
+        }
         this._renderer.setQuality("high");
         this._layout();
         return;
@@ -2262,6 +2305,8 @@ class CieloWeatherCard extends HTMLElement {
     this._par = [lerp(this._par[0], this._parTarget[0], kp), lerp(this._par[1], this._parTarget[1], kp)];
     const v = this._view;
     const L = this._flash;
+    const epic = this._epic?.ready && this._renderer.quality === "epic" ? this._epic : null;
+    epic?.draw(s, v, this._skyInput, dt, snap);
     this._renderer.draw(s, {
       time: this._time,
       wind: this._wind,
@@ -2276,6 +2321,7 @@ class CieloWeatherCard extends HTMLElement {
       par: this._par,
       scenery: SCENERY[this._config.scenery] ?? 1,
       snap,
+      epicHz: epic?.hz,
     });
   }
 

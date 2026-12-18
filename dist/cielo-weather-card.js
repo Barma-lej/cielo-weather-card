@@ -2437,6 +2437,20 @@ float flakeLayer(vec2 p, float scale, float speed, float amount, float px, float
   return 1.0 - smoothstep(size * 0.35, size, d);
 }
 
+#ifdef EPIC
+uniform vec3 uEpicHz;
+#endif
+// OVER(X, K) composites layer X with coverage K; GLOW(X) adds emitted light. Under EPIC the
+// output starts transparent: A accumulates the coverage of the overlay layers (fog, haze,
+// precipitation) and emitted light (lightning) goes to add, attenuated by layers drawn over it.
+#ifdef EPIC
+#define OVER(X, K) { float k_ = (K); col = mix(col, (X), k_); A = mix(A, 1.0, k_); add *= 1.0 - k_; }
+#define GLOW(X) add += (X);
+#else
+#define OVER(X, K) { float k_ = (K); col = mix(col, (X), k_); }
+#define GLOW(X) col += (X);
+#endif
+
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   float azB = (uv.x - 0.5) * uHfov;
@@ -2447,6 +2461,18 @@ void main() {
   // Interleaved gradient noise (Jimenez 2014) offsets the initial raymarch step per pixel.
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
+#ifdef EPIC
+  // Sky and clouds come from the engine canvas underneath; start from a transparent layer.
+  vec3 col = vec3(0.0);
+  float A = 0.0;
+  vec3 add = vec3(0.0);
+  vec3 hz = mix(skyColor(normalize(vec3(rd.x, 0.03, rd.z)), 0.0), uEpicHz, 0.85);
+  // The engine renders no stars: add them at night, fading out between 20% and 70% cover.
+  if (uNight > 0.001 && hh > -0.05) {
+    float above = smoothstep(-0.02, 0.12, hh);
+    GLOW((starField(az, hh) + milkyWay(az, hh)) * uNight * above * (1.0 - smoothstep(0.2, 0.7, uCover)))
+  }
+#else
   vec3 col = skyColor(rd, 1.0);
   vec3 hz = skyColor(normalize(vec3(rd.x, 0.03, rd.z)), 0.0);
 
@@ -2476,24 +2502,27 @@ void main() {
   cl.rgb = mix(cl.rgb, hz * cl.a, (1.0 - exp(-dist * 0.035)) * 0.85);
   col = col * (1.0 - cl.a) + cl.rgb;
 #endif
+#endif
 
-  col += vec3(0.55, 0.6, 0.8) * uFlash * 0.1 * exp(-abs(az - uFlashAz) * 2.0) * smoothstep(-0.1, 0.3, hh);
+  GLOW(vec3(0.55, 0.6, 0.8) * uFlash * 0.1 * exp(-abs(az - uFlashAz) * 2.0) * smoothstep(-0.1, 0.3, hh))
 
   if (uBolt > 0.001 && hh < 0.32 && hh > -0.12) {
     float bx = uFlashAz + (noise1(hh * 18.0 + uBoltSeed) - 0.5) * 0.07 + (noise1(hh * 55.0 + uBoltSeed * 1.7) - 0.5) * 0.025;
     float dx = abs(az - bx) / (uHfov / uRes.x);
     float fadeTop = 1.0 - smoothstep(0.24, 0.32, hh);
-    col += vec3(0.8, 0.85, 1.0) * (exp(-dx * dx * 0.5) * 6.0 + exp(-dx * 0.25) * 0.25) * uBolt * fadeTop;
+    GLOW(vec3(0.8, 0.85, 1.0) * (exp(-dx * dx * 0.5) * 6.0 + exp(-dx * 0.25) * 0.25) * uBolt * fadeTop)
   }
 
+#ifndef EPIC
+  // Terrain (ridges and foreground) is not drawn under EPIC.
   float cf = uFront;
   if (uScenery > 0.5) {
     float c0 = crest0(azB + uPar.x * 0.025);
-    col = mix(col, ridgeColor(c0, hh, 0.6, hz, rd, pxh), 1.0 - smoothstep(c0 - pxh, c0 + pxh, hh));
+    OVER(ridgeColor(c0, hh, 0.6, hz, rd, pxh), 1.0 - smoothstep(c0 - pxh, c0 + pxh, hh));
     float c1 = crest1(azB + uPar.x * 0.04);
-    col = mix(col, ridgeColor(c1, hh, 0.4, hz, rd, pxh), 1.0 - smoothstep(c1 - pxh, c1 + pxh, hh));
+    OVER(ridgeColor(c1, hh, 0.4, hz, rd, pxh), 1.0 - smoothstep(c1 - pxh, c1 + pxh, hh));
     float c2 = crest2(azB + uPar.x * 0.06);
-    col = mix(col, ridgeColor(c2, hh, 0.2, hz, rd, pxh), 1.0 - smoothstep(c2 - pxh, c2 + pxh, hh));
+    OVER(ridgeColor(c2, hh, 0.2, hz, rd, pxh), 1.0 - smoothstep(c2 - pxh, c2 + pxh, hh));
     cf = crestFront(azB + uPar.x * 0.09);
   }
   {
@@ -2506,18 +2535,20 @@ void main() {
     float gs2 = gs * gs;
     float rim = (1.0 - smoothstep(0.0, pxh * 2.5, cf - hh)) * (gs2 * gs2) * (uSunset * 0.9 + 0.25 * uSunVis);
     g += uGlow * rim * 0.5 + hz * (1.0 - smoothstep(0.0, pxh * 1.5, cf - hh)) * 0.12;
-    col = mix(col, g, 1.0 - smoothstep(cf - pxh * 0.75, cf + pxh * 0.75, hh));
+    OVER(g, 1.0 - smoothstep(cf - pxh * 0.75, cf + pxh * 0.75, hh));
   }
+
+#endif
 
   vec3 fogc = mix(hz, vec3(dot(hz, vec3(0.3, 0.55, 0.15))), 0.4) * 1.08 + uAmbTop * 0.1;
   if (uFog > 0.001) {
     float fn = noise3(vec3(azB * 2.5 + uTime * 0.015, hh * 9.0, uTime * 0.01));
     float fb = uFog * exp(-max(hh + 0.02, 0.0) * 6.0) * (0.65 + 0.35 * fn);
-    col = mix(col, fogc, clamp(fb, 0.0, 0.95));
-    col = mix(col, fogc, uFog * 0.25);
+    OVER(fogc, clamp(fb, 0.0, 0.95));
+    OVER(fogc, uFog * 0.25);
   }
-  col = mix(col, hz * 0.9, uRain * 0.25 * exp(-max(hh, 0.0) * 5.0));
-  if (uHaze > 0.001) col = mix(col, uHorizon * 1.05, uHaze * 0.3);
+  OVER(hz * 0.9, uRain * 0.25 * exp(-max(hh, 0.0) * 5.0));
+  if (uHaze > 0.001) OVER(uHorizon * 1.05, uHaze * 0.3);
 
   vec2 sp = vec2(gl_FragCoord.x / uRes.y, uv.y);
   float px = 1.0 / uRes.y;
@@ -2526,28 +2557,38 @@ void main() {
             + rainLayer(sp, 23.0, 2.7, uRain, px, 1.7, 1.2) * 0.42
             + rainLayer(sp, 38.0, 3.3, uRain, px, 3.3, 1.0) * 0.3;
     vec3 rc = mix(uHorizon, vec3(0.9), 0.55) * 0.8 + uAmbTop + vec3(0.6, 0.65, 0.8) * uFlash * 0.5;
-    col = mix(col, rc, clamp(r, 0.0, 1.0) * 0.55);
+    OVER(rc, clamp(r, 0.0, 1.0) * 0.55);
   }
   if (uSnow > 0.01) {
     float s = flakeLayer(sp, 6.0, 1.6, uSnow * 0.55, px, 0.0, 3.4, 0.16)
             + flakeLayer(sp, 10.0, 1.8, uSnow * 0.6, px, 2.1, 2.4, 0.14) * 0.8
             + flakeLayer(sp, 16.0, 2.0, uSnow * 0.65, px, 4.7, 1.7, 0.12) * 0.6;
     vec3 sc = clamp(uAmbTop * 2.5 + uLightCol * 0.4, vec3(0.16), vec3(1.0));
-    col = mix(col, sc, clamp(s, 0.0, 1.0) * 0.9);
+    OVER(sc, clamp(s, 0.0, 1.0) * 0.9);
   }
   if (uHail > 0.01) {
     float g = flakeLayer(sp, 9.0, 9.0, uHail * 0.45, px, 8.0, 2.8, 0.02)
             + flakeLayer(sp, 15.0, 11.0, uHail * 0.5, px, 9.5, 2.0, 0.02) * 0.7;
     vec3 gc = clamp(uAmbTop * 2.8 + uLightCol * 0.5, vec3(0.2), vec3(1.0));
-    col = mix(col, gc, clamp(g, 0.0, 1.0) * 0.85);
+    OVER(gc, clamp(g, 0.0, 1.0) * 0.85);
   }
 
   // Exposure, soft highlight roll-off, gamma encoding, and 8-bit dithering to reduce banding.
+#ifdef EPIC
+  // col is premultiplied by A: unpremultiply, tone map, then premultiply again. Emitted light
+  // in add carries no coverage and is added over the engine image.
+  vec3 base = A > 0.0005 ? col / A : vec3(0.0);
+  base = pow(softClip(max(base * uExposure, vec3(0.0))), vec3(1.0 / 2.2));
+  vec3 light = pow(softClip(add * uExposure), vec3(1.0 / 2.2));
+  float dith = (hash12(gl_FragCoord.xy + fract(uTime) * 17.0) - 0.5) / 255.0;
+  gl_FragColor = vec4((base + dith) * A + light, A);
+#else
   col *= uExposure;
   col = softClip(max(col, vec3(0.0)));
   col = pow(col, vec3(1.0 / 2.2));
   col += (hash12(gl_FragCoord.xy + fract(uTime) * 17.0) - 0.5) / 255.0;
   gl_FragColor = vec4(col, 1.0);
+#endif
 }
 `;
 
@@ -2856,6 +2897,1124 @@ void main() {
 }
 `;
 
+// ---- vendor/epic-engine ----
+/*
+ * Volumetric cloud engine of the epic quality tier, adapted from the original below.
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Lovis Odin
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+const EPIC_ENGINE = (() => {
+const epic_library = (() => {
+// All distances are in kilometres. Camera angles are radians, artist controls degrees.
+const clouds = {
+  cumulus: {kind:0, name:'Cumulus', span:[11.6, 7.5, 11.6], center:2, focus:[.17,1.94,0], distance:9.27, pitch:.035, fov:40.5, extinction:36},
+  cumulonimbus: {kind:1, name:'Cumulonimbus', span:[21,14,17], center:5, focus:[-.35,5.18,0], distance:20, pitch:.025, fov:40, extinction:24},
+  cirrus: {kind:2, name:'Cirrus', span:[24,9,17], center:3, focus:[0,2.86,0], distance:13.1, pitch:.25, fov:42, extinction:2.25},
+  lenticular: {kind:3, name:'Lenticular', span:[16,8,12], center:2, focus:[0,2.12,0], distance:11.5, pitch:.16, fov:36, extinction:19},
+  mammatus: {kind:4, name:'Mammatus', span:[21,9,21], center:2.2, focus:[0,2.13,-1.97], distance:6.45, pitch:.48, fov:59, extinction:19},
+  stratocumulus: {kind:5, name:'Stratocumulus', span:[21,6,21], center:1.1, focus:[0,1.25,0], distance:7.6, pitch:-.39, fov:51, extinction:20},
+  supercell: {kind:6, name:'Supercell', span:[23,12,21], center:3.3, focus:[0,3.85,0], distance:17.1, pitch:.079, fov:42, extinction:27},
+  sea: {kind:7, name:'Sea of clouds', span:[24,7,24], center:1.3, focus:[0,1.94,0], distance:6.9, pitch:-.17, fov:50, extinction:21}
+};
+
+// Linear RGB. Separate sky, scattered skylight and key spectra let the cloud
+// keep a cool fill even when the direct beam is strongly reddened.
+const lighting = {
+  alpine: {name:'High altitude', bearing:73, elevation:38,
+    zenith:[.006,.062,.215], horizon:[.52,.89,1.32], below:[.076,.22,.47],
+    direct:[2.68,2.53,2.32], sky:[.32,.52,.83], bounce:[.13,.16,.23], mist:.62, halo:.32},
+  silver: {name:'Silver lining', bearing:-11, elevation:12.4,
+    zenith:[.008,.029,.082], horizon:[.17,.26,.38], below:[.042,.076,.135],
+    direct:[2.44,2.43,2.36], sky:[.29,.4,.6], bounce:[.072,.092,.14], mist:.77, halo:1.06},
+  dawn: {name:'Pastel dawn', bearing:-54, elevation:7,
+    zenith:[.049,.135,.38], horizon:[1.35,.77,.62], below:[.167,.137,.29],
+    direct:[3.45,1.49,.93], sky:[.62,.52,.91], bounce:[.21,.147,.24], mist:.86, halo:.67},
+  gold: {name:'Golden hour', bearing:56, elevation:13,
+    zenith:[.009,.061,.185], horizon:[.96,.69,.49], below:[.047,.121,.248],
+    direct:[4.84,2.27,.89], sky:[.24,.37,.65], bounce:[.089,.105,.152], mist:1.04, halo:.92},
+  ember: {name:'Afterglow', bearing:-19, elevation:2,
+    zenith:[.012,.015,.056], horizon:[1.17,.228,.071], below:[.061,.024,.064],
+    direct:[5.85,1.04,.25], sky:[.255,.153,.34], bounce:[.112,.039,.056], mist:1.15, halo:1.14},
+  storm: {name:'Storm light', bearing:32, elevation:9,
+    zenith:[.01,.025,.041], horizon:[.257,.334,.34], below:[.022,.051,.077],
+    direct:[1.71,1.64,1.29], sky:[.11,.19,.26], bounce:[.056,.076,.1], mist:1.32, halo:.745},
+  moon: {name:'Moonlight', bearing:21, elevation:11.5,
+    zenith:[.002,.004,.016], horizon:[.037,.08,.16], below:[.003,.009,.034],
+    direct:[.292,.51,.84], sky:[.047,.093,.2], bounce:[.011,.021,.041], mist:.78, halo:.52}
+};
+const defaults = Object.freeze({
+  cloud:'cumulus', lighting:'gold', seed:18, density:1, erosion:1.38, wind:1,
+  scattering:1, rays:1, exposure:0, haze:1,
+  shear:.36, lift:.55, swirl:.32, pass:0, reveal:1, slice:0, assembly:1
+});
+function angles(id){
+  const {bearing,elevation}=lighting[id];
+  return {bearing,elevation};
+}
+function scene(options={}){
+  const id=Object.hasOwn(lighting,options.lighting)?options.lighting:defaults.lighting;
+  const cloud=Object.hasOwn(clouds,options.cloud)?options.cloud:defaults.cloud;
+  return {...defaults,...angles(id),...options,lighting:id,cloud,seed:(options.seed??defaults.seed)>>>0};
+}
+const rad=Math.PI/180;
+function direction(yaw,pitch){
+  return [Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
+}
+function orbit(target,distance,yaw,pitch,fov){
+  const f=direction(yaw,pitch);
+  return {position:target.map((x,i)=>x-distance*f[i]),yaw,pitch,fov};
+}
+function frame(cloud,aspect=16/9){
+  const {focus,distance,pitch,fov}=clouds[cloud];
+  return orbit(focus,distance*Math.pow(Math.max(1,1.53/aspect),.68),0,pitch,fov);
+}
+return { clouds, lighting, defaults, scene, rad, direction, orbit, frame };
+})();
+const epic_samples = (() => {
+// The construction views read the same lobe buffer and textures as the ray marcher.
+function makeSamples(gl,make,program,header,shared){
+  const vert=header+shared+`
+  layout(location=0) in vec3 centre;
+  layout(location=1) in vec3 radii;
+  uniform vec3 eye;
+  uniform vec2 angles,resolution;
+  uniform float fov,roll,assembly,cutPlane;
+  uniform int diagnostic;
+  out vec4 ink;
+  const float PI=3.14159265;
+  void main(){
+    vec3 f=vec3(sin(angles.x),0.,cos(angles.x));
+    vec3 right=vec3(f.z,0.,-f.x);
+    vec3 up=UP*cos(angles.y)-f*sin(angles.y);
+    vec3 front=f*cos(angles.y)+UP*sin(angles.y);
+    vec3 p;
+    float size=1.;
+    vec3 cold=vec3(.23,.72,1.),hot=vec3(1.,.39,.108);
+    if(diagnostic==5){
+      // Each instance is one actual ellipsoid, drawn as a family of rings.
+      float band=float(gl_VertexID/160);
+      float phi=2.*PI*float(gl_VertexID%160)/160.;
+      float u=band<3.?0.:(band-8.)/6.;
+      float r=sqrt(1.-u*u);
+      vec3 a=vec3(r*cos(phi),u,r*sin(phi));
+      if(band<1.)a=a.xzy;
+      else if(band<2.)a=a.yxz;
+      float j=float(gl_InstanceID);
+      float lag=fract(j*.61803399);
+      float growth=smoothstep(.68*lag,.68*lag+.32,assembly);
+      p=centre+(centre-origin)*(.46*(1.-assembly))+a*radii*growth;
+      float facing=max(0.,dot(normalize(eye-centre),a));
+      float outline=pow(1.-abs(dot(normalize(eye-centre),a)),4.);
+      vec3 col=mix(cold,vec3(.89,.97,1.),facing);
+      if(growth<.998||mod(j,13.)<1.)col=mix(hot,vec3(1.,.9,.64),facing*.6);
+      float k=band<3.?.78:.31;
+      if(band==8.)k=0.;
+      size=2.43;
+      ink=vec4(col,growth*k*(.13+.66*facing+.35*outline)*smoothstep(.055,.31,max(radii.x,radii.y)));
+      if(gl_VertexID==0){p=centre+(centre-origin)*(.46*(1.-assembly));size=4.8;ink=vec4(1.,.64,.23,growth*.96);}
+    }else{
+      ivec3 dim=textureSize(field,0);
+      int j=gl_VertexID;
+      ivec3 index=ivec3(j%dim.x,(j/dim.x)%dim.y,j/(dim.x*dim.y));
+      vec3 uv=(vec3(index)+.5)/vec3(dim);
+      vec2 voxel=texelFetch(field,index,0).rg;
+      float d=voxel.r-.5;
+      if(d<-.078||uv.z+0.003<cutPlane){
+        gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;ink=vec4(0.);return;
+      }
+      vec4 l=textureLod(lighting,uv,0.);
+      float shell=exp(-22.*abs(d));
+      float edge=exp(-abs(uv.z-cutPlane)*78.);
+      vec3 base=mix(cold,vec3(.95,.99,1.),l.g*.6+l.r*.36);
+      p=world(uv);
+      float fall=exp(-abs(uv.z-.39)*3.);
+      size=3.5+1.75*edge+1.64*shell;
+      vec3 c=mix(base,hot+vec3(.14,.08,0.),clamp(edge*2.+.16*l.b,0.,1.));
+      ink=vec4(c,fall*(.15*voxel.g+.61*shell+.35*l.g*shell)+.73*edge);
+    }
+    vec3 delta=p-eye;
+    float z=dot(delta,front);
+    vec2 xy=vec2(dot(delta,right),dot(delta,up));
+    xy=mat2(cos(roll),-sin(roll),sin(roll),cos(roll))*xy;
+    gl_Position=vec4(xy*vec2(resolution.y/resolution.x,1.)/tan(fov*.5),0.,z);
+    gl_PointSize=max(1.1,size*(resolution.y/935.)*clamp(span.x/max(.001,z),.68,1.7));
+  }`;
+  const frag=header+`
+  precision highp float;
+  in vec4 ink;
+  uniform vec2 resolution;
+  uniform float reveal;
+  out vec4 color;
+  void main(){
+    if(gl_FragCoord.x>=reveal*resolution.x)discard;
+    vec2 d=gl_PointCoord-.5;
+    color=vec4(ink.rgb,ink.a*exp(-16.*dot(d,d)));
+  }`;
+  const use=program(frag,'Samples',vert);
+  const vao=make('VertexArray'),buffer=make('Buffer');
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  for(let j=0;j<2;j++){
+    gl.enableVertexAttribArray(j);
+    gl.vertexAttribPointer(j,3,gl.FLOAT,false,28,12*j);
+    gl.vertexAttribDivisor(j,1);
+  }
+  gl.bindVertexArray(null);
+  let previous;
+  return (lobes,params)=>{
+    if(lobes!==previous){
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,lobes,gl.STATIC_DRAW);
+      previous=lobes;
+    }
+    gl.bindVertexArray(vao);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+    use(params);
+    if(params.diagnostic===5)gl.drawArraysInstanced(gl.POINTS,0,14*160,lobes.length/7);
+    else gl.drawArraysInstanced(gl.POINTS,0,160*112*160,1);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+  };
+}
+
+// Read back one 256-pixel transect. The horizontal graph samples along +X
+// through the section. For transport the probe follows the light axis.
+function makeProbe(gl,make,program,header,shared){
+  const shader=header+shared+`
+  uniform float cutPlane;
+  uniform int diagnostic;
+  out vec4 values;
+  void main(){
+    float u=gl_FragCoord.x/256.;
+    vec3 uv=vec3(u,.5,cutPlane==0.?.5:cutPlane);
+    if(diagnostic==1)uv=vec3(u,cutPlane,.5);
+    if(diagnostic==3||diagnostic==4||diagnostic==0){
+      float len=1./max(max(abs(sun.x/span.x),abs(sun.y/span.y)),abs(sun.z/span.z));
+      uv=.5+sun/span*(.5-u)*len;
+    }
+    vec4 light=textureLod(lighting,uv,0.);
+    vec2 f=textureLod(field,uv,0.).rg;
+    float tau=(1./max(.015,light.r)-1.)/.24;
+    values=vec4(textureLod(form,uv,0.).r,f.g,exp(-tau),light.b);
+  }`;
+  const use=program(shader,'Field probe');
+  const frame=make('Framebuffer'),storage=make('Renderbuffer');
+  gl.bindRenderbuffer(gl.RENDERBUFFER,storage);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,256,1);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,storage);
+  const values=new Uint8Array(4*256);
+  return params=>{
+    gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
+    gl.viewport(0,0,256,1);
+    use(params);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.readPixels(0,0,256,1,gl.RGBA,gl.UNSIGNED_BYTE,values);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
+    return {values};
+  };
+}
+return { makeSamples, makeProbe };
+})();
+const epic_forms = (() => {
+const {clouds} = epic_library;
+
+function generator(seed) {
+  let n=seed>>>0;
+  return ()=>{
+    n=(n+0x6D2B79F5)>>>0;
+    let v=Math.imul(n^(n>>>15),1|n);
+    v^=v+Math.imul(v^(v>>>7),61|v);
+    return ((v^(v>>>14))>>>0)/4294967296;
+  };
+}
+
+const grid=[112,80,112];
+// Splat ellipsoidal distance fields into a coarse scaffold once per seed.
+// The edge width is expressed in km so that tiny lobes can break into mist.
+function scaffold({span,center}){
+  const [nx,ny,nz]=grid;
+  const data=new Uint8Array(nx*ny*nz), lobes=[];
+  const [sx,sy,sz]=span.map((s,i)=>grid[i]/s);
+  function puff(x,y,z,rx,ry,rz,k=.095){
+    lobes.push(x,y,z,rx,ry,rz,k);
+    const r=Math.min(rx,ry,rz);
+    const gain=127.5/.84, rel=1+Math.min(.86,.49/r);
+    const cx=x*sx+nx*.5-.5,cy=(y-center)*sy+ny*.5-.5,cz=z*sz+nz*.5-.5;
+    const ax=rx*sx,ay=ry*sy,az=rz*sz;
+    const x0=Math.max(0,Math.floor(cx-ax*rel)),x1=Math.min(nx,Math.ceil(cx+ax*rel)+1);
+    const y0=Math.max(0,Math.floor(cy-ay*rel)),y1=Math.min(ny,Math.ceil(cy+ay*rel)+1);
+    const z0=Math.max(0,Math.floor(cz-az*rel)),z1=Math.min(nz,Math.ceil(cz+az*rel)+1);
+    const width=k*gain;
+    for(let l=z0;l<z1;l++){
+      const dz=((l-cz)/az)**2;
+      for(let j=y0;j<y1;j++){
+        const d=dz+((j-cy)/ay)**2;
+        if(d>rel*rel)continue;
+        let i=(l*ny+j)*nx+x0;
+        for(let m=x0;m<x1;m++,i++){
+          const dist=(d+((m-cx)/ax)**2);
+          if(dist>rel*rel)continue;
+          const v=127.5+gain*r*(1-Math.sqrt(dist));
+          const b=data[i];
+          const t=Math.max(0,width-Math.abs(b-v));
+          data[i]=Math.min(255,Math.max(v,b)+.25*t*t/width+.5);
+        }
+      }
+    }
+  }
+  return {data,puff,lobes};
+}
+function cumulus({puff,rand,jitter}){
+  const tilt=jitter(.17);
+  const crown=jitter(.42);
+  function head(x,y,z,r,h,d,n){
+    puff(x,y,z,r,h,d);
+    for(let i=0;i<n;i++){
+      const a=rand()*Math.PI*2, v=rand()*1.44-.52, u=Math.sqrt(1-v*v);
+      const size=.19+rand()*.34;
+      const spread=1-size*.67+rand()*.23;
+      const b=r*size;
+      puff(x+r*spread*u*Math.cos(a),y+h*v*spread,z+d*u*Math.sin(a)*spread,
+            b,b*(.78+rand()*.51),b*(.84+rand()*.3),.063);
+    }
+  }
+  // Low horizontal shelf, then a series of updrafts of unequal age.
+  puff(0,.48,.05,2.9,.63,1.63);
+  for(let i=0;i<23;i++){
+    const x=jitter(3.12), r=.38+rand()*.65;
+    const z=jitter(1.35)*Math.sqrt(1-(x/3.5)**2);
+    puff(x,.32+rand()*.28,z,r*1.33,.36+r*.25,r*.96);
+  }
+  for(const [x,y,z,r,h,d,n] of [
+    [-2.47,.84,.07,.83,.68,.83,13],[-1.84,1.27,.35,.85,.84,.89,12],
+    [-1.25,1.18,-.61,.77,.90,.83,13],[-.72,1.87,.11,1.16,1.46,1.15,19],
+    [-.58,3,.22,1.02,1.12,.97,18],[.47,1.85,.43,1.27,1.54,1.34,18],
+    [.75,2.78,.53,.86,.91,.98,15],[.17,1.21,-1.03,1.03,1.14,.89,17],
+    [1.51,1.5,-.44,1.06,1.11,.96,17],[2.3,1,.3,.88,.89,.72,14],
+    [3.1,.6,.25,.62,.48,.57,8]
+  ]){
+    const s=1+jitter(.135);
+    head(x+jitter(.23)+tilt*y,y+jitter(.15)+crown*Math.max(0,y-1)*.5,z+jitter(.26),r*s,h*s,d*s,n);
+  }
+  for(let i=0;i<26;i++){
+    const a=rand()*Math.PI*2;
+    const b=.16+.43*rand();
+    puff(3.57*Math.cos(a)+jitter(.46),rand()*.76,1.92*Math.sin(a)+jitter(.32),b,.47*b,b*.7);
+  }
+}
+function cumulonimbus({puff,rand,jitter}){
+  // Plumes overshoot the stable layer while the ice cap spreads downwind.
+  const shear=.86+jitter(.58);
+  puff(-.72,.91,0,5.08,1.19,3.02);
+  for(let i=0;i<34;i++){
+    const x=jitter(4.6), z=jitter(1.96);
+    const h=.75+rand()**2*3.57;
+    puff(x,.61*h,z,.72+rand(),.63*h,.67+rand());
+  }
+  for(let i=0;i<17;i++){
+    const a=i*2.399, w=rand()*2.37;
+    const x=-1.9+w*Math.cos(a),z=w*Math.sin(a);
+    const h=8.69-w*.84+jitter(1.26);
+    const r=1.03+jitter(.34);
+    puff(x+shear*.5,h*.51,z,r,h*.51,r);
+    for(let j=0;j<14;j++){
+      const y=1.06+rand()*(h-.72), b=.46+rand()*.69;
+      puff(x+shear*y*.137+jitter(r),y,z+jitter(r),b,b*1.21,b,.17);
+    }
+  }
+  puff(.67,8.3,.49,7.12,1.07,3.6,.2);
+  for(let i=0;i<26;i++){
+    const x=jitter(5.86)+.78;
+    const r=rand()*.91+.53;
+    puff(x,8.26+jitter(.42),jitter(2.18),r*2,r*.58,r,.14);
+  }
+  puff(-1.33,9.03,-.35,2.3,1.23,1.74);
+}
+function cirrus({puff,jitter,rand}){
+  // Guides get drawn out into ice fibres by the shear field in the shader.
+  for(let i=0;i<17;i++){
+    const x=jitter(4.1),y=3+jitter(1.51),z=jitter(4.2);
+    const l=2.24+rand()*3.7;
+    puff(x,y,z,l,.27+rand()*.24,.57+rand()*1.51);
+    puff(x-l*.64,y-.04,z,l*.62,.24,.6);
+  }
+}
+function lenticular({puff,rand,jitter}){
+  const layers=4+Math.floor(2*rand());
+  const shift=jitter(.62);
+  for(let i=0;i<layers;i++){
+    const t=i/(layers-1);
+    const r=4.2-t*1.17+.79*Math.sin(t*4.64)+jitter(.31);
+    const y=1.02+2.41*t;
+    const x=shift*(i-1)+jitter(.28);
+    puff(x,y,jitter(.24),r,.25+(1-t)*.16,r*.67);
+    puff(x+.12,y-.12,jitter(.15),r*.84,.21,r*.56);
+  }
+}
+function mammatus({puff,jitter,rand}){
+  puff(0,4.23,1.44,8.82,1.10,7.42);
+  // A suspended cellular canopy with pendant lobes of varying depth.
+  for(let j=-3;j<=6;j++)for(let i=-5;i<=5;i++){
+    const x=1.57*(i+.5*(j&1))+jitter(.34);
+    const z=j*1.42+jitter(.39);
+    if(Math.hypot(x*.93,z-1.7)>7.95+jitter(.8))continue;
+    const r=.70+rand()*.4;
+    const h=1.17+rand()*1.09+.18*Math.sin(i*.9+j*.64);
+    puff(x,3.29+jitter(.23),z,r,h,r*.96,.14);
+    if(rand()<.32)puff(x+.57,3.18,z-.51,r*.58,h*.78,r*.52,.15);
+  }
+}
+function stratocumulus({puff,rand,jitter}){
+  // Rows of shallow cells alternate with clear slots.
+  for(let i=-5;i<=5;i++)for(let j=-6;j<=6;j++){
+    if(rand()<.21)continue;
+    const x=i*2.12+jitter(.73);
+    const z=j*1.86+.48*Math.sin(x*.92+j*.8)+jitter(.23);
+    const r=.66+rand()*.84;
+    puff(x,.83+jitter(.13),z,1.36*r,.54*r,.75*r,.14);
+    puff(x-.63,.94+jitter(.24),z+.16,r,.47*r,.57*r);
+  }
+}
+function supercell({puff,rand,jitter}){
+  // A low wall cloud, flared mesocyclone and spiral bands of scud.
+  puff(-.53,3.7,0,3.9,3,3.7);
+  puff(.24,6.3,.34,8.64,1.45,6.23);
+  puff(-1.21,1.23,-.6,2.07,1.14,1.86);
+  for(let i=0;i<90;i++){
+    const a=i*.37, h=.5+rand()*5.32;
+    const w=1.19+h*.9+jitter(.43),b=.51+rand()*1.04;
+    puff(-1+h*.22+Math.cos(a)*w,h,Math.sin(a)*w*.83,b*1.36,b*.53,b*1.23,.12);
+  }
+  for(let i=0;i<22;i++){
+    const a=i*.22;
+    puff(-.48+2.97*Math.cos(a),1.15+jitter(.43),2.67*Math.sin(a),.77,.46+rand()*.51,.81);
+  }
+}
+function sea({puff,rand,jitter}){
+  // Long swell is computed in the shader. These towers breach its surface.
+  for(let i=0;i<138;i++){
+    const x=jitter(12),z=jitter(12),r=.34+rand()*1.42;
+    const h=.52+rand()**3*1.74;
+    puff(x,1.05,z,r,h,r,.21);
+    puff(x+.59,1.08+h*.35,z+.34,r*.61,h*.59,r*.6);
+  }
+}
+const recipes={cumulus,cumulonimbus,cirrus,lenticular,mammatus,stratocumulus,supercell,sea};
+function buildForm(id,seed){
+  const rand=generator(seed);
+  const jitter=amount=>(2*rand()-1)*amount;
+  const {data,puff,lobes}=scaffold(clouds[id]);
+  const offset=[rand(),rand(),rand()];
+  recipes[id]({puff,rand,jitter});
+  return {data,offset,lobes:Float32Array.from(lobes)};
+}
+return { generator, grid, buildForm };
+})();
+const epic_noise = (() => {
+// Bakes the engine's seamless 96^3 RGBA8 noise volume: R is value-noise fBm, GBA are Worley
+// cells at three frequencies. Deterministic and self-contained: the card runs it in a worker
+// from its source text, so the body must not reference anything outside itself.
+function bakeCells(){
+  let seed=773134;
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const smooth=t=>t*t*(3-2*t);
+  const lerp=(a,b,t)=>a+t*(b-a);
+  const wrap=(i,n)=>(i+n)%n;
+  function lattice(n,channels){
+    const a=Float32Array.from({length:n*n*n*channels},random);
+    const index=(x,y,z)=>channels*(wrap(x,n)+n*(wrap(y,n)+n*wrap(z,n)));
+    if(channels===1)return (x,y,z)=>{
+      const i=Math.floor(x*=n),j=Math.floor(y*=n),k=Math.floor(z*=n);
+      const u=smooth(x-i),v=smooth(y-j),w=smooth(z-k);
+      const l=(j,k)=>lerp(a[index(i,j,k)],a[index(i+1,j,k)],u);
+      return lerp(lerp(l(j,k),l(j+1,k),v),lerp(l(j,k+1),l(j+1,k+1),v),w);
+    };
+    return (x,y,z)=>{
+      const i=Math.floor(x*=n),j=Math.floor(y*=n),k=Math.floor(z*=n);
+      let r=1;
+      for(let c=k-1;c<=k+1;++c)for(let b=j-1;b<=j+1;++b)for(let d=i-1;d<=i+1;++d){
+        const q=index(d,b,c);
+        const px=d-x+a[q],py=b-y+a[q+1],pz=c-z+a[q+2];
+        r=Math.min(r,px*px+py*py+pz*pz);
+      }
+      return 1-Math.sqrt(r);
+    };
+  }
+  const f=[4,8,16,32].map(n=>lattice(n,1));
+  const w=[5,11,23].map(n=>lattice(n,3));
+  const N=96;
+  const data=new Uint8ClampedArray(N**3*4);
+  for(let z=0,i=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const q=(x+.5)/N,r=(y+.5)/N,s=(z+.5)/N;
+    data[i++]=(0.58*f[0](q,r,s)+0.25*f[1](q,r,s)+0.12*f[2](q,r,s)+0.05*f[3](q,r,s))*255;
+    for(let j=0;j<3;j++)data[i++]=w[j](q,r,s)*255;
+  }
+  return data;
+}
+return { bakeCells };
+})();
+const epic_index = (() => {
+const {clouds, lighting, scene, direction, frame, rad} = epic_library;
+const {makeSamples,makeProbe} = epic_samples;
+const {buildForm,grid} = epic_forms;
+
+const header='#version 300 es\n';
+const vertex=header+`
+void main(){
+  gl_Position=vec4(gl_VertexID==1 ? 3. : -1.,gl_VertexID==2 ? 3. : -1.,0.,1.);
+}`;
+const finish=header+`
+precision highp float;
+uniform highp sampler2D imageTex;
+uniform vec2 resolution;
+uniform float filtering;
+uniform vec2 emitter;
+uniform vec3 shaft;
+out vec4 frag;
+vec3 denoise(vec2 uv,vec3 center){
+  // Range-weighted neighbours reduce the dither during single-sample motion.
+  vec3 sum=center;
+  float total=1.;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+    if(x==0&&y==0)continue;
+    vec3 next=textureLod(imageTex,uv+vec2(x,y)/resolution,0.).rgb;
+    vec3 delta=next-center;
+    float w=1./(1.+dot(delta,delta)*17.);
+    sum+=w*next;
+    total+=w;
+  }
+  return sum/total;
+}
+// Supplement the 3D haze integral with higher-frequency shafts at openings.
+// Use actual camera transmittance, never the brightness of a sunlit surface.
+vec3 lightShafts(vec2 uv,float noise){
+  vec2 ray=emitter-uv;
+  float r=length(ray*vec2(resolution.x/resolution.y,1.));
+  if(shaft.r<=.0||r>.96)return vec3(0.);
+  float stop=min(.99,.41/max(r,.001));
+  float flux=0.;
+  float lod=clamp(log2(resolution.y*.0018),.0,3.);
+  for(int i=0;i<22;i++){
+    float t=(float(i)+noise)/22.;
+    vec2 p=uv+ray*(t*stop);
+    float aperture=textureLod(imageTex,p,lod).a;
+    float base=textureLod(imageTex,p,lod+4.).a;
+    flux+=max(0.,aperture-.83*base)*(.4+t);
+  }
+  return shaft*(flux/22.)*exp(-4.6*r)*(1.-smoothstep(.68,.96,r));
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/resolution;
+  vec3 image=textureLod(imageTex,uv,0.).rgb;
+  vec3 soft=textureLod(imageTex,uv,1.35).rgb;
+  vec3 bloom=textureLod(imageTex,uv,3.).rgb*.64+textureLod(imageTex,uv,5.).rgb*.36;
+  float grain=fract(52.982*fract(dot(gl_FragCoord.yx,vec2(.06711056,.00583715))))-.5;
+  vec3 glow=max(bloom-.57,0.)*.21;
+  if(filtering>0.)image=mix(image,denoise(uv,image),filtering);
+  vec3 beams=lightShafts(uv,grain+.5);
+  frag=vec4(image+.33*(1.-filtering)*(image-soft)+(glow+beams)*(1.-image)+grain*.009,1.);
+}`;
+const shapeSize=[160,112,160],lightSize=[96,72,96];
+
+// The renderer owns its WebGL2 context. No DOM, input events or animation loop.
+// assets.glsl holds the volume, bake and trace sources; assets.cells is the 96^3 RGBA8 noise
+// volume from bakeCells() (noise.mjs), or a promise of it.
+async function createCloudRenderer(canvas,assets){
+  const gl=canvas.getContext('webgl2',{alpha:false,depth:false,antialias:false,
+    preserveDrawingBuffer:true,powerPreference:'high-performance'});
+  if(!gl)throw Error('The epic sky needs WebGL 2. Enable graphics acceleration and reload.');
+  const {volume:shared,bake,trace}=assets.glsl;
+  const cells=await assets.cells;
+  const resources=[];
+  function make(type){
+    const id=gl['create'+type]();
+    resources.push(()=>gl['delete'+type](id));
+    return id;
+  }
+  function program(fragment,name,vert=vertex){
+    const prog=make('Program');
+    for(const [type,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,fragment]]){
+      const sh=gl.createShader(type);
+      gl.shaderSource(sh,src);
+      gl.compileShader(sh);
+      if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(name+' shader '+gl.getShaderInfoLog(sh));
+      gl.attachShader(prog,sh);
+      gl.deleteShader(sh);
+    }
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(name+' '+gl.getProgramInfoLog(prog));
+    const uniforms={};
+    for(let i=0;i<gl.getProgramParameter(prog,gl.ACTIVE_UNIFORMS);++i){
+      const {name,type}=gl.getActiveUniform(prog,i);
+      const location=gl.getUniformLocation(prog,name);
+      uniforms[name]=[location,type];
+    }
+    return (values)=>{
+      gl.useProgram(prog);
+      for(const [key,[loc,type]] of Object.entries(uniforms)){
+        const value=values[key];
+        if(value===undefined)throw Error('Missing uniform '+key);
+        if(type===gl.FLOAT)gl.uniform1f(loc,value);
+        else if(type===gl.FLOAT_VEC3)gl.uniform3fv(loc,value);
+        else if(type===gl.FLOAT_VEC2)gl.uniform2fv(loc,value);
+        else gl.uniform1i(loc,value);
+      }
+    };
+  }
+  const prepare=program(header+'#define BUILD_FIELD\n'+shared+bake,'Structure');
+  const illuminate=program(header+shared+bake,'Sunlight');
+  const integrate=program(header+shared+trace,'Cloud');
+  const finishFrame=program(finish,'Lens');
+
+  const V=gl.TEXTURE_3D,T=gl.TEXTURE_2D,F=gl.FRAMEBUFFER;
+  function bind(unit,target,texture){
+    gl.activeTexture(gl.TEXTURE0+unit);
+    gl.bindTexture(target,texture);
+  }
+  function texture(unit,target,mips,repeat=false){
+    const id=make('Texture');
+    bind(unit,target,id);
+    gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,mips?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+    gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    if(!repeat)for(const dim of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])
+      gl.texParameteri(target,dim,gl.CLAMP_TO_EDGE);
+    return id;
+  }
+  texture(0,V,false,true);
+  gl.texImage3D(V,0,gl.RGBA8,96,96,96,0,gl.RGBA,gl.UNSIGNED_BYTE,cells);
+  texture(1,V,false);
+  gl.texStorage3D(V,1,gl.R8,...grid);
+  function volume(unit,size,format){
+    const tex=texture(unit,V,true);
+    gl.texStorage3D(V,1+Math.floor(Math.log2(Math.max(...size))),format,...size);
+    return {tex,size};
+  }
+  const field=volume(2,shapeSize,gl.RG8), light=volume(3,lightSize,gl.RGBA8);
+  const layers=make('Framebuffer');
+  const attachments=[0,1,2,3].map(i=>gl.COLOR_ATTACHMENT0+i);
+  const targets=[0,1].map(()=>{
+    const fb=make('Framebuffer'),tex=texture(4,T,true);
+    gl.bindFramebuffer(F,fb);
+    gl.framebufferTexture2D(F,gl.COLOR_ATTACHMENT0,T,tex,0);
+    return {fb,tex};
+  });
+  gl.bindFramebuffer(F,null);
+  gl.disable(gl.DITHER);
+  const triangle=()=>gl.drawArrays(gl.TRIANGLES,0,3);
+  function bakeVolume({tex,size},unit,use,params){
+    gl.bindFramebuffer(F,layers);
+    gl.drawBuffers(attachments);
+    gl.viewport(0,0,size[0],size[1]);
+    const values={...params,texel:size.map(x=>1/x)};
+    for(let z=0;z<size[2];z+=4){
+      for(let a=0;a<4;a++)gl.framebufferTextureLayer(F,attachments[a],tex,0,z+a);
+      if(z===0&&gl.checkFramebufferStatus(F)!==gl.FRAMEBUFFER_COMPLETE)
+        throw Error('Cannot render volume slices on this WebGL device.');
+      values.slice=z;
+      use(values);
+      triangle();
+    }
+    gl.bindFramebuffer(F,null);
+    gl.activeTexture(gl.TEXTURE0+unit);
+    gl.generateMipmap(V);
+  }
+
+  let lobes,measureState,points;
+  let formKey='',fieldKey='',lightKey='',previous='',offset,sequence=0,size='';
+  function draw(options={},camera,time=0,{quality=1,accumulate=true,history=.88}={}){
+    const s=scene(options);
+    const {cloud,seed,erosion,density,elevation,bearing,wind,scattering,rays,haze,exposure}=s;
+    const {span,center,extinction,kind}=clouds[cloud];
+    const preset=lighting[s.lighting];
+    const lamp={...preset,direct:preset.direct.map(c=>c*(s.light??1))};
+    const w=canvas.width,h=canvas.height;
+    const {position,yaw,pitch,fov,roll=0,panorama=0,band=[0,1]}=camera??frame(cloud,w/h);
+    const formID=[cloud,seed].join();
+    if(formID!==formKey){
+      const form=buildForm(cloud,seed);
+      offset=form.offset;
+      lobes=form.lobes;
+      gl.activeTexture(gl.TEXTURE1);
+      gl.texSubImage3D(V,0,0,0,0,...grid,gl.RED,gl.UNSIGNED_BYTE,form.data);
+      formKey=formID;
+    }
+    const sun=direction(bearing*rad,elevation*rad);
+    // Cielo: the light volume is baked for a stepped light so a moving sun rebuilds it
+    // rarely, while the camera pass uses the exact light.
+    const bakeBearing=s.bakeBearing??bearing,bakeElevation=s.bakeElevation??elevation;
+    const common={span,kind,origin:[0,center,0],offset,sun,extinction:extinction*density,
+      erosion,cells:0,form:1,field:2,lighting:3,history:4};
+    const baked={...common,sun:direction(bakeBearing*rad,bakeElevation*rad)};
+    const fieldID=[formID,erosion].join();
+    if(fieldID!==fieldKey){
+      for(const unit of [2,3]){
+        gl.activeTexture(gl.TEXTURE0+unit);
+        const wrap=(kind===5||kind===7)?gl.MIRRORED_REPEAT:gl.CLAMP_TO_EDGE;
+        gl.texParameteri(V,gl.TEXTURE_WRAP_S,wrap);
+        gl.texParameteri(V,gl.TEXTURE_WRAP_R,wrap);
+      }
+      bakeVolume(field,2,prepare,baked);
+      fieldKey=fieldID;
+    }
+    const lightID=[fieldKey,bakeElevation,bakeBearing,density].join();
+    if(lightKey!==lightID){
+      bakeVolume(light,3,illuminate,baked);
+      lightKey=lightID;
+    }
+    const res=[w,h].join();
+    if(res!==size){
+      for(const {tex} of targets){
+        bind(4,T,tex);
+        gl.texImage2D(T,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+        gl.generateMipmap(T);
+      }
+      size=res;
+    }
+    const id=[fieldKey,density,position,yaw,pitch,fov,panorama,band,scattering,s.lift,s.swirl,s.pass,s.reveal,s.slice,roll,s.assembly,res,quality].join();
+    if(id!==previous||!accumulate||s.pass>=5)sequence=0;
+    previous=id;
+    const write=targets[sequence%2],read=targets[1-sequence%2];
+    gl.viewport(0,0,w,h);
+    bind(4,T,read.tex);
+    gl.bindFramebuffer(F,write.fb);
+    integrate({...lamp,...common,resolution:[w,h],angles:[yaw,pitch],eye:position,fov:fov*rad,
+      subpixel:[(sequence*.754877666+.5)%1-.5,(sequence*.56984029+.5)%1-.5],
+      sequence:(sequence*.61803398875)%1,blend:Math.min(history,sequence/(sequence+1)),
+      quality,roll,flow:[s.shear,s.lift,s.swirl],diagnostic:s.pass,reveal:s.reveal,cutPlane:s.slice,
+      seconds:time*wind,scattering,rays,haze:haze*lamp.mist,exposure,windShift:s.windShift||[0,0],lunar:s.lunar??-1,panorama,band,streaks:s.streaks??1});
+    triangle();
+    measureState={...common,cutPlane:s.slice,diagnostic:s.pass};
+    if(s.pass>=5){
+      if(points==null)points=makeSamples(gl,make,program,header,shared);
+      points(lobes,{...measureState,eye:position,angles:[yaw,pitch],fov:fov*rad,
+        roll,resolution:[w,h],assembly:s.assembly,reveal:s.reveal});
+    }
+    gl.bindFramebuffer(F,null);
+    bind(4,T,write.tex);
+    gl.generateMipmap(T);
+    const plane=2*Math.tan(fov*rad*.5);
+    const horizontal=sun[0]*Math.sin(yaw)+sun[2]*Math.cos(yaw);
+    const depth=horizontal*Math.cos(pitch)+sun[1]*Math.sin(pitch);
+    const x=sun[0]*Math.cos(yaw)-sun[2]*Math.sin(yaw);
+    const y=sun[1]*Math.cos(pitch)-horizontal*Math.sin(pitch);
+    const q=Math.max(.01,depth)*plane;
+    let emitter=[.5+(x*Math.cos(roll)+y*Math.sin(roll))*h/(q*w),.5+(y*Math.cos(roll)-x*Math.sin(roll))/q];
+    if(panorama>0){
+      // Cielo: where the sun falls on the panorama.
+      const ground=Math.hypot(sun[0],sun[2]);
+      const az=Math.atan2(x,horizontal);
+      emitter=[.5+az/panorama,(sun[1]/Math.max(ground,1e-3)-band[0])/(band[1]-band[0])];
+    }
+    const edge=Math.min(emitter[0],emitter[1],1-emitter[0],1-emitter[1]);
+    const facing=panorama>0?Math.abs(emitter[0]-.5)<.5&&sun[1]>-.05:depth>0;
+    const energy=!(s.pass&&s.reveal>=1)&&facing?Math.min(1,Math.max(0,edge*8))*rays*haze*lamp.halo:0;
+    const shaft=lamp.direct.map(c=>Math.sqrt(c)*energy*1.54);
+    finishFrame({imageTex:4,resolution:[w,h],emitter,shaft,filtering:quality===0?.74:0});
+    triangle();
+    sequence++;
+    return canvas;
+  }
+  function still(options,camera,time=0,samples=8){
+    for(let i=0;i<samples;i++)draw(options,camera,time,{quality:2,accumulate:i!==0,history:1});
+    return canvas;
+  }
+  let read;
+  function profile(){
+    if(!measureState)return null;
+    if(read==null)read=makeProbe(gl,make,program,header,shared);
+    return {lobes,...read(measureState)};
+  }
+  return {draw,still,profile,dispose(){for(const release of resources.splice(0))release();}};
+}
+return { clouds: epic_library.clouds, lighting: epic_library.lighting, scene: epic_library.scene, frame: epic_library.frame, direction: epic_library.direction, orbit: epic_library.orbit, defaults: epic_library.defaults, createCloudRenderer };
+})();
+return { ...epic_index, bakeCells: epic_noise.bakeCells, glsl: { volume: "// Shared by the volume builders and the camera pass.\nprecision highp float;\nprecision highp sampler3D;\nprecision highp sampler2D;\nuniform sampler3D cells, form, field, lighting;\nuniform vec3 span, origin, offset, sun;\nuniform float extinction, erosion;\nuniform int kind;\nbool blanket(){return kind==5||kind==7;}\nfloat textureStrength(){\n  if(kind==3)return .132;\n  if(kind==2)return .55;\n  if(kind==4)return .305;\n  return 1.;\n}\nconst vec3 UP=vec3(0.,1.,0.);\nfloat sat(float v){return clamp(v,0.,1.);}\nvec4 noise3(vec3 p){return textureLod(cells,p+offset,0.);}\nvec3 coord(vec3 p){return (p-origin)/span+.5;}\nvec3 world(vec3 uv){return (uv-.5)*span+origin;}\nfloat mask(float d){return smoothstep(-.018,.181,d);}\nfloat cell(vec4 a){return dot(a.gba,vec3(.64,.265,.095))-.485;}\nfloat macro(vec3 p){\n  return (textureLod(form,coord(p),0.).x-.5)*1.68;\n}\nfloat structure(vec3 p){\n  float base=macro(p);\n  if(base<-.61&&kind!=7&&kind!=6&&kind!=2&&kind!=3)return -.5;\n  vec4 m=noise3(p*.077);\n  vec4 a=noise3(.147*p+.064*(m.brg-.5));\n  vec4 b=noise3(.359*p+.046*(a.rab-.5));\n  vec4 c=noise3(.782*p+.041*(b.rga-.5));\n  if(kind==2){\n    float curve=.24*sin(.75*p.x+.48*p.z+offset.z*4.)+.27*sin(p.z*.8);\n    vec3 pos=p-vec3(0.,curve+.13*p.x-.019*p.x*p.x,.21*p.x);\n    vec4 tails=noise3(pos*vec3(.052,.61,.239)+.069*(m.rga-.5));\n    vec4 fibres=noise3(pos*vec3(.076,1.41,.61)+.041*(tails.rgb-.5));\n    float lines=.48*(tails.r-.5)+.26*cell(tails)+.18*cell(fibres)+.16*(fibres.r-.5);\n    return .44*macro(pos+.31*(m.brg-.5))+erosion*lines-.131;\n  }\n  if(kind==3){\n    vec3 q=p;\n    q.y+=.019*p.x*p.x+.01*p.z*p.z+.032*sin(p.x*1.72+offset.y*6.);\n    float d=macro(q+.09*(a.rgb-.5));\n    return d+erosion*(.079*(m.r-.5)+.049*cell(b)+.033*cell(c));\n  }\n  if(kind==4){\n    return macro(p+.235*(m.gbr-.5)+.133*(a.rgb-.5))+\n           .25*(m.r-.5)+erosion*(.106*cell(a)+.06*cell(b)+.053*cell(c));\n  }\n  vec3 q=p+.49*(a.rbg-.5)+.28*(m.gbr-.5);\n  float d=macro(q);\n  if(kind==6){\n    vec2 axis=p.xz-vec2(-1.04+p.y*.24,-.23)+.44*(m.gb-.5);\n    float radius=length(axis*vec2(.96,1.14));\n    float spin=atan(axis.y,axis.x)+offset.x*6.28;\n    float band=p.y+.17*radius+.39*sin(spin*2.+radius*.61)+.49*(m.r-.5);\n    float shelf=.32-abs(fract(.81*band+.13*sin(spin))-.5);\n    float wall=1.67+.96*p.y+.79*sin(band*4.9)+.63*sin(spin*3.-p.y)+.53*(a.g-.5)-radius;\n    float lathe=min(min(wall,.65*shelf),min(p.y-1.27,6.2-p.y));\n    d=max(d-.28,lathe*2.32);\n    return d+.38*(a.r-.5)+erosion*(.28*cell(b)+.182*cell(c)+.21*(b.r-.5)-.018);\n  }\n  if(kind==7){\n    float sea=1.26+1.22*(m.r-.5)+.91*cell(a)-p.y;\n    d=max(d,min(sea,p.y+.6));\n  }\n  if(kind==1&&p.y>7.){\n    vec4 ice=noise3(p*vec3(.038,.58,.21)+.044*(a.grb-.5));\n    d+=smoothstep(7.,8.3,p.y)*(.53*(ice.r-.5)+.39*cell(ice));\n  }\n  d+=.58*(m.r-.5)+.52*cell(a)+.23*(a.r-.5);\n  d+=erosion*(.43*cell(b)+.275*cell(c)+.24*(b.r-.5)-.045);\n  if(kind!=0)return min(d,p.y+.08+.14*(m.g-.5)+.15*cell(b));\n  // Dry air entrained between rising columns leaves irregular, connected\n  // low-density pockets. They admit sunlight well inside the formation.\n  vec3 axis=vec3(.48+.27*sin(1.8*p.z+offset.y*5.),\n                 1.99+.24*sin(1.47*p.z+.3)+.15*p.x,0.);\n  vec2 gap=(p.xy-axis.xy)+.57*(m.br-.5)+.33*(a.rb-.5);\n  float ch=length(gap*vec2(.91,1.24))-.54-.18*sin(p.z*2.1+offset.x*6.);\n  float cleft=length(vec2(p.y-axis.y+.26*(a.g-.5),p.z-.6*p.x+.34*(m.r-.5)))-.48;\n  d=min(d,min(ch,cleft)+.56*(a.r-.5)+.31*cell(b)+.17*cell(c));\n  // The condensation level flattens only the underside.\n  d=min(d,p.y+.095+.18*(m.g-.5)+.11*cell(b));\n  return d;\n}\n", bake: "uniform vec3 texel;\nuniform float slice;\nlayout(location=0) out vec4 a;\nlayout(location=1) out vec4 b;\nlayout(location=2) out vec4 c;\nlayout(location=3) out vec4 d;\n\n#ifdef BUILD_FIELD\nvec4 sampleVolume(vec3 uv){\n  float f=structure(world(uv));\n  vec3 edge=abs(uv-.5);\n  float wall=blanket()?edge.y:max(max(edge.x,edge.z),edge.y);\n  f=mix(f,-.5,smoothstep(.456,.498,wall));\n  return vec4(sat(f+.5),mask(f),0.,1.);\n}\n#else\nfloat densityAt(vec3 uv,float lod){\n  return textureLod(field,uv,lod).g;\n}\nvec4 sampleVolume(vec3 uv){\n  // Exponentially expanding light cone, evaluated even in clear air. Its\n  // shadow footprint is later integrated along the line of sight for shafts.\n  vec3 v=uv, dir=sun/span;\n  float tau=0., s=.063;\n  for(int i=0;i<15;++i){\n    tau+=s*densityAt(uv+dir*(.49*s),max(0.,float(i)*.28-.8));\n    if(tau*extinction>85.)break;\n    uv+=dir*s;\n    s*=1.304;\n  }\n  tau*=extinction;\n  // Elevation-dependent ambient occlusion from a widening sky cone.\n  vec3 up=UP/span;\n  float cover=.31*densityAt(v+up*.11,1.)+.30*densityAt(v+up*.32,2.)\n             +.23*densityAt(v+up*.74,3.)+.16*densityAt(v+up*1.54,4.);\n  float openSky=exp(-3.8*cover);\n  float mass=densityAt(v,1.);\n  float reflected=mass*(exp(-.21*tau)*.67+.33*exp(-.047*tau));\n  // Side and lower hemisphere visibility keeps the underside modelled\n  // when the upper cone is completely blocked by a thick cloud deck.\n  vec3 side=normalize(vec3(sun.x,.001,sun.z))/span;\n  float lower=.26*densityAt(v-up*.12,1.)+.28*densityAt(v-up*.29,2.)\n      +.24*densityAt(v+side*.38-up*.16,2.)+.22*densityAt(v+side*.89-up*.3,3.);\n  return vec4(1./(1.+.24*tau),openSky,reflected,exp(-4.15*lower));\n}\n#endif\nvoid main(){\n  vec3 v=vec3(gl_FragCoord.xy,slice+.5)*texel;\n  a=sampleVolume(v);\n  v.z+=texel.z;b=sampleVolume(v);\n  v.z+=texel.z;c=sampleVolume(v);\n  v.z+=texel.z;d=sampleVolume(v);\n}\n", trace: "uniform vec2 resolution,angles,subpixel;\nuniform vec3 eye, zenith,horizon,below,direct,sky,bounce;\nuniform float fov, seconds, scattering, rays, haze, halo, exposure, sequence, blend;\nuniform sampler2D history;\nuniform int quality, diagnostic;\nuniform float reveal, cutPlane, roll;\nuniform vec3 flow; // horizontal shear, thermal lift, vorticity\n\nout vec4 frag;\n\n// A soft horizon through the entire lower hemisphere. No surface intersection.\n// Cielo: panorama is the horizontal field in radians (0 keeps the perspective camera), band\n// the tangents of the elevations at the bottom and top of the frame.\nuniform float panorama;\n// Cielo: strength of the wind-streaked vapour at the tropopause (0 for a clear sky).\nuniform float streaks;\nuniform vec2 band;\n// Cielo: 1 draws the moon's disc, 0 the sun's, below 0 guesses from the light colour.\nuniform float lunar;\nvec3 skyLight(vec3 ray,float mu,out vec3 air){\n  float y=ray.y+.047;\n  float fall=sqrt(.0009+y*y);\n  vec3 high=mix(zenith,horizon,exp(-9.1*fall));\n  vec3 low=mix(below,horizon,exp(-6.5*fall));\n  vec3 color=mix(low,high,smoothstep(-.09,.06,y));\n  float a=max(.0,1.-mu);\n  vec3 haloColor=direct*halo;\n  color+=haloColor*(.028*exp(-4.9*a)+.152*exp(-30.*a));\n  // Wind-streaked vapour at the tropopause. Project a thin shell onto\n  // the view sphere, with smooth coordinates even below the horizon.\n  vec3 uv=ray*vec3(1.16,5.7,1.85)+eye*.011-vec3(seconds*.00027,0.,0.);\n  vec4 a0=noise3(uv*.51);\n  vec4 a1=noise3(uv*1.45+.23*(a0.rga-.5));\n  vec4 a2=noise3(uv*4.7+.19*(a1.rbg-.5));\n  float vapour=smoothstep(.52,.81,a0.r*.53+a1.r*.29+a2.r*.18)*streaks;\n  color+=vapour*(.028+halo*.018)*(direct*.33+sky)*(.43+.57*exp(-9.*abs(y)));\n  air=color;\n  color+=haloColor*(.34*exp(-170.*a)+1.5*exp(-1470.*a)+7.*exp(-14500.*a));\n  float moon=lunar>=0.?lunar:1.-smoothstep(.38,.63,direct.r);\n  float disk=smoothstep(.99997-moon*.000076,.999984-moon*.000076,mu);\n  return color+direct*42.*disk;\n}\n\n// Keep advection bounded. Eddy phases, condensation and edge peel continue\n// independently at three scales. The density and light cache move together.\n// Cielo: kilometres the wind has carried open decks since the card started.\nuniform vec2 windShift;\nvec3 advect(vec3 p){\n  float h=coord(p).y;\n  float t=seconds*.018;\n  vec3 q=p;\n  if(blanket())q.xz-=windShift;\n  // Sample backwards along a sheared streamline. Open decks can advect\n  // indefinitely, isolated towers taper to zero displacement at the walls.\n  float drift=blanket()?t*1.6:sin(t)*.84;\n  q.x-=flow.x*drift*(.1+h*h);\n  float spin=flow.z*(kind==6?.74:.23)*sin(t*.86)*(.4+.7*h);\n  if(kind==6)spin+=.074*sin(.007*seconds+p.y*.25);\n  q.xz=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*q.xz;\n  vec4 w=noise3(q*.126+seconds*vec3(-.0011,-.00053,.00034));\n  float billow=sin(t*1.27+.54*q.x+.75*q.z)-sin(.54*q.x+.75*q.z);\n  float layer=kind==3?.33:kind==4?-.52:1.;\n  q.y-=layer*flow.y*(.22*sin(t*1.67)*(.5+w.r)+.142*billow)*smoothstep(.05,.52,h);\n  q+=textureStrength()*(.174+.21*flow.z*sin(.68*t))*(w.rgb-.5);\n  q.x+=.09*sin(.017*seconds+.8*p.y);\n  if(blanket())q.y+=.34*sin(q.x*.43+q.z*.13+seconds*.002);\n  vec3 edge=abs(coord(p)-.5);\n  float wall=blanket()?edge.y:max(max(edge.x,edge.y),edge.z);\n  return mix(q,p,smoothstep(.396,.499,wall));\n}\nfloat boundary(vec3 p,float d,bool fine){\n  vec3 scroll=seconds*vec3(-.0031,-.0018,.00048);\n  if(kind==2){\n    p.y-=.24*sin(.75*p.x+.48*p.z+offset.z*4.)+.13*p.x-.019*p.x*p.x;\n    p*=vec3(.082,1.73,.62);\n  }\n  vec4 a=noise3(p*1.48+scroll);\n  vec4 b=noise3(p*3.84+.047*(a.brg-.5)+scroll*1.72);\n  float ripple=.207*cell(a)+.101*(a.r-.5)+.096*cell(b);\n  if(fine){\n    vec4 c=noise3(p*9.5+.052*(b.rab-.5)+scroll*2.96);\n    ripple+=.052*cell(c)+.029*(c.r-.5);\n  }\n  return d+erosion*ripple*textureStrength();\n}\n\nfloat forwardPhase(float mu,float g){\n  float d=1.+g*g-2.*g*mu;\n  return (1.-g*g)/(d*sqrt(d));\n}\nvec3 scatter(vec3 p,float mu,float k,float phase){\n  vec3 uv=coord(p);\n  vec3 dir=sun/span;\n  // Resolve the first two hundred metres at the actual erosion frequency.\n  vec3 nearP=p+.035*sun;\n  float d=textureLod(field,coord(nearP),0.).r-.5;\n  if(quality>0&&abs(d)<.28)d=boundary(nearP,d,false);\n  float k1=mask(d);\n  float k2=textureLod(field,uv+.128*dir,0.).g;\n  vec4 cache=textureLod(lighting,uv+.205*dir,0.);\n  float tau=(.014*k+.063*k1+.128*k2)*extinction\n            +(1./max(.022,cache.r)-1.)/.24;\n  float h=sat((p.y+.22)/(origin.y*2.2));\n  vec4 aperture=textureLod(lighting,uv,0.);\n  float openSky=aperture.g;\n  // Successive orders have shorter effective optical paths and broader lobes.\n  float beam=phase*exp(-tau);\n  float multiple=(.406+.103*mu)*exp(-.32*tau)+(.221+.02*mu)*exp(-.094*tau)+.068*exp(-.034*tau);\n  // Irradiance from illuminated neighbours at two radii. The B channel\n  // contains the product of occupied fraction and outgoing radiance.\n  vec4 local=textureLod(lighting,uv,2.);\n  vec4 wide=textureLod(lighting,uv+UP*.042,3.6);\n  float indirect=local.b*.31+wide.b*.52;\n  vec3 fill=sky*(.038+.095*h+(.16+.34*h)*openSky)+bounce*(.245+.19*(1.-h));\n  float baseLight=kind==4?1.06:kind==6?.73:.24;\n  fill+=aperture.a*baseLight*(bounce*.76+direct*.041+sky*.092);\n  vec3 reflected=direct*(multiple+indirect)+fill;\n  // In frontal light, leave headroom for surface relief. Broadly occluded\n  // pockets collect less diffuse light than the sun-facing ridges.\n  float back=smoothstep(.03,.91,-mu);\n  float relief=mix(.42,1.,openSky);\n  float shoulder=mix(1.,.49*relief+.06,back);\n  return (direct*beam+scattering*reflected*(diagnostic==4&&gl_FragCoord.x<resolution.x*reveal?0.:1.))*shoulder;\n}\n\nvec2 intersect(vec3 p,vec3 rd){\n  vec3 r=mix(vec3(-1.),vec3(1.),step(0.,rd))/max(abs(rd),vec3(1e-6));\n  vec3 box=span;\n  if(blanket())box.xz=vec2(140.);\n  vec3 a=(origin-.5*box-p)*r, b=(origin+.5*box-p)*r;\n  vec3 lo=min(a,b),hi=max(a,b);\n  return vec2(max(0.,max(lo.x,max(lo.y,lo.z))),min(hi.x,min(hi.y,hi.z)));\n}\n\nvec3 integrate(vec3 rd,float mu,float jitter,vec3 background,vec3 air,out float transmittance){\n  vec2 bounds=intersect(eye,rd);\n  float limit=max(length(origin-eye)+.54*length(span),1.);\n  if(blanket()){\n    limit=42.;\n    bounds.y=min(bounds.y,limit);\n  }\n  float phase=.22+.335*forwardPhase(mu,.64)+.043*forwardPhase(mu,.89)+.13*forwardPhase(mu,-.28);\n  float T=1.;\n  vec3 sum=vec3(0.);\n  float t=bounds.x;\n  float stepSize=quality==2?.023:quality==1?.045:.062;\n  float first=0.;\n  // At the finest step the longest diagonal takes ~930 intervals.\n  // Preserve coverage even for a ray starting inside the volume.\n  for(int i=0;i<1024;++i){\n    if(t>=bounds.y||T<.004)break;\n    float ds=stepSize*(.55+.45*smoothstep(.0,.72,t)+.04*t);\n    if(blanket())ds+=max(.0,t-6.)*.019;\n    vec3 p=advect(eye+(t+jitter*ds)*rd);\n    float d=textureLod(field,coord(p),0.).r-.5;\n    float skirt=.15*textureStrength()*min(1.48,erosion*.74);\n    if(d< -skirt-.016){\n      // After erosion and advection d is not a safe distance. Skipping\n      // ahead can cross a thin wisp and shift every subsequent sample.\n      t+=ds;\n      continue;\n    }\n    if(d<.39)d=boundary(p,d,quality>0);\n    float k=mask(d);\n    if(k>.0002){\n      vec3 light=scatter(p,mu,k,phase);\n      // Resolve depth inside saturated fog with a short near-field fade.\n      // It keeps eddies visible while flying a few metres from a dense lobe.\n      float local=k;\n      if(t<1.4){\n        vec4 eddy=noise3(p*.93-seconds*.001);\n        float wet=smoothstep(.12,.84,.62*eddy.r+.38*eddy.b);\n        float nearFade=smoothstep(.16,1.4,t);\n        local*=mix(.024+.14*wet,1.,nearFade);\n        light*=mix(.54+wet*.87,1.,nearFade);\n      }\n      float w=T*(1.-exp(-local*extinction*ds));\n      first+=w*t;\n      sum+=w*light;\n      T-=w;\n    }\n    t+=ds;\n  }\n  T*=smoothstep(.004,.008,T);\n  transmittance=T;\n  float travel=first+T*limit;\n  float fog=1.-exp(-.0062*haze*travel);\n  if(blanket())fog=1.-(1.-fog)*(1.-smoothstep(7.,38.,travel));\n  vec3 rad=mix(sum,air*(1.-T),fog)+T*background;\n  // Sample actual sun visibility along the camera ray in unoccupied air.\n  float len=min(23.,travel);\n  if(len>.0&&rays>0.){\n    float occluded=0.;\n    int n=quality==2?28:quality==1?16:13;\n    for(int i=0;i<28;++i){\n      if(i>=n)break;\n      vec3 q=eye+len*((float(i)+jitter)/float(n))*rd;\n      vec2 interval=intersect(q,sun);\n      if(interval.x>=interval.y)continue;\n      vec3 uv=coord(advect(q+sun*interval.x));\n      float visibility=textureLod(lighting,uv,.0).r;\n      occluded+=(1.-visibility*visibility)*exp(-.093*interval.x);\n    }\n    float path=occluded*len/float(n);\n    float strength=rays*haze*path;\n    float forward=pow(max(0.,mu),8.);\n    rad*=exp(-min(1.37,strength*(.079+forward*.103)*(.66+.34*T)));\n    rad+=direct*rays*haze*(.0003+.0056*forward)\n           *max(0.,len-path)*exp(-.086*path);\n  }\n  return rad;\n}\n\nvec3 labBackground(){\n  vec2 xy=gl_FragCoord.xy/resolution, p=(xy-.5)*vec2(resolution.x/resolution.y,1.);\n  float dots=1.-smoothstep(.4,1.24,length(mod(gl_FragCoord.xy,28.)-14.));\n  float g=exp(-3.7*dot(p,p));\n  return vec3(.015,.026,.051)+vec3(.031,.075,.104)*g+vec3(.11,.15,.18)*dots*.70;\n}\n\n// SDF isopleths, clipped voxel sections and irradiance with light paths.\nvec3 inspectVolume(vec3 rd,float jitter){\n  vec2 hit=intersect(eye,rd);\n  float t=hit.x,T=1.;\n  vec3 result=vec3(0.);\n  vec3 cyan=vec3(.16,.7,.99),ivory=vec3(.85,.99,1.),gold=vec3(1.,.42,.095);\n  vec3 start=eye;\n  float plane=origin.z+(cutPlane-.5)*span.z;\n  float crossing=abs(rd.z)>.0001?(plane-eye.z)/rd.z:-1.;\n  vec3 hitP=eye+rd*crossing;\n  bool cut=diagnostic==2&&cutPlane>0.;\n  if(cut&&rd.z>0.)t=max(t,crossing);\n  if(cut&&rd.z<0.)hit.y=min(hit.y,crossing);\n  vec3 beamDir=normalize(cross(sun,vec3(0.,0.,1.))+vec3(1e-7));\n  float q=dot(beamDir,eye-origin);\n  float b=dot(beamDir,rd);\n  for(int i=0;i<282;i++){\n    if(t>=hit.y||T<.006||t>39.)break;\n    vec3 v=eye+rd*t;\n    if(diagnostic==1){\n      float d=macro(v);\n      if(d>-.002){\n        vec2 e=vec2(.039,0.);\n        vec3 n=normalize(vec3(macro(v-e.xyy)-macro(v+e.xyy),\n                    macro(v-e.yxy)-macro(v+e.yxy),macro(v-e.yyx)-macro(v+e.yyx))+1e-6);\n        float rim=pow(1.-abs(dot(rd,n)),2.);\n        float width=max(.002,t/resolution.y)*1.16;\n        float h=v.y+.03*v.z;\n        float curve=abs(fract(h*12.+.5)-.5)/12.;\n        float isoline=1.-smoothstep(width*.11,width*.88,curve);\n        float major=1.-smoothstep(width*.18,width,abs(fract(3.*h+.5)-.5)/3.);\n        float intensity=pow(max(.0,.5+.5*dot(n,normalize(vec3(.33,.72,-.7)))),2.);\n        float edge=exp(-abs(v.y-origin.y-(cutPlane-.5)*span.y)*10.);\n        vec3 tint=mix(cyan,ivory,intensity);\n        vec3 lit=tint*(.038+intensity*.21+rim*.44)\n          +mix(tint,gold,edge)*(isoline*(.5+.37*intensity)+.46*major)+gold*edge*(.65+.3*rim);\n        result=lit;T=0.;break;\n      }\n      t+=max(.003,-d*.65);\n      continue;\n    }\n    float ds=.037+.002*t;\n    vec3 p=advect(v+jitter*ds*rd);\n    vec3 uv=coord(p);\n    float d=textureLod(field,uv,0.).r-.5;\n    if(diagnostic==2&&d<-.24){t+=max(ds,-d*.45);continue;}\n    if(abs(d)<.35)d=boundary(p,d,true);\n    float k=mask(d);\n    vec4 cache=textureLod(lighting,uv,0.);\n    float depth=(1./max(.015,cache.r)-1.)/.24;\n    float vis=exp(-.21*depth);\n    vec3 c;\n    float tau;\n    if(diagnostic==2){\n      float rim=smoothstep(.0,.32,d);\n      c=mix(cyan*.45,ivory,rim)*(.67+.81*vis);\n      c+=gold*.42*cache.b;\n      tau=k*ds*1.35;\n    }else{\n      // A sheet of parallel test rays in the plane spanned by the sun\n      // and its projected normal. Beam energy is the cached transmission.\n      vec3 orth=cross(beamDir,sun);\n      float sheet=exp(-abs(dot(orth,v-origin))*6.);\n      float axis=(q+b*t)*5.25;\n      float lines=pow(.5+.5*cos(axis*6.283185),9.);\n      float lengthwise=dot(sun,v-origin);\n      float glint=pow(.5+.5*cos(lengthwise*4.4+seconds*2.2+floor(axis+.5)*17.),7.);\n      float leak=exp(-depth);\n      float beam=lines*sheet*(.52+1.26*glint)*leak;\n      float density=k*8.5;\n      float vapour=(.044+.07*sheet)*vis*(1.-k);\n      tau=ds*(density+vapour);\n      c=mix(vec3(.05,.061,.14),cyan*.59,vis);\n      c+=(ivory*.59+gold*.85)*leak*k;\n      result+=T*ds*(gold+.28*ivory)*beam*3.14;\n    }\n    float a=T*(1.-exp(-tau));\n    result+=a*c;T-=a;\n    t+=ds;\n  }\n  vec3 color=result+labBackground()*T;\n  if(cut&&crossing>=0.){\n    vec3 uv=coord(hitP);\n    vec2 halfWidth=abs(uv.xy-.5);\n    if(max(halfWidth.x,halfWidth.y)<.482){\n      // The section is evaluated at the intersection, independent of step jitter.\n      vec3 pos=advect(hitP);\n      float d=textureLod(field,coord(pos),0.).r-.5;\n      if(abs(d)<.38)d=boundary(pos,d,true);\n      float rho=mask(d);\n      float levels=.5+.5*cos(99.*d);\n      float iso=pow(levels,5.);\n      vec2 gr=abs(fract(hitP.xy*4.+.5)-.5);\n      float grid=(1.-smoothstep(.015,.042,min(gr.x,gr.y)));\n      float mark=step(.480,max(halfWidth.x,halfWidth.y));\n      vec3 scan=gold*(.11*grid+.015+mark*.52);\n      vec3 probe=mix(vec3(.51,.062,.024),gold+.43*ivory,smoothstep(.02,.48,d));\n      float weight=rd.z>0.?1.:T;\n      color+=weight*scan;\n      color=mix(color,probe+iso*.32*ivory+grid*.11,min(.98,weight*(.17+.82*rho)*smoothstep(-.028,.034,d)));\n      color+=weight*exp(-abs(d)*72.)*vec3(1.,.65,.27);\n    }\n  }\n  return color;\n}\n\n// Compress the upper stops gently. Encode the history before quantization.\nvec3 film(vec3 x){\n  x*=exp2(exposure);\n  vec3 v=x*(1.32*x+.159)/(x*(1.32*x+.95)+.224);\n  return pow(max(v,vec3(0.)),vec3(.48));\n}\nvoid main(){\n  vec2 uv=(2.*(gl_FragCoord.xy+subpixel)-resolution)/resolution.y;\n  uv=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*uv;\n  vec3 front=vec3(sin(angles.x),0.,cos(angles.x));\n  vec3 right=vec3(front.z,0.,-front.x);\n  vec3 up=UP*cos(angles.y)-front*sin(angles.y);\n  vec3 rd=normalize(front*cos(angles.y)+UP*sin(angles.y)+tan(fov*.5)*(uv.x*right+uv.y*up));\n  // Cielo: the card's own panorama. Azimuth is linear across the width, the tangent of the\n  // elevation linear up the height, so the sun and moon sit where the card puts them.\n  if(panorama>0.){\n    vec2 st=(gl_FragCoord.xy+subpixel)/resolution;\n    float az=(st.x-.5)*panorama;\n    rd=normalize(front*cos(az)+right*sin(az)+UP*mix(band.x,band.y,st.y));\n  }\n  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+sequence);\n  float mu=clamp(dot(rd,sun),-1.,1.);\n  vec3 air;\n  vec3 bg=skyLight(rd,mu,air);\n  float transmittance=0.;\n  vec3 color;\n  float edgeX=gl_FragCoord.x-resolution.x*reveal;\n  if(diagnostic>=5&&edgeX<0.){\n    color=labBackground();\n  }else if(diagnostic>0&&diagnostic<4&&edgeX<0.){\n    color=inspectVolume(rd,jitter);\n  }else{\n    vec3 rad=integrate(rd,mu,jitter,bg,air,transmittance);\n    vec2 edge=gl_FragCoord.xy/resolution-.5;\n    color=film(rad*(1.-.47*dot(edge,edge)));\n  }\n  if(diagnostic>0&&reveal>0.&&reveal<1.&&abs(edgeX)<1.)color=vec3(1.);\n  vec4 old=textureLod(history,gl_FragCoord.xy/resolution,0.);\n  frag=mix(vec4(color,transmittance),old,blend)+vec4(vec3((jitter-.5)/255.),0.);\n}\n" } };
+})();
+
+// ---- 58-epic.js ----
+// Epic quality tier (prototype, not for release).
+// A volumetric engine renders the sky and a single cloud formation into a WebGL 2 canvas
+// stacked under the card canvas. With EPIC defined (50-shader.js) the card shader skips the
+// sky and terrain and composites only fog, haze, precipitation and lightning on top.
+// The engine (vendor/epic-engine/, MIT) is inlined by build.mjs as EPIC_ENGINE.
+
+// The engine's noise volume, baked once per page and shared by every card. The bake takes
+// about a second of CPU, so it runs in a worker built from bakeCells' source; without workers
+// (or if one fails to start) it runs on the main thread instead.
+let epicCellsPromise = null;
+function epicCells() {
+  if (epicCellsPromise) return epicCellsPromise;
+  epicCellsPromise = new Promise((resolve) => {
+    const bake = EPIC_ENGINE.bakeCells;
+    const local = () => setTimeout(() => resolve(new Uint8Array(bake().buffer)), 0);
+    let url = null;
+    const release = (worker) => {
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    };
+    try {
+      const code = `const bake = ${bake};\nconst data = bake();\npostMessage(data, [data.buffer]);`;
+      url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      const worker = new Worker(url);
+      worker.onmessage = (e) => {
+        release(worker);
+        resolve(new Uint8Array(e.data.buffer));
+      };
+      worker.onerror = (e) => {
+        e.preventDefault();
+        release(worker);
+        local();
+      };
+    } catch (e) {
+      if (url) URL.revokeObjectURL(url);
+      local();
+    }
+  });
+  return epicCellsPromise;
+}
+
+// Formation and camera framing per weather condition:
+//   eye      [distance from the formation center, eye height], km
+//   pitch    view elevation, degrees; when omitted the card's own elevation band is used
+//   fov      vertical field of view for pitched views, degrees (default 56)
+//   erosion  breaks the layer into cells and gaps (default 1.38)
+//   clear    no clouds: the formation is placed behind the camera, outside every ray
+// Cloud decks are viewed from below with the camera pitched up, so the layer fills the frame.
+const EPIC_LOOK = {
+  sunny: { cloud: "cirrus", density: 0, eye: [-60, 0.2], clear: true },
+  "clear-night": { cloud: "cirrus", density: 0, eye: [-60, 0.2], clear: true },
+  partlycloudy: { cloud: "stratocumulus", density: 0.9, eye: [2, 0], pitch: 30 },
+  cloudy: { cloud: "stratocumulus", density: 1.6, erosion: 0.5, eye: [2, 0], pitch: 30 },
+  fog: { cloud: "sea", density: 1.1, eye: [2, 1.2], pitch: 8 },
+  rainy: { cloud: "stratocumulus", density: 1.8, erosion: 0.6, seed: 5, eye: [2, 0], pitch: 25 },
+  pouring: { cloud: "stratocumulus", density: 2.2, erosion: 0.4, seed: 5, eye: [2, 0], pitch: 25 },
+  snowy: { cloud: "stratocumulus", density: 1.4, erosion: 0.7, seed: 11, eye: [2, 0], pitch: 28 },
+  "snowy-rainy": { cloud: "stratocumulus", density: 1.7, erosion: 0.6, seed: 11, eye: [2, 0], pitch: 28 },
+  hail: { cloud: "cumulonimbus", density: 1.5, seed: 23, eye: [11, 0], pitch: 22, fov: 64 },
+  lightning: { cloud: "supercell", density: 1.3, eye: [9, 0], pitch: 22, fov: 64 },
+  "lightning-rainy": { cloud: "supercell", density: 1.5, eye: [9, 0], pitch: 22, fov: 64 },
+  windy: { cloud: "lenticular", density: 1, eye: [14, 0.3] },
+  "windy-variant": { cloud: "lenticular", density: 1.1, eye: [14, 0.3] },
+  exceptional: { cloud: "mammatus", density: 1.2, eye: [1, 0.3], pitch: 38, fov: 64 },
+};
+const EPIC_RGB = ["zenith", "horizon", "below", "direct", "sky", "bounce"];
+const EPIC_DEG = 180 / Math.PI;
+
+function epicMixLamp(out, a, b, t) {
+  for (const k of EPIC_RGB) out[k] = [0, 1, 2].map((i) => lerp(a[k][i], b[k][i], t));
+  out.mist = lerp(a.mist, b.mist, t);
+  out.halo = lerp(a.halo, b.halo, t);
+  return out;
+}
+
+// Engine tone-mapping curve. Applied to the lighting preset's horizon color so the card's
+// fog and haze match the horizon the engine renders.
+function epicFilm(x) {
+  const v = (x * (1.32 * x + 0.159)) / (x * (1.32 * x + 0.95) + 0.224);
+  return Math.pow(Math.max(v, 0), 0.48);
+}
+
+// Engine frame-rate cap. The card canvas (rain, snow, fog) still renders at 60 fps.
+const EPIC_FPS = 30;
+// Crossfade duration between formations on a condition change, in seconds.
+const EPIC_FADE = 2.4;
+// Target GPU time per engine frame, in ms. _measure() adjusts the render scale (fraction of
+// CSS pixels, clamped to EPIC_SCALE) to stay close to it.
+const EPIC_BUDGET = 8;
+const EPIC_SCALE = [0.32, 0.6];
+
+class EpicSky {
+  constructor(hero, before) {
+    this.canvas = document.createElement("canvas");
+    this.canvas.className = "epic";
+    this.canvas.setAttribute("aria-hidden", "true");
+    hero.insertBefore(this.canvas, before);
+    // Holds the last frame of the previous formation during a crossfade.
+    this.fade = document.createElement("canvas");
+    this.fade.className = "epic";
+    this.fade.setAttribute("aria-hidden", "true");
+    this.fade.style.opacity = "0";
+    hero.insertBefore(this.fade, before);
+    this.ready = false;
+    this.failed = false;
+    this.disposed = false;
+    this.clock = 0;
+    this.wait = 1;
+    this.shift = [0, 0];
+    this.windMs = null;
+    this.morning = null;
+    this.look = "";
+    this.bake = [0, 30];
+    this.scale = 0.45;
+    this.css = [1, 1];
+    this.gpu = 0;
+    this.samples = 0;
+    this.query = null;
+    this.hz = [0.5, 0.6, 0.7];
+    this._morningAt = 0;
+    this._morningTarget = 1;
+    Promise.resolve(EPIC_ENGINE)
+      .then(async (m) => {
+        if (this.disposed) return;
+        const r = await m.createCloudRenderer(this.canvas, { glsl: m.glsl, cells: epicCells() });
+        if (this.disposed) {
+          r.dispose();
+          return;
+        }
+        this.m = m;
+        this.r = r;
+        this.gl = this.canvas.getContext("webgl2");
+        this.timer = this.gl?.getExtension("EXT_disjoint_timer_query_webgl2") || null;
+        m.lighting.cielo = epicMixLamp({ name: "Cielo", bearing: 0, elevation: 30 }, m.lighting.alpine, m.lighting.alpine, 0);
+        this.low = epicMixLamp({}, m.lighting.dawn, m.lighting.dawn, 0);
+        this.ready = true;
+        this.onReady?.();
+      })
+      .catch((e) => {
+        console.warn("Cielo: the epic sky is not available here", e);
+        this.failed = true;
+        this.onFail?.();
+      });
+  }
+
+  // Renders below CSS resolution, capped at 300k pixels. The engine's jittered temporal
+  // accumulation recovers most of the detail.
+  resize(cssW, cssH) {
+    this.css = [cssW, cssH];
+    const tune = (typeof window !== "undefined" && window.cieloEpic) || {};
+    const k0 = tune.scale || this.scale;
+    let w = cssW * k0;
+    let h = cssH * k0;
+    const cap = 300000;
+    if (w * h > cap) {
+      const k = Math.sqrt(cap / (w * h));
+      w *= k;
+      h *= k;
+    }
+    w = Math.max(1, Math.round(w));
+    h = Math.max(1, Math.round(h));
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+      this.wait = 1;
+    }
+  }
+
+  // Interpolates the lighting preset from the sun altitude (moon, dawn or dusk, golden hour,
+  // daylight), then blends toward silver under heavy cover and toward storm as the sky
+  // darkens. Dawn and dusk use different presets; the morning factor is eased so the switch
+  // at solar noon is seamless.
+  _lamp(s, o, dt) {
+    const L = this.m.lighting;
+    const alt = Math.asin(clamp(s.sunDir[1], -1, 1)) * EPIC_DEG;
+    if (Math.abs(o.t - this._morningAt) > 60000) {
+      this._morningAt = o.t;
+      this._morningTarget = sunPosition(o.t + 600000, o.lat, o.lon).alt > sunPosition(o.t, o.lat, o.lon).alt ? 1 : 0;
+    }
+    this.morning = this.morning == null ? this._morningTarget : lerp(this.morning, this._morningTarget, 1 - Math.exp(-dt * 1.2));
+    const mf = this.morning;
+    epicMixLamp(this.low, L.ember, L.dawn, mf);
+    const stops = [[-9, L.moon], [lerp(-1.5, -2, mf), this.low], [lerp(7, 8, mf), L.gold], [26, L.alpine]];
+    const out = L.cielo;
+    if (alt <= stops[0][0]) epicMixLamp(out, stops[0][1], stops[0][1], 0);
+    else if (alt >= stops[3][0]) epicMixLamp(out, stops[3][1], stops[3][1], 0);
+    else {
+      for (let i = 0; i < 3; i++) {
+        const [a0, k0] = stops[i];
+        const [a1, k1] = stops[i + 1];
+        if (alt >= a0 && alt <= a1) {
+          epicMixLamp(out, k0, k1, smooth(a0, a1, alt));
+          break;
+        }
+      }
+    }
+    const day = smooth(-4, 4, alt);
+    const grey = 0.55 * smooth(0.7, 0.97, s.cover) * day;
+    if (grey > 0) epicMixLamp(out, out, L.silver, grey);
+    const storm = clamp(s.dark * 1.2, 0, 1) * day;
+    if (storm > 0) epicMixLamp(out, out, L.storm, storm);
+    this.hz = out.horizon.map((c) => Math.pow(epicFilm(c), 2.2));
+    return alt;
+  }
+
+  // Snapshots the current frame into the fade canvas and fades it out. A crossfade still in
+  // progress is composited into the snapshot, so back-to-back changes do not pop.
+  _dissolve() {
+    const f = this.fade;
+    const shown = parseFloat(getComputedStyle(f).opacity) || 0;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    const old = shown > 0.01 && f.width === w && f.height === h ? f.getContext("2d").getImageData(0, 0, w, h) : null;
+    if (f.width !== w || f.height !== h) {
+      f.width = w;
+      f.height = h;
+    }
+    const g = f.getContext("2d");
+    g.globalAlpha = 1;
+    g.drawImage(this.canvas, 0, 0);
+    if (old) {
+      const t = document.createElement("canvas");
+      t.width = w;
+      t.height = h;
+      t.getContext("2d").putImageData(old, 0, 0);
+      g.globalAlpha = shown;
+      g.drawImage(t, 0, 0);
+    }
+    f.style.transition = "none";
+    f.style.opacity = "1";
+    void f.offsetWidth;
+    f.style.transition = `opacity ${EPIC_FADE}s cubic-bezier(.45, 0, .55, 1)`;
+    f.style.opacity = "0";
+  }
+
+  // Reads the pending GPU timer query and keeps a moving average of the engine frame time,
+  // discarding disjoint results and spikes above 2.5x the average. Every 24 samples it
+  // rescales the render resolution toward EPIC_BUDGET.
+  _measure() {
+    const gl = this.gl;
+    const T = this.timer;
+    if (!T || !this.query) return;
+    if (!gl.getQueryParameter(this.query, gl.QUERY_RESULT_AVAILABLE)) return;
+    const ms = gl.getQueryParameter(this.query, gl.QUERY_RESULT) / 1e6;
+    const disjoint = gl.getParameter(T.GPU_DISJOINT_EXT);
+    gl.deleteQuery(this.query);
+    this.query = null;
+    if (disjoint || !(ms > 0)) return;
+    if (this.gpu && ms > this.gpu * 2.5) return;
+    this.gpu = this.gpu ? this.gpu * 0.85 + ms * 0.15 : ms;
+    if (++this.samples < 24) return;
+    this.samples = 0;
+    const want = clamp(this.scale * Math.sqrt(EPIC_BUDGET / this.gpu), EPIC_SCALE[0], EPIC_SCALE[1]);
+    if (Math.abs(want / this.scale - 1) < 0.12) return;
+    this.scale = want;
+    this.gpu = 0;
+    this.resize(this.css[0], this.css[1]);
+  }
+
+  draw(s, v, o, dt, snap) {
+    if (!this.ready || !o) return;
+    this._measure();
+    // Debug overrides: window.cieloEpic.look, .state, .scale and .quality.
+    const tune = (typeof window !== "undefined" && window.cieloEpic) || {};
+    const key = EPIC_LOOK[o.cond] ? o.cond : "partlycloudy";
+    const look = { ...EPIC_LOOK[key], ...tune.look };
+    const lookId = JSON.stringify(look);
+    const alt = this._lamp(s, o, dt);
+
+    // Wind speed is eased to absorb sensor updates. Formations evolve faster than real time
+    // and decks are advected along the wind direction, so motion is visible at card scale.
+    const ms = o.windMs || 0;
+    this.windMs = this.windMs == null || snap ? ms : lerp(this.windMs, ms, 1 - Math.exp(-dt * 0.4));
+    const wind = Math.min(this.windMs, 25);
+    this.clock += dt * (1.5 + wind * 0.3);
+    const kms = (0.02 + wind * 0.006) * dt;
+    this.shift = [(this.shift[0] + s.windDir[0] * kms) % 20000, (this.shift[1] + s.windDir[1] * kms) % 20000];
+
+    this.wait += dt;
+    const changed = lookId !== this.look;
+    if (!snap && !changed && this.wait < 1 / EPIC_FPS - 0.002) return;
+    this.wait = 0;
+    if (changed) {
+      if (this.look && !snap) this._dissolve();
+      this.look = lookId;
+      this.shift = [0, 0];
+    }
+
+    // Below -6 degrees of sun altitude the moon, when up, becomes the light source. Direct
+    // light is zero at the handover, so the source switch is seamless.
+    const moonY = s.moonDir[1];
+    const lunar = alt < -6 && moonY > 0.02;
+    const dir = lunar ? s.moonDir : s.sunDir;
+    const light = lunar ? smooth(0, 2.5, -6 - alt) * smooth(0.02, 0.12, moonY) : smooth(-6, -3.5, alt);
+    const bearing = Math.atan2(dir[0], dir[2]) * EPIC_DEG;
+    const elevation = clamp(Math.asin(clamp(dir[1], -1, 1)) * EPIC_DEG, -35, 89);
+    // The light volume is baked for the light direction quantized to 1.5 degrees, and frozen
+    // while direct light is off, to limit rebuilds. The camera pass uses the exact direction.
+    if (light > 0.001) this.bake = [Math.round(bearing / 1.5) * 1.5, Math.round(elevation / 1.5) * 1.5];
+
+    // Uses the card's panoramic projection, so the sun and moon match the other quality tiers
+    // in position and motion. Unpitched looks reuse the card's elevation band; pitched looks
+    // center the band on look.pitch.
+    const [dist, eye] = look.eye;
+    let band = [v.hMin, v.hMax];
+    if (look.pitch != null) {
+      const half = (look.fov || 56) / 2;
+      band = [Math.tan((look.pitch - half) / EPIC_DEG), Math.tan((look.pitch + half) / EPIC_DEG)];
+    }
+    const r3 = (x) => Math.round(x * 1000) / 1000;
+    const camera = { position: [0, eye, -dist], yaw: 0, pitch: 0, fov: 56, panorama: r3(v.hfov), band: band.map(r3) };
+    const deck = look.cloud === "stratocumulus" || look.cloud === "sea";
+    const state = {
+      cloud: look.cloud,
+      seed: look.seed || 18,
+      density: look.density,
+      erosion: look.erosion || 1.38,
+      lighting: "cielo",
+      bearing,
+      elevation,
+      bakeBearing: this.bake[0],
+      bakeElevation: this.bake[1],
+      light,
+      lunar: lunar ? 1 : 0,
+      wind: 1,
+      // Decks shear at a constant rate; towers lean with the lateral wind component.
+      shear: deck ? 0.3 : clamp(s.windDir[0] * (0.25 + wind * 0.05), -2, 2),
+      haze: 1 + 1.6 * s.fog + 0.6 * s.haze,
+      rays: 1 + 0.6 * s.sunset,
+      exposure: 0,
+      windShift: this.shift,
+      streaks: look.clear ? 0 : 1,
+      ...tune.state,
+    };
+    if (snap) {
+      this.r.still(state, camera, this.clock, 6);
+      return;
+    }
+    const T = this.timer;
+    const timed = T && !this.query && !changed;
+    if (timed) {
+      this.query = this.gl.createQuery();
+      this.gl.beginQuery(T.TIME_ELAPSED_EXT, this.query);
+    }
+    this.r.draw(state, camera, this.clock, { quality: tune.quality ?? 1 });
+    if (timed) this.gl.endQuery(T.TIME_ELAPSED_EXT);
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.ready = false;
+    if (this.query) this.gl?.deleteQuery(this.query);
+    this.query = null;
+    this.r?.dispose();
+    this.r = null;
+    this.canvas.remove();
+    this.fade.remove();
+  }
+}
+
 // ---- 60-renderer.js ----
 // WebGL host for the procedural sky shader.
 // Renders a full-screen triangle at a scaled internal resolution and relies on compositor
@@ -2869,6 +4028,8 @@ const QUALITY = {
   high: { scale: 0.72, steps: 40, light: 4, fps: 60 },
   // cloud: cloud pass pixels per CSS pixel, whatever the screen density, up to maxCloudPx.
   cinema: { scale: 1, steps: 48, light: 5, fps: 30, dpr: 1.5, cloud: 0.75, maxCloudPx: 520000 },
+  // Prototype: EpicSky renders the sky and clouds; this pass draws only the overlay layers.
+  epic: { scale: 0.8, steps: 8, light: 1, fps: 60, dpr: 1.5, epic: true },
 };
 
 // Temporal blend factor for cinema cloud history (0.86 corresponds to ~7-frame exponential decay).
@@ -3014,6 +4175,7 @@ class SkyRenderer {
     const q = QUALITY[name] || QUALITY.medium;
     let defines = `#define STEPS ${q.steps}\n#define LSTEPS ${q.light}\n`;
     if (q.cloud) defines += "#define CLOUD_TEX\n#define SHAFT_STEPS 16\n";
+    if (q.epic) defines += "#define EPIC\n";
     const main = this._program(SKY_VERT, defines + SKY_FRAG);
     let cloud = null;
     if (main && q.cloud) {
@@ -3221,6 +4383,7 @@ class SkyRenderer {
     f1("uFront", v.front);
     f2("uPar", v.par[0], v.par[1]);
     f1("uScenery", v.scenery);
+    if (v.epicHz) f3("uEpicHz", v.epicHz);
   }
 
   // Cinema cloud pass. Static snapshots (v.snap) average eight Halton-jittered passes for
@@ -4381,7 +5544,10 @@ class CieloWeatherCard extends HTMLElement {
       throw new Error("Cielo Weather Card requires an entity in the weather domain.");
     }
     const prevEntity = this._config?.entity;
-    if (this._config && this._config.quality !== config.quality) this._cinemaOff = false;
+    if (this._config && this._config.quality !== config.quality) {
+      this._cinemaOff = false;
+      this._epicOff = false;
+    }
     const merged = { ...DEFAULTS, ...config };
     merged.show_clock = config.show_clock !== undefined ? Boolean(config.show_clock) : merged.layout === "kiosk";
     merged.clock_style = CLOCK_STYLES.includes(merged.clock_style) ? merged.clock_style : DEFAULTS.clock_style;
@@ -4624,6 +5790,7 @@ class CieloWeatherCard extends HTMLElement {
       this._releaseRenderer();
       if (this._connected && this._visible === true) this._ensureRenderer();
     } else if (this._renderer) {
+      this._syncEpic();
       this._renderer.setQuality(this._qualityName());
       if (this._renderer.failed) this._noGL();
     }
@@ -5641,6 +6808,7 @@ class CieloWeatherCard extends HTMLElement {
   _qualityName() {
     const q = this._config?.quality;
     if (q === "cinema") return this._cinemaOff ? "high" : "cinema";
+    if (q === "epic") return !this._epicOff && this._epic?.ready ? "epic" : "high";
     if (q === "low" || q === "medium" || q === "high") return q;
     return this._autoQuality || "medium";
   }
@@ -5680,10 +6848,39 @@ class CieloWeatherCard extends HTMLElement {
       return;
     }
     this._renderer = r;
+    this._syncEpic();
     ACTIVE_GL.delete(this);
     ACTIVE_GL.add(this);
     this._els.hero.classList.remove("nogl", "canvas-off");
     this._layout();
+  }
+
+  // Prototype: creates or disposes the EpicSky layer to match quality "epic" (WebGL only).
+  // A layer that fails to start, or is dropped by the watchdog, stays off until the quality
+  // option changes.
+  _syncEpic() {
+    const want = this._config?.quality === "epic" && !this._epicOff && this._renderer && !this._renderer.software;
+    if (!want) {
+      if (this._epic) {
+        this._epic.dispose();
+        this._epic = null;
+      }
+      return;
+    }
+    if (this._epic) return;
+    const epic = new EpicSky(this._els.hero, this._els.canvas);
+    epic.onReady = () => {
+      if (this._epic !== epic || !this._renderer) return;
+      this._renderer.setQuality(this._qualityName());
+      this._layout();
+      this._requestStill();
+    };
+    epic.onFail = () => {
+      if (this._epic !== epic) return;
+      this._epicOff = true;
+      this._syncEpic();
+    };
+    this._epic = epic;
   }
 
   _releaseRenderer() {
@@ -5692,6 +6889,8 @@ class CieloWeatherCard extends HTMLElement {
     cancelAnimationFrame(this._raf);
     this._raf = 0;
     ACTIVE_GL.delete(this);
+    this._epic?.dispose();
+    this._epic = null;
     if (this._renderer) {
       this._renderer.dispose();
       this._renderer = null;
@@ -5802,6 +7001,7 @@ class CieloWeatherCard extends HTMLElement {
     const changed = Math.abs(hfov - this._view.hfov) > 0.005;
     this._view = { w, h, hfov, hMin, hMax: hMin + range, front: hMin + crest * pxh };
     this._renderer?.resize(w, h);
+    this._epic?.resize(w, h);
     if (changed && this._skyInput) {
       this._skyInput.hfov = hfov;
       this._skyTarget = buildSkyTarget(this._skyInput);
@@ -5902,11 +7102,13 @@ class CieloWeatherCard extends HTMLElement {
     this._frame(Math.min(elapsed / 1000, 0.1), false);
   }
 
-  // EMA frame-time watchdog for quality "auto" and "cinema": steps down from medium to low,
-  // lite, and still frames (or drops cinema once to high) when frame times exceed budget for >3 s.
+  // EMA frame-time watchdog for quality "auto", "cinema" and "epic": steps down from medium to
+  // low, lite, and still frames (or drops cinema or epic once to high) when frame times exceed
+  // budget for >3 s.
   _watchPerf(elapsed, minDt) {
-    const cinema = this._renderer.quality === "cinema";
-    if (this._config.quality && this._config.quality !== "auto" && !cinema) return;
+    const tier = this._renderer.quality;
+    const heavy = tier === "cinema" || tier === "epic";
+    if (this._config.quality && this._config.quality !== "auto" && !heavy) return;
     const p = this._perf;
     p.ema = p.ema ? p.ema * 0.92 + elapsed * 0.08 : elapsed;
     if (p.ema > minDt * 1.7 && elapsed < 500) p.slowFor += elapsed;
@@ -5914,8 +7116,12 @@ class CieloWeatherCard extends HTMLElement {
     if (p.slowFor > 3000) {
       p.ema = 0;
       p.slowFor = 0;
-      if (cinema) {
-        this._cinemaOff = true;
+      if (heavy) {
+        if (tier === "cinema") this._cinemaOff = true;
+        else {
+          this._epicOff = true;
+          this._syncEpic();
+        }
         this._renderer.setQuality("high");
         this._layout();
         return;
@@ -5962,6 +7168,8 @@ class CieloWeatherCard extends HTMLElement {
     this._par = [lerp(this._par[0], this._parTarget[0], kp), lerp(this._par[1], this._parTarget[1], kp)];
     const v = this._view;
     const L = this._flash;
+    const epic = this._epic?.ready && this._renderer.quality === "epic" ? this._epic : null;
+    epic?.draw(s, v, this._skyInput, dt, snap);
     this._renderer.draw(s, {
       time: this._time,
       wind: this._wind,
@@ -5976,6 +7184,7 @@ class CieloWeatherCard extends HTMLElement {
       par: this._par,
       scenery: SCENERY[this._config.scenery] ?? 1,
       snap,
+      epicHz: epic?.hz,
     });
   }
 

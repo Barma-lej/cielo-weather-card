@@ -82,6 +82,7 @@ const QUALITIES = [
   ["medium", "Medium"],
   ["high", "High"],
   ["cinema", "Cinema"],
+  ["epic", "Epic"],
 ];
 const CLOCK_STYLES = [
   ["minimal", "Minimal"],
@@ -105,6 +106,7 @@ const QUALITY_NOTES = {
   medium: "Soft clouds at a balanced cost.",
   high: "Detailed clouds and light.",
   cinema: "Volumetric clouds and light shafts, for powerful devices.",
+  epic: "Prototype: one volumetric cloud formation lit by the real sun.",
 };
 const TOGGLES = [
   ["show_metrics", "Metrics"],
@@ -329,7 +331,7 @@ function tileConfig() {
     show_daily: false,
     show_clock: false,
     sky_height: 200,
-    quality: state.quality === "cinema" ? "high" : state.quality,
+    quality: state.quality === "cinema" || state.quality === "epic" ? "high" : state.quality,
   };
 }
 
@@ -674,14 +676,24 @@ $("play").addEventListener("click", () => {
   if (playTimer) return stopPlay();
   setPlayIcon(true);
   let n = 0;
+  // Prototype: tour=1 slows the time-lapse to 30 minutes per second and advances the condition
+  // every 5 s, so each pass shows every condition at a different time of day.
+  const step = tour ? 3 : 6;
   playTimer = setInterval(() => {
-    clock.offset += 6 * 60000;
-    refreshMain();
+    clock.offset += step * 60000;
+    if (tour && n % 50 === 0) {
+      state.cond = TOUR[(TOUR.indexOf(state.cond) + 1) % TOUR.length];
+      refreshMain();
+      updateUI();
+    } else refreshMain();
     if (++n % 10 === 0) updateMeter();
   }, 100);
   updateUI();
 });
 setPlayIcon(false);
+const tour = params.get("tour") === "1";
+const TOUR = ["partlycloudy", "cloudy", "rainy", "pouring", "lightning-rainy", "hail", "snowy", "snowy-rainy", "fog", "sunny", "windy", "exceptional"];
+if (tour) setTimeout(() => $("play").click(), 1500);
 
 // Random sky: another city, another weather, and a time with some light most of the time.
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
