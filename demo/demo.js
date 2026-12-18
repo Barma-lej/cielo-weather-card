@@ -66,6 +66,7 @@ const LANGS = [
   ["da", "Dansk"],
   ["sv", "Svenska"],
   ["bg", "Български"],
+  ["th", "ไทย"],
   ["he", "עברית"],
 ];
 const TIMEFMTS = [
