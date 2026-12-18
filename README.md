@@ -114,7 +114,7 @@ entity: weather.home
 | `decimals` | `0` | Decimal places for temperatures, from 0 to 2. |
 | `sky_height` | `220` | Sky height in pixels for card layout, from 140 to 420. |
 | `scenery` | `mountains` | Horizon silhouette: `mountains`, `hills`, or `none`. |
-| `quality` | `auto` | Rendering tier: `auto`, `low`, `medium`, `high`, or `cinema` (WebGL 2 volumetric clouds and light shafts). |
+| `quality` | `auto` | Rendering tier: `auto`, `low`, `medium`, `high`, `cinema` (WebGL 2 volumetric clouds and light shafts), or `epic` (beta: a dedicated cloud engine paints one formation per weather, without scenery). |
 | `animations` | `true` | Set to `false` for static minute-by-minute frames. |
 | `parallax` | `true` | Subtle landscape depth shift following the pointer. |
 | `veil` | `false` | Subtle daytime shading behind sky text for better legibility over fog, snow, or bright clouds; fades out at night. |
@@ -155,6 +155,7 @@ On the client, Cielo adapts automatically to protect battery and GPU headroom:
 - **Idle pause** suspends rendering whenever the card leaves the viewport, the tab moves to the background, or the dashboard closes.
 - **Adaptive tiers** (`quality: auto`) pick a starting preset from CPU cores and device memory, then step down through medium, low, lite, and minute-interval snapshots if frame times slip.
 - **Cinema tier** (`quality: cinema`) uses WebGL 2 to precompute tileable 3D Perlin-Worley cloud volumes (~9 MB VRAM), raymarch clouds at three quarters of the CSS resolution (up to about 0.5 megapixels) with temporal reprojection, and add radial light shafts. Devices without WebGL 2 or floating-point render targets fall back cleanly to `high`, and sustained frame drops automatically step down to `high`.
+- **Epic tier** (`quality: epic`, beta) hands the sky to a volumetric cloud engine bundled with the card. Each weather gets its own formation, framed to fill the view and lit by the real sun and moon, while the card's canvas keeps fog, precipitation and lightning on top. The engine runs at up to 30 FPS, bakes its noise volume once per page in a background worker, and scales its resolution to a GPU time budget wherever the browser can measure one. It requires WebGL 2: other devices, and any that lag for a few seconds, drop back to `high`.
 - **Hardware fallbacks** switch straight to static rendering on software GPUs (such as VMs or basic kiosks) and fall back to a matched CSS sky gradient when WebGL is unavailable.
 - **Reduced motion** honors both `animations: false` and the system reduced-motion setting.
 

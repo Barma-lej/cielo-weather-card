@@ -1992,9 +1992,8 @@ class CieloWeatherCard extends HTMLElement {
     this._layout();
   }
 
-  // Prototype: creates or disposes the EpicSky layer to match quality "epic" (WebGL only).
-  // A layer that fails to start, or is dropped by the watchdog, stays off until the quality
-  // option changes.
+  // Creates or disposes the EpicSky layer to match quality "epic" (WebGL only). A layer that
+  // fails to start, or that the watchdog drops, stays off until the quality option changes.
   _syncEpic() {
     const want = this._config?.quality === "epic" && !this._epicOff && this._renderer && !this._renderer.software;
     if (!want) {

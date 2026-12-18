@@ -3,7 +3,8 @@
 //
 // Query parameters: city, cond, time (local HH:MM), lang, timefmt, scenery, quality, clock_style,
 // clock_size, weather_position, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations, veil, metrics_blur (0 or 1).
-// panel=0 keeps only the screen, for captures; gallery=0 leaves the city gallery out.
+// panel=0 keeps only the screen, for captures; gallery=0 leaves the city gallery out; tour=1 plays
+// a time-lapse that visits every weather in turn.
 // The query string follows the controls through history.replaceState, for shareable links.
 
 import { CITIES, CONDITIONS, DemoHass, clock, localParts } from "./sim.js";
@@ -37,17 +38,19 @@ if (bare) root.dataset.bare = "";
 // The demo opens in the cinema tier wherever the browser can run it (WebGL 2 with float
 // render targets), matching the README images. The card still steps down on devices that
 // cannot keep up, and Auto stays one tap away.
-function cinemaCapable() {
+// Cinema renders into floating-point targets; epic needs WebGL 2 alone.
+function webgl2Capable(floatTargets) {
   try {
     const gl = document.createElement("canvas").getContext("webgl2");
-    const ok = !!gl && !!gl.getExtension("EXT_color_buffer_float");
+    const ok = !!gl && (!floatTargets || !!gl.getExtension("EXT_color_buffer_float"));
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
     return ok;
   } catch {
     return false;
   }
 }
-const CINEMA_OK = cinemaCapable();
+const CINEMA_OK = webgl2Capable(true);
+const EPIC_OK = webgl2Capable(false);
 
 // Options
 
@@ -106,7 +109,7 @@ const QUALITY_NOTES = {
   medium: "Soft clouds at a balanced cost.",
   high: "Detailed clouds and light.",
   cinema: "Volumetric clouds and light shafts, for powerful devices.",
-  epic: "Prototype: one volumetric cloud formation lit by the real sun.",
+  epic: "Beta: one volumetric formation per weather, lit by the real sun and moon.",
 };
 const TOGGLES = [
   ["show_metrics", "Metrics"],
@@ -676,8 +679,8 @@ $("play").addEventListener("click", () => {
   if (playTimer) return stopPlay();
   setPlayIcon(true);
   let n = 0;
-  // Prototype: tour=1 slows the time-lapse to 30 minutes per second and advances the condition
-  // every 5 s, so each pass shows every condition at a different time of day.
+  // The tour slows the time-lapse to half an hour per second and moves on to the next weather
+  // every 5 s, so each lap catches every condition at a different hour.
   const step = tour ? 3 : 6;
   playTimer = setInterval(() => {
     clock.offset += step * 60000;
@@ -931,8 +934,8 @@ function updateUI() {
   $("clock-size-group").hidden = !state.show_clock;
   for (const c of Object.values(controls)) c.update();
   $("qualityNote").textContent =
-    state.quality === "cinema" && !CINEMA_OK
-      ? "This browser cannot run cinema, so the card draws the high tier."
+    (state.quality === "cinema" && !CINEMA_OK) || (state.quality === "epic" && !EPIC_OK)
+      ? `This browser cannot run ${state.quality}, so the card draws the high tier.`
       : QUALITY_NOTES[state.quality];
   for (const t of tiles) {
     const cond = t.hass.opts.cond;

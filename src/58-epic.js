@@ -1,4 +1,4 @@
-// Epic quality tier (prototype, not for release).
+// Epic quality tier (beta).
 // A volumetric engine renders the sky and a single cloud formation into a WebGL 2 canvas
 // stacked under the card canvas. With EPIC defined (50-shader.js) the card shader skips the
 // sky and terrain and composites only fog, haze, precipitation and lightning on top.
@@ -147,10 +147,8 @@ class EpicSky {
   // accumulation recovers most of the detail.
   resize(cssW, cssH) {
     this.css = [cssW, cssH];
-    const tune = (typeof window !== "undefined" && window.cieloEpic) || {};
-    const k0 = tune.scale || this.scale;
-    let w = cssW * k0;
-    let h = cssH * k0;
+    let w = cssW * this.scale;
+    let h = cssH * this.scale;
     const cap = 300000;
     if (w * h > cap) {
       const k = Math.sqrt(cap / (w * h));
@@ -260,10 +258,7 @@ class EpicSky {
   draw(s, v, o, dt, snap) {
     if (!this.ready || !o) return;
     this._measure();
-    // Debug overrides: window.cieloEpic.look, .state, .scale and .quality.
-    const tune = (typeof window !== "undefined" && window.cieloEpic) || {};
-    const key = EPIC_LOOK[o.cond] ? o.cond : "partlycloudy";
-    const look = { ...EPIC_LOOK[key], ...tune.look };
+    const look = EPIC_LOOK[o.cond] || EPIC_LOOK.partlycloudy;
     const lookId = JSON.stringify(look);
     const alt = this._lamp(s, o, dt);
 
@@ -330,7 +325,6 @@ class EpicSky {
       exposure: 0,
       windShift: this.shift,
       streaks: look.clear ? 0 : 1,
-      ...tune.state,
     };
     if (snap) {
       this.r.still(state, camera, this.clock, 6);
@@ -342,7 +336,7 @@ class EpicSky {
       this.query = this.gl.createQuery();
       this.gl.beginQuery(T.TIME_ELAPSED_EXT, this.query);
     }
-    this.r.draw(state, camera, this.clock, { quality: tune.quality ?? 1 });
+    this.r.draw(state, camera, this.clock, { quality: 1 });
     if (timed) this.gl.endQuery(T.TIME_ELAPSED_EXT);
   }
 

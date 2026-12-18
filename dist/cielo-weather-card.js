@@ -126,6 +126,7 @@ const STRINGS = {
     quality_medium: "Balanced",
     quality_high: "High",
     quality_cinema: "Cinema (powerful devices)",
+    quality_epic: "Epic (beta, powerful devices)",
     helper_name: "Leave blank to use the weather entity's name.",
     helper_quality: "Automatic adapts rendering detail to keep motion smooth on every device.",
     helper_animations: "When disabled, Cielo renders a crisp still frame refreshed every minute.",
@@ -225,6 +226,7 @@ const STRINGS = {
     quality_medium: "Bilanciata",
     quality_high: "Alta",
     quality_cinema: "Cinema (dispositivi potenti)",
+    quality_epic: "Epica (beta, dispositivi potenti)",
     helper_name: "Lascia vuoto per usare il nome dell'entità meteo.",
     helper_quality: "Automatica adatta il dettaglio grafico per mantenere la fluidità su ogni dispositivo.",
     helper_animations: "Se disattivate, il cielo resta fisso in un fotogramma nitido aggiornato ogni minuto.",
@@ -324,6 +326,7 @@ const STRINGS = {
     quality_medium: "Ausgewogen",
     quality_high: "Hoch",
     quality_cinema: "Kino (leistungsstarke Geräte)",
+    quality_epic: "Episch (Beta, leistungsstarke Geräte)",
     helper_name: "Leer lassen, um den Namen der Wetter-Entität zu verwenden.",
     helper_quality: "Automatisch passt die Detailstufe an, damit der Himmel auf jedem Gerät flüssig bleibt.",
     helper_animations: "Im ausgeschalteten Zustand zeigt Cielo ein klares Standbild, das jede Minute aktualisiert wird.",
@@ -423,6 +426,7 @@ const STRINGS = {
     quality_medium: "Équilibrée",
     quality_high: "Élevée",
     quality_cinema: "Cinéma (appareils puissants)",
+    quality_epic: "Épique (bêta, appareils puissants)",
     helper_name: "Laissez vide pour reprendre le nom de l'entité météo.",
     helper_quality: "Automatique ajuste le niveau de détail pour préserver la fluidité sur chaque appareil.",
     helper_animations: "Une fois désactivées, Cielo affiche une image fixe nette actualisée chaque minute.",
@@ -522,6 +526,7 @@ const STRINGS = {
     quality_medium: "Equilibrada",
     quality_high: "Alta",
     quality_cinema: "Cine (dispositivos potentes)",
+    quality_epic: "Épica (beta, dispositivos potentes)",
     helper_name: "Déjalo vacío para usar el nombre de la entidad meteorológica.",
     helper_quality: "Automática ajusta el detalle gráfico para mantener la fluidez en cualquier dispositivo.",
     helper_animations: "Cuando están desactivadas, Cielo muestra una imagen fija nítida actualizada cada minuto.",
@@ -621,6 +626,7 @@ const STRINGS = {
     quality_medium: "Vyvážená",
     quality_high: "Vysoká",
     quality_cinema: "Kino (výkonná zařízení)",
+    quality_epic: "Epická (beta, výkonná zařízení)",
     helper_name: "Ponechte prázdné, chcete-li použít název entity počasí.",
     helper_quality: "Automatická úroveň přizpůsobí detail vykreslování tak, aby pohyb zůstal plynulý na každém zařízení.",
     helper_animations: "Když jsou vypnuté, Cielo zobrazí ostrý statický snímek obnovovaný každou minutu.",
@@ -720,6 +726,7 @@ const STRINGS = {
     quality_medium: "Balansert",
     quality_high: "Høy",
     quality_cinema: "Kino (kraftige enheter)",
+    quality_epic: "Episk (beta, kraftige enheter)",
     helper_name: "La stå tomt for å bruke navnet til værentiteten.",
     helper_quality: "Automatisk tilpasser detaljnivået slik at bevegelsen forblir jevn på alle enheter.",
     helper_animations: "Når dette er av, viser Cielo et skarpt stillbilde som oppdateres hvert minutt.",
@@ -819,6 +826,7 @@ const STRINGS = {
     quality_medium: "Kiegyensúlyozott",
     quality_high: "Magas",
     quality_cinema: "Mozi (nagy teljesítményű eszközökhöz)",
+    quality_epic: "Epikus (béta, nagy teljesítményű eszközökhöz)",
     helper_name: "Hagyd üresen az időjárási entitás nevének használatához.",
     helper_quality: "Az automatikus beállítás a megjelenítés részletességét az eszköz teljesítményéhez igazítja a folyamatos animáció érdekében.",
     helper_animations: "Kikapcsolt állapotban a Cielo percenként frissülő, éles állóképet jelenít meg.",
@@ -918,6 +926,7 @@ const STRINGS = {
     quality_medium: "Zrównoważona",
     quality_high: "Wysoka",
     quality_cinema: "Kinowa (wydajne urządzenia)",
+    quality_epic: "Epicka (beta, wydajne urządzenia)",
     helper_name: "Pozostaw to pole puste, aby użyć nazwy encji pogodowej.",
     helper_quality: "W trybie automatycznym Cielo dostosowuje poziom szczegółów, aby zachować płynność animacji na każdym urządzeniu.",
     helper_animations: "Po wyłączeniu animacji Cielo wyświetla nieruchomy obraz odświeżany co minutę.",
@@ -1017,6 +1026,7 @@ const STRINGS = {
     quality_medium: "Gebalanceerd",
     quality_high: "Hoog",
     quality_cinema: "Bioscoop (krachtige apparaten)",
+    quality_epic: "Episch (bèta, krachtige apparaten)",
     helper_name: "Laat leeg om de naam van de weerentiteit te gebruiken.",
     helper_quality: "Automatisch past het detailniveau aan zodat de beweging op elk apparaat vloeiend blijft.",
     helper_animations: "Uitgeschakeld toont Cielo een scherp stilstaand beeld dat elke minuut wordt ververst.",
@@ -1116,6 +1126,7 @@ const STRINGS = {
     quality_medium: "Balanceret",
     quality_high: "Høj",
     quality_cinema: "Biograf (kraftige enheder)",
+    quality_epic: "Episk (beta, kraftige enheder)",
     helper_name: "Lad feltet stå tomt for at bruge vejrentitetens navn.",
     helper_quality: "Automatisk tilpasser detaljeniveauet, så bevægelserne forbliver jævne på alle enheder.",
     helper_animations: "Når animationer er slået fra, viser Cielo et skarpt stillbillede, der opdateres hvert minut.",
@@ -1215,6 +1226,7 @@ const STRINGS = {
     quality_medium: "מאוזנת",
     quality_high: "גבוהה",
     quality_cinema: "קולנועית (מכשירים חזקים)",
+    quality_epic: "אפית (בטא, מכשירים חזקים)",
     helper_name: "השאירו ריק כדי להשתמש בשם של ישות מזג האוויר.",
     helper_quality: "במצב אוטומטי רמת הפירוט מותאמת כדי לשמור על תנועה חלקה בכל מכשיר.",
     helper_animations: "כשהאנימציות כבויות, Cielo מציג תמונה סטטית חדה שמתעדכנת כל דקה.",
@@ -1314,6 +1326,7 @@ const STRINGS = {
     quality_medium: "Equilibrada",
     quality_high: "Alta",
     quality_cinema: "Cinema (dispositivos potentes)",
+    quality_epic: "Épica (beta, dispositivos potentes)",
     helper_name: "Deixe em branco para usar o nome da entidade meteorológica.",
     helper_quality: "Automática adapta o detalhe gráfico para manter a fluidez em qualquer dispositivo.",
     helper_animations: "Quando desativadas, o Cielo mostra uma imagem fixa nítida, atualizada a cada minuto.",
@@ -3655,7 +3668,7 @@ return { ...epic_index, bakeCells: epic_noise.bakeCells, glsl: { volume: "// Sha
 })();
 
 // ---- 58-epic.js ----
-// Epic quality tier (prototype, not for release).
+// Epic quality tier (beta).
 // A volumetric engine renders the sky and a single cloud formation into a WebGL 2 canvas
 // stacked under the card canvas. With EPIC defined (50-shader.js) the card shader skips the
 // sky and terrain and composites only fog, haze, precipitation and lightning on top.
@@ -3804,10 +3817,8 @@ class EpicSky {
   // accumulation recovers most of the detail.
   resize(cssW, cssH) {
     this.css = [cssW, cssH];
-    const tune = (typeof window !== "undefined" && window.cieloEpic) || {};
-    const k0 = tune.scale || this.scale;
-    let w = cssW * k0;
-    let h = cssH * k0;
+    let w = cssW * this.scale;
+    let h = cssH * this.scale;
     const cap = 300000;
     if (w * h > cap) {
       const k = Math.sqrt(cap / (w * h));
@@ -3917,10 +3928,7 @@ class EpicSky {
   draw(s, v, o, dt, snap) {
     if (!this.ready || !o) return;
     this._measure();
-    // Debug overrides: window.cieloEpic.look, .state, .scale and .quality.
-    const tune = (typeof window !== "undefined" && window.cieloEpic) || {};
-    const key = EPIC_LOOK[o.cond] ? o.cond : "partlycloudy";
-    const look = { ...EPIC_LOOK[key], ...tune.look };
+    const look = EPIC_LOOK[o.cond] || EPIC_LOOK.partlycloudy;
     const lookId = JSON.stringify(look);
     const alt = this._lamp(s, o, dt);
 
@@ -3987,7 +3995,6 @@ class EpicSky {
       exposure: 0,
       windShift: this.shift,
       streaks: look.clear ? 0 : 1,
-      ...tune.state,
     };
     if (snap) {
       this.r.still(state, camera, this.clock, 6);
@@ -3999,7 +4006,7 @@ class EpicSky {
       this.query = this.gl.createQuery();
       this.gl.beginQuery(T.TIME_ELAPSED_EXT, this.query);
     }
-    this.r.draw(state, camera, this.clock, { quality: tune.quality ?? 1 });
+    this.r.draw(state, camera, this.clock, { quality: 1 });
     if (timed) this.gl.endQuery(T.TIME_ELAPSED_EXT);
   }
 
@@ -4028,7 +4035,7 @@ const QUALITY = {
   high: { scale: 0.72, steps: 40, light: 4, fps: 60 },
   // cloud: cloud pass pixels per CSS pixel, whatever the screen density, up to maxCloudPx.
   cinema: { scale: 1, steps: 48, light: 5, fps: 30, dpr: 1.5, cloud: 0.75, maxCloudPx: 520000 },
-  // Prototype: EpicSky renders the sky and clouds; this pass draws only the overlay layers.
+  // EpicSky renders the sky and clouds; this pass adds only the layers drawn over them.
   epic: { scale: 0.8, steps: 8, light: 1, fps: 60, dpr: 1.5, epic: true },
 };
 
@@ -6855,9 +6862,8 @@ class CieloWeatherCard extends HTMLElement {
     this._layout();
   }
 
-  // Prototype: creates or disposes the EpicSky layer to match quality "epic" (WebGL only).
-  // A layer that fails to start, or is dropped by the watchdog, stays off until the quality
-  // option changes.
+  // Creates or disposes the EpicSky layer to match quality "epic" (WebGL only). A layer that
+  // fails to start, or that the watchdog drops, stays off until the quality option changes.
   _syncEpic() {
     const want = this._config?.quality === "epic" && !this._epicOff && this._renderer && !this._renderer.software;
     if (!want) {
@@ -7299,7 +7305,7 @@ function editorSchema(hass, config) {
           name: "",
           schema: [
             { name: "scenery", selector: { select: { mode: "dropdown", options: opt("scenery", ["mountains", "hills", "none"]) } } },
-            { name: "quality", selector: { select: { mode: "dropdown", options: opt("quality", ["auto", "low", "medium", "high", "cinema"]) } } },
+            { name: "quality", selector: { select: { mode: "dropdown", options: opt("quality", ["auto", "low", "medium", "high", "cinema", "epic"]) } } },
           ],
         },
         ...(kiosk ? [] : [{ name: "sky_height", selector: { number: { min: 140, max: 420, step: 10, mode: "slider", unit_of_measurement: "px" } } }]),

@@ -10,7 +10,7 @@ const QUALITY = {
   high: { scale: 0.72, steps: 40, light: 4, fps: 60 },
   // cloud: cloud pass pixels per CSS pixel, whatever the screen density, up to maxCloudPx.
   cinema: { scale: 1, steps: 48, light: 5, fps: 30, dpr: 1.5, cloud: 0.75, maxCloudPx: 520000 },
-  // Prototype: EpicSky renders the sky and clouds; this pass draws only the overlay layers.
+  // EpicSky renders the sky and clouds; this pass adds only the layers drawn over them.
   epic: { scale: 0.8, steps: 8, light: 1, fps: 60, dpr: 1.5, epic: true },
 };
 
