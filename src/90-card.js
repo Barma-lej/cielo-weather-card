@@ -2190,6 +2190,8 @@ class CieloWeatherCard extends HTMLElement {
       windMs: windToMs(v.wind, m.units.wind),
       bearing: v.bearing,
       tempC: toCelsius(v.temp, m.units.temp),
+      // Set while the forecast is browsed rather than showing the live weather.
+      browsing: f.kind !== "now",
     };
     this._skyInput = input;
     this._skyTarget = buildSkyTarget(input);

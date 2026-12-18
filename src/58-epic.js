@@ -82,8 +82,10 @@ function epicFilm(x) {
 
 // Engine frame-rate cap. The card canvas (rain, snow, fog) still renders at 60 fps.
 const EPIC_FPS = 30;
-// Crossfade duration between formations on a condition change, in seconds.
+// Crossfade between formations, in seconds: unhurried for a live condition change, brisk
+// while the forecast is browsed, so the sky keeps pace with the timeline.
 const EPIC_FADE = 2.4;
+const EPIC_FADE_BROWSE = 0.7;
 // Target GPU time per engine frame, in ms. _measure() adjusts the render scale (fraction of
 // CSS pixels, clamped to EPIC_SCALE) to stay close to it.
 const EPIC_BUDGET = 8;
@@ -201,9 +203,10 @@ class EpicSky {
     return alt;
   }
 
-  // Snapshots the current frame into the fade canvas and fades it out. A crossfade still in
-  // progress is composited into the snapshot, so back-to-back changes do not pop.
-  _dissolve() {
+  // Snapshots the current frame into the fade canvas and fades it out over `duration` seconds.
+  // A crossfade still in progress is composited into the snapshot, so back-to-back changes do
+  // not pop.
+  _dissolve(duration) {
     const f = this.fade;
     const shown = parseFloat(getComputedStyle(f).opacity) || 0;
     const w = this.canvas.width;
@@ -227,7 +230,7 @@ class EpicSky {
     f.style.transition = "none";
     f.style.opacity = "1";
     void f.offsetWidth;
-    f.style.transition = `opacity ${EPIC_FADE}s cubic-bezier(.45, 0, .55, 1)`;
+    f.style.transition = `opacity ${duration}s cubic-bezier(.45, 0, .55, 1)`;
     f.style.opacity = "0";
   }
 
@@ -276,7 +279,7 @@ class EpicSky {
     if (!snap && !changed && this.wait < 1 / EPIC_FPS - 0.002) return;
     this.wait = 0;
     if (changed) {
-      if (this.look && !snap) this._dissolve();
+      if (this.look && !snap) this._dissolve(o.browsing ? EPIC_FADE_BROWSE : EPIC_FADE);
       this.look = lookId;
       this.shift = [0, 0];
     }
