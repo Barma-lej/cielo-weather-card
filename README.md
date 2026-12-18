@@ -15,6 +15,7 @@
   <a href="https://www.home-assistant.io/"><img alt="Home Assistant 2024.1+" src="https://img.shields.io/badge/Home_Assistant-2024.1%2B-18BCF2?logo=homeassistant&logoColor=fff"></a>
   <a href="https://developer.mozilla.org/docs/Web/API/WebGL_API"><img alt="WebGL" src="https://img.shields.io/badge/WebGL-990000?logo=webgl&logoColor=fff"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-333"></a>
+  <a href="https://paypal.me/FlareZephyr"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy_me_a_coffee-PayPal-0070BA?logo=paypal&logoColor=fff"></a>
 </p>
 
 <p align="center">
@@ -27,7 +28,8 @@
   <a href="#epic-sky-beta">Epic sky</a> &middot;
   <a href="#installation">Installation</a> &middot;
   <a href="#configuration">Configuration</a> &middot;
-  <a href="#performance">Performance</a>
+  <a href="#performance">Performance</a> &middot;
+  <a href="#support">Support</a>
 </p>
 
 <p align="center">
@@ -49,7 +51,7 @@ Below the horizon sit key weather metrics, a smooth temperature curve, and a mul
 - **Dashboard and wall layouts**: fits Sections and Masonry grids cleanly, or expands into a full-screen kiosk display.
 - **Scalable rendering tiers**: runs smoothly from older wall tablets to high-end GPUs with volumetric raymarched clouds.
 - **Visual editor and accessibility**: fully configurable from the UI, with keyboard navigation and screen reader labels.
-- **14 languages built in**: English, Italiano, Deutsch, Français, Español, Português, Čeština, Norsk, Magyar, Polski, Nederlands, Dansk, Svenska, and עברית.
+- **15 languages built in**: English, Italiano, Deutsch, Français, Español, Português, Čeština, Norsk, Magyar, Polski, Nederlands, Dansk, Svenska, Български, and עברית.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/wall-dark.svg">
@@ -207,6 +209,7 @@ entity: weather.home
 | `show_clock` | `true` (`kiosk`) / `false` (`card`) | Display the clock and date overlay over the sky. |
 | `clock_style` | `minimal` | Clock face style: `minimal`, `stack`, `flip`, or `analog`. |
 | `clock_size` | `medium` | Clock scale: `small`, `medium`, `large`, or `xlarge` (also overridable via `--cw-clock-scale`). |
+| `swap_clock` | `false` | `card` layout only: puts the clock on the left under the title, as on the wall panel, and the temperature on the right. |
 | `weather_position` | `bottom` | `kiosk` layout only: `bottom` keeps temperature, condition, and highs/lows beside the clock; `top` moves them to the top-right corner opposite the title. |
 
 ### Metrics & forecasts
@@ -291,6 +294,12 @@ python3 -m http.server 8787
 ```
 
 URL parameters set the initial scene and stay in sync as you tweak controls, making any state shareable (e.g., `?city=oslo&cond=snowy&time=16:30&theme=dark&lang=it&quality=epic`). You can also append `layout=landscape` or `layout=portrait` for wall panels, `panel=0` to isolate the card, or `tour=1` for a time-lapse across every weather condition.
+
+## Support
+
+Enjoying Cielo? Consider buying me a coffee. Your support keeps the skies moving and helps make Cielo even better.
+
+<a href="https://paypal.me/FlareZephyr"><img alt="Buy me a coffee via PayPal" src="https://img.shields.io/badge/Buy_me_a_coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=fff"></a>
 
 ## License
 

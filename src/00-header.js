@@ -31,6 +31,7 @@ const DEFAULTS = {
   layout: "card",
   clock_style: "minimal",
   clock_size: "medium",
+  swap_clock: false,
   weather_position: "bottom",
 };
 
