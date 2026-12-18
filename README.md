@@ -181,7 +181,7 @@ URL parameters set the initial scene and stay synchronized as you adjust control
 
 ## Support
 
-If Cielo brightens your dashboard, you can buy me a coffee. Every coffee helps keep the sky moving and the card growing.
+Enjoying Cielo? Consider buying me a coffee. Your support keeps the skies moving and helps make Cielo even better.
 
 <a href="https://paypal.me/FlareZephyr"><img alt="Buy me a coffee via PayPal" src="https://img.shields.io/badge/Buy_me_a_coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=fff"></a>
 
