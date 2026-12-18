@@ -3868,6 +3868,16 @@ class EpicSky {
     this.canvas.className = "epic";
     this.canvas.setAttribute("aria-hidden", "true");
     hero.insertBefore(this.canvas, before);
+    // The engine cannot rebuild its GPU state in place, so a lost context retires the layer:
+    // onLost lets the card fall back at once and start a new layer on a fresh canvas.
+    this.lost = false;
+    this._onLost = () => {
+      if (this.disposed || this.lost) return;
+      this.lost = true;
+      this.ready = false;
+      this.onLost?.();
+    };
+    this.canvas.addEventListener("webglcontextlost", this._onLost);
     // Holds the last frame of the previous formation during a crossfade.
     this.fade = document.createElement("canvas");
     this.fade.className = "epic";
@@ -3896,7 +3906,7 @@ class EpicSky {
       .then(async (m) => {
         if (this.disposed) return;
         const r = await m.createCloudRenderer(this.canvas, { glsl: m.glsl, cells: epicCells() });
-        if (this.disposed) {
+        if (this.disposed || this.lost) {
           r.dispose();
           return;
         }
@@ -3910,6 +3920,7 @@ class EpicSky {
         this.onReady?.();
       })
       .catch((e) => {
+        if (this.disposed || this.lost) return;
         console.warn("Cielo: the epic sky is not available here", e);
         this.failed = true;
         this.onFail?.();
@@ -4117,6 +4128,7 @@ class EpicSky {
   dispose() {
     this.disposed = true;
     this.ready = false;
+    this.canvas.removeEventListener("webglcontextlost", this._onLost);
     if (this.query) this.gl?.deleteQuery(this.query);
     this.query = null;
     this.r?.dispose();
@@ -5658,6 +5670,7 @@ class CieloWeatherCard extends HTMLElement {
     if (this._config && this._config.quality !== config.quality) {
       this._cinemaOff = false;
       this._epicOff = false;
+      this._epicLost = 0;
     }
     const merged = { ...DEFAULTS, ...config };
     merged.show_clock = config.show_clock !== undefined ? Boolean(config.show_clock) : merged.layout === "kiosk";
@@ -6967,7 +6980,8 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   // Creates or disposes the EpicSky layer to match quality "epic" (hardware WebGL only). A layer
-  // that fails to start stays off until the quality option changes.
+  // that fails to start stays off until the quality option changes; one that loses its context
+  // is rebuilt by _onEpicLost().
   _syncEpic() {
     const want = this._config?.quality === "epic" && !this._epicOff && this._renderer && !this._renderer.software;
     if (!want) {
@@ -6990,12 +7004,40 @@ class CieloWeatherCard extends HTMLElement {
       this._epicOff = true;
       this._syncEpic();
     };
+    epic.onLost = () => {
+      if (this._epic === epic) this._onEpicLost();
+    };
     this._epic = epic;
+  }
+
+  // The browser dropped the epic layer's WebGL context (a GPU reset, memory pressure or the
+  // context limit). The sky falls back to high at once and a new layer starts on a fresh canvas
+  // after a pause. Three losses less than a minute apart leave epic off until the quality option
+  // changes.
+  _onEpicLost() {
+    this._epic.dispose();
+    this._epic = null;
+    const now = performance.now();
+    this._epicLost = now - (this._epicLostAt ?? -Infinity) < 60000 ? (this._epicLost || 0) + 1 : 1;
+    this._epicLostAt = now;
+    if (this._epicLost >= 3) this._epicOff = true;
+    if (this._renderer) {
+      this._renderer.setQuality(this._qualityName());
+      this._layout();
+      this._requestStill();
+    }
+    clearTimeout(this._epicTimer);
+    if (this._epicOff) return;
+    this._epicTimer = setTimeout(() => {
+      // A lost main context rebuilds the renderer, and the epic layer with it.
+      if (this._connected && this._renderer && !this._renderer.lost) this._syncEpic();
+    }, 1200);
   }
 
   _releaseRenderer() {
     clearTimeout(this._releaseTimer);
     clearTimeout(this._recoverTimer);
+    clearTimeout(this._epicTimer);
     cancelAnimationFrame(this._raf);
     this._raf = 0;
     ACTIVE_GL.delete(this);

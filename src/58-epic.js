@@ -97,6 +97,16 @@ class EpicSky {
     this.canvas.className = "epic";
     this.canvas.setAttribute("aria-hidden", "true");
     hero.insertBefore(this.canvas, before);
+    // The engine cannot rebuild its GPU state in place, so a lost context retires the layer:
+    // onLost lets the card fall back at once and start a new layer on a fresh canvas.
+    this.lost = false;
+    this._onLost = () => {
+      if (this.disposed || this.lost) return;
+      this.lost = true;
+      this.ready = false;
+      this.onLost?.();
+    };
+    this.canvas.addEventListener("webglcontextlost", this._onLost);
     // Holds the last frame of the previous formation during a crossfade.
     this.fade = document.createElement("canvas");
     this.fade.className = "epic";
@@ -125,7 +135,7 @@ class EpicSky {
       .then(async (m) => {
         if (this.disposed) return;
         const r = await m.createCloudRenderer(this.canvas, { glsl: m.glsl, cells: epicCells() });
-        if (this.disposed) {
+        if (this.disposed || this.lost) {
           r.dispose();
           return;
         }
@@ -139,6 +149,7 @@ class EpicSky {
         this.onReady?.();
       })
       .catch((e) => {
+        if (this.disposed || this.lost) return;
         console.warn("Cielo: the epic sky is not available here", e);
         this.failed = true;
         this.onFail?.();
@@ -346,6 +357,7 @@ class EpicSky {
   dispose() {
     this.disposed = true;
     this.ready = false;
+    this.canvas.removeEventListener("webglcontextlost", this._onLost);
     if (this.query) this.gl?.deleteQuery(this.query);
     this.query = null;
     this.r?.dispose();
