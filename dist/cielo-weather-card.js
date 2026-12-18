@@ -27,6 +27,7 @@ const DEFAULTS = {
   animations: true,
   parallax: true,
   veil: false,
+  metrics_blur: false,
   decimals: 0,
   layout: "card",
   clock_style: "minimal",
@@ -131,6 +132,8 @@ const STRINGS = {
     helper_parallax: "Subtly shifts the landscape layers as your pointer moves across the sky.",
     editor_veil: "Text veil",
     helper_veil: "Softly shades bright daytime skies behind the text to keep it legible.",
+    editor_metrics_blur: "Frosted metrics",
+    helper_metrics_blur: "Blurs the sky behind the metric chips, like the glass clock styles.",
     editor_layout: "Layout",
     layout_card: "Card",
     layout_kiosk: "Wall panel",
@@ -228,6 +231,8 @@ const STRINGS = {
     helper_parallax: "Muove delicatamente i piani del paesaggio mentre il puntatore attraversa il cielo.",
     editor_veil: "Velatura testo",
     helper_veil: "Attenua leggermente i cieli chiari diurni dietro il testo per mantenerlo sempre leggibile.",
+    editor_metrics_blur: "Metriche sfocate",
+    helper_metrics_blur: "Sfoca il cielo dietro le chip delle metriche, come gli stili di orologio in vetro.",
     editor_layout: "Layout",
     layout_card: "Card",
     layout_kiosk: "Pannello a parete",
@@ -325,6 +330,8 @@ const STRINGS = {
     helper_parallax: "Bewegt die Landschaftsebenen sanft mit, wenn der Zeiger über den Himmel fährt.",
     editor_veil: "Textschleier",
     helper_veil: "Dunkelt den hellen Tageshimmel hinter dem Text sanft ab, damit er gut lesbar bleibt.",
+    editor_metrics_blur: "Messwerte mit Milchglas",
+    helper_metrics_blur: "Zeichnet den Himmel hinter den Messwerten weich, wie bei den Glas-Uhrstilen.",
     editor_layout: "Layout",
     layout_card: "Karte",
     layout_kiosk: "Wandpanel",
@@ -422,6 +429,8 @@ const STRINGS = {
     helper_parallax: "Déplace subtilement les plans du paysage au passage du pointeur sur le ciel.",
     editor_veil: "Voile sous le texte",
     helper_veil: "Assombrit légèrement les ciels clairs en journée derrière le texte pour préserver sa lisibilité.",
+    editor_metrics_blur: "Indicateurs givrés",
+    helper_metrics_blur: "Floute le ciel derrière les indicateurs, comme les styles d'horloge en verre.",
     editor_layout: "Disposition",
     layout_card: "Carte",
     layout_kiosk: "Panneau mural",
@@ -519,6 +528,8 @@ const STRINGS = {
     helper_parallax: "Desplaza con suavidad los planos del paisaje al mover el puntero sobre el cielo.",
     editor_veil: "Velo de texto",
     helper_veil: "Atenúa con suavidad los cielos claros de día detrás del texto para mantenerlo legible.",
+    editor_metrics_blur: "Métricas esmeriladas",
+    helper_metrics_blur: "Desenfoca el cielo detrás de las métricas, como los estilos de reloj de cristal.",
     editor_layout: "Diseño",
     layout_card: "Tarjeta",
     layout_kiosk: "Panel de pared",
@@ -616,6 +627,8 @@ const STRINGS = {
     helper_parallax: "Při pohybu ukazatele po obloze se vrstvy krajiny jemně posouvají.",
     editor_veil: "Závoj pod textem",
     helper_veil: "Přes den jemně ztmaví světlou oblohu za textem, aby zůstal dobře čitelný.",
+    editor_metrics_blur: "Matné údaje",
+    helper_metrics_blur: "Rozostří oblohu za údaji, stejně jako skleněné styly hodin.",
     editor_layout: "Rozvržení",
     layout_card: "Karta",
     layout_kiosk: "Nástěnný panel",
@@ -713,6 +726,8 @@ const STRINGS = {
     helper_parallax: "Skyver landskapslagene forsiktig når pekeren beveger seg over himmelen.",
     editor_veil: "Slør bak teksten",
     helper_veil: "Demper lys daghimmel forsiktig bak teksten, slik at den forblir lett å lese.",
+    editor_metrics_blur: "Frostede målinger",
+    helper_metrics_blur: "Gjør himmelen bak målingene uskarp, som glassstilene for klokken.",
     editor_layout: "Oppsett",
     layout_card: "Kort",
     layout_kiosk: "Veggpanel",
@@ -810,6 +825,8 @@ const STRINGS = {
     helper_parallax: "Az egérmutató mozgásakor finoman elmozdítja a tájkép rétegeit.",
     editor_veil: "Szövegfátyol",
     helper_veil: "Nappal finoman sötétíti a világos eget a szöveg mögött a jobb olvashatóság érdekében.",
+    editor_metrics_blur: "Matt adatok",
+    helper_metrics_blur: "Elmossa az eget az adatok mögött, mint az üveg órastílusoknál.",
     editor_layout: "Elrendezés",
     layout_card: "Kártya",
     layout_kiosk: "Fali kijelző",
@@ -907,6 +924,8 @@ const STRINGS = {
     helper_parallax: "Warstwy krajobrazu delikatnie przesuwają się wraz z ruchem wskaźnika po niebie.",
     editor_veil: "Cień za tekstem",
     helper_veil: "W dzień delikatnie przyciemnia jasne niebo za tekstem, aby zachować jego czytelność.",
+    editor_metrics_blur: "Matowe parametry",
+    helper_metrics_blur: "Rozmywa niebo za parametrami pogodowymi, jak w szklanych stylach zegara.",
     editor_layout: "Układ",
     layout_card: "Karta",
     layout_kiosk: "Panel ścienny",
@@ -1004,6 +1023,8 @@ const STRINGS = {
     helper_parallax: "Verschuift de landschapslagen subtiel terwijl de aanwijzer over de lucht beweegt.",
     editor_veil: "Sluier achter tekst",
     helper_veil: "Maakt een lichte daglucht achter de tekst subtiel donkerder voor betere leesbaarheid.",
+    editor_metrics_blur: "Matglazen meetwaarden",
+    helper_metrics_blur: "Vervaagt de lucht achter de meetwaarden, zoals bij de glazen klokstijlen.",
     editor_layout: "Indeling",
     layout_card: "Kaart",
     layout_kiosk: "Wandpaneel",
@@ -1101,6 +1122,8 @@ const STRINGS = {
     helper_parallax: "Forskyder landskabslagene let, når markøren bevæger sig hen over himlen.",
     editor_veil: "Slør bag teksten",
     helper_veil: "Dæmper en lys daghimmel let bag teksten, så den forbliver let at læse.",
+    editor_metrics_blur: "Frostede målinger",
+    helper_metrics_blur: "Slører himlen bag målingerne, ligesom glasstilene for uret.",
     editor_layout: "Layout",
     layout_card: "Kort",
     layout_kiosk: "Vægpanel",
@@ -1198,6 +1221,8 @@ const STRINGS = {
     helper_parallax: "מזיז בעדינות את שכבות הנוף כשהסמן נע על פני השמיים.",
     editor_veil: "הצללה מאחורי הטקסט",
     helper_veil: "מכהה בעדינות שמיים בהירים ביום מאחורי הטקסט כדי לשמור על קריאות.",
+    editor_metrics_blur: "מדדים מטושטשים",
+    helper_metrics_blur: "מטשטש את השמיים מאחורי המדדים, כמו סגנונות השעון מזכוכית.",
     editor_layout: "פריסה",
     layout_card: "כרטיס",
     layout_kiosk: "פאנל קיר",
@@ -1295,6 +1320,8 @@ const STRINGS = {
     helper_parallax: "Desloca suavemente as camadas da paisagem quando o ponteiro passa pelo céu.",
     editor_veil: "Véu do texto",
     helper_veil: "Suaviza ligeiramente o céu claro durante o dia atrás do texto para manter a legibilidade.",
+    editor_metrics_blur: "Métricas foscas",
+    helper_metrics_blur: "Desfoca o céu atrás das métricas, como nos estilos de relógio em vidro.",
     editor_layout: "Disposição",
     layout_card: "Cartão",
     layout_kiosk: "Painel de parede",
@@ -3755,9 +3782,18 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   /* Translucent glass surface over the sky canvas, consistent across light and dark themes. */
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(0, 0, 0, 0.26);
+  color: #fff;
+}
+/* Optional frosted chips, glass like the analog dial. WebKit confines a backdrop blur to a
+   masked ancestor, so the strip drops its edge fade while the chips blur the sky behind them.
+   No drop shadow: the scrolling strip clips it to its own edges, which reads as a box. */
+.wrap.metrics-blur .metrics { -webkit-mask-image: none; mask-image: none; }
+.wrap.metrics-blur .chip {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.24);
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
   backdrop-filter: blur(14px) saturate(1.3);
-  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 .chip .mi { stroke: currentColor; opacity: 0.85; }
 .chip .cl, .chip .cv { color: inherit; }
@@ -4563,6 +4599,7 @@ class CieloWeatherCard extends HTMLElement {
     this._els.wrap.dataset.clockSize = c.clock_size;
     this._els.wrap.dataset.weatherPos = c.weather_position;
     this._els.wrap.classList.toggle("veil", c.veil === true);
+    this._els.wrap.classList.toggle("metrics-blur", c.metrics_blur === true);
     this._els.clock.hidden = !this._showClock;
     this._els.ctime.hidden = c.clock_style !== "minimal";
     this._els.cstack.hidden = c.clock_style !== "stack";
@@ -6055,6 +6092,7 @@ function editorSchema(hass, config) {
             { name: "animations", selector: { boolean: {} } },
             { name: "parallax", selector: { boolean: {} } },
             { name: "veil", selector: { boolean: {} } },
+            { name: "metrics_blur", selector: { boolean: {} } },
           ],
         },
       ],

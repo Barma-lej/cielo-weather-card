@@ -82,9 +82,18 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   /* Translucent glass surface over the sky canvas, consistent across light and dark themes. */
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(0, 0, 0, 0.26);
+  color: #fff;
+}
+/* Optional frosted chips, glass like the analog dial. WebKit confines a backdrop blur to a
+   masked ancestor, so the strip drops its edge fade while the chips blur the sky behind them.
+   No drop shadow: the scrolling strip clips it to its own edges, which reads as a box. */
+.wrap.metrics-blur .metrics { -webkit-mask-image: none; mask-image: none; }
+.wrap.metrics-blur .chip {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.24);
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
   backdrop-filter: blur(14px) saturate(1.3);
-  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 .chip .mi { stroke: currentColor; opacity: 0.85; }
 .chip .cl, .chip .cv { color: inherit; }
@@ -890,6 +899,7 @@ class CieloWeatherCard extends HTMLElement {
     this._els.wrap.dataset.clockSize = c.clock_size;
     this._els.wrap.dataset.weatherPos = c.weather_position;
     this._els.wrap.classList.toggle("veil", c.veil === true);
+    this._els.wrap.classList.toggle("metrics-blur", c.metrics_blur === true);
     this._els.clock.hidden = !this._showClock;
     this._els.ctime.hidden = c.clock_style !== "minimal";
     this._els.cstack.hidden = c.clock_style !== "stack";

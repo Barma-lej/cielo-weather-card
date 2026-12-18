@@ -118,6 +118,7 @@ entity: weather.home
 | `animations` | `true` | Set to `false` for static minute-by-minute frames. |
 | `parallax` | `true` | Subtle landscape depth shift following the pointer. |
 | `veil` | `false` | Subtle daytime shading behind sky text for better legibility over fog, snow, or bright clouds; fades out at night. |
+| `metrics_blur` | `false` | Frosted glass metric chips that blur the sky behind them, like the glass clock styles. The chip strip then scrolls without its edge fade. |
 
 ### Complete example
 

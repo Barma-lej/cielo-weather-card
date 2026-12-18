@@ -2,7 +2,7 @@
 // sky as a card, a city gallery and the install steps. Forecast simulation lives in sim.js.
 //
 // Query parameters: city, cond, time (local HH:MM), lang, timefmt, scenery, quality, clock_style,
-// clock_size, weather_position, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations, veil (0 or 1).
+// clock_size, weather_position, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations, veil, metrics_blur (0 or 1).
 // panel=0 keeps only the screen, for captures; gallery=0 leaves the city gallery out.
 // The query string follows the controls through history.replaceState, for shareable links.
 
@@ -113,9 +113,10 @@ const TOGGLES = [
   ["show_clock", "Clock"],
   ["animations", "Animations"],
   ["veil", "Text veil"],
+  ["metrics_blur", "Frosted metrics"],
 ];
 // Boolean card options that default to false.
-const OFF_BY_DEFAULT = new Set(["veil"]);
+const OFF_BY_DEFAULT = new Set(["veil", "metrics_blur"]);
 const YAML_KINDS = [
   ["kiosk", "Wall panel"],
   ["card", "Card"],
@@ -311,6 +312,7 @@ function heroConfig() {
     weather_position: state.weather_position,
     animations: state.animations,
     veil: state.veil,
+    metrics_blur: state.metrics_blur,
   };
 }
 function dashConfig() {
@@ -348,6 +350,7 @@ function yamlLines(kind) {
   if (kind === "kiosk" && state.weather_position !== "bottom") lines.push(["weather_position", state.weather_position]);
   if (!state.animations) lines.push(["animations", "false"]);
   if (state.veil) lines.push(["veil", "true"]);
+  if (state.metrics_blur) lines.push(["metrics_blur", "true"]);
   return lines;
 }
 const yamlText = (kind) => yamlLines(kind).map(([k, v]) => `${k}: ${v}`).join("\n");

@@ -100,6 +100,7 @@ function editorSchema(hass, config) {
             { name: "animations", selector: { boolean: {} } },
             { name: "parallax", selector: { boolean: {} } },
             { name: "veil", selector: { boolean: {} } },
+            { name: "metrics_blur", selector: { boolean: {} } },
           ],
         },
       ],

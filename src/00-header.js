@@ -26,6 +26,7 @@ const DEFAULTS = {
   animations: true,
   parallax: true,
   veil: false,
+  metrics_blur: false,
   decimals: 0,
   layout: "card",
   clock_style: "minimal",
