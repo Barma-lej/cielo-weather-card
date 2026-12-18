@@ -32,6 +32,7 @@ const DEFAULTS = {
   layout: "card",
   clock_style: "minimal",
   clock_size: "medium",
+  swap_clock: false,
   weather_position: "bottom",
 };
 
@@ -148,6 +149,8 @@ const STRINGS = {
     clock_size_medium: "Medium",
     clock_size_large: "Large",
     clock_size_xlarge: "Extra large",
+    editor_swap_clock: "Swap clock and temperature",
+    helper_swap_clock: "Puts the clock on the left under the name, as on the wall panel, and the temperature on the right.",
     editor_weather_position: "Temperature position",
     weather_position_bottom: "Bottom",
     weather_position_top: "Top right",
@@ -247,6 +250,8 @@ const STRINGS = {
     clock_size_medium: "Media",
     clock_size_large: "Grande",
     clock_size_xlarge: "Molto grande",
+    editor_swap_clock: "Scambia orologio e temperatura",
+    helper_swap_clock: "Mette l'orologio a sinistra sotto il nome, come nel pannello a parete, e la temperatura a destra.",
     editor_weather_position: "Posizione della temperatura",
     weather_position_bottom: "In basso",
     weather_position_top: "In alto a destra",
@@ -346,6 +351,8 @@ const STRINGS = {
     clock_size_medium: "Mittel",
     clock_size_large: "Groß",
     clock_size_xlarge: "Sehr groß",
+    editor_swap_clock: "Uhr und Temperatur tauschen",
+    helper_swap_clock: "Zeigt die Uhr links unter dem Namen, wie beim Wandpanel, und die Temperatur rechts.",
     editor_weather_position: "Position der Temperatur",
     weather_position_bottom: "Unten",
     weather_position_top: "Oben rechts",
@@ -445,6 +452,8 @@ const STRINGS = {
     clock_size_medium: "Moyenne",
     clock_size_large: "Grande",
     clock_size_xlarge: "Très grande",
+    editor_swap_clock: "Inverser l'horloge et la température",
+    helper_swap_clock: "Place l'horloge à gauche sous le nom, comme sur le panneau mural, et la température à droite.",
     editor_weather_position: "Position de la température",
     weather_position_bottom: "En bas",
     weather_position_top: "En haut à droite",
@@ -544,6 +553,8 @@ const STRINGS = {
     clock_size_medium: "Mediano",
     clock_size_large: "Grande",
     clock_size_xlarge: "Muy grande",
+    editor_swap_clock: "Intercambiar reloj y temperatura",
+    helper_swap_clock: "Coloca el reloj a la izquierda bajo el nombre, como en el panel de pared, y la temperatura a la derecha.",
     editor_weather_position: "Posición de la temperatura",
     weather_position_bottom: "Abajo",
     weather_position_top: "Arriba a la derecha",
@@ -643,6 +654,8 @@ const STRINGS = {
     clock_size_medium: "Střední",
     clock_size_large: "Velká",
     clock_size_xlarge: "Extra velká",
+    editor_swap_clock: "Prohodit hodiny a teplotu",
+    helper_swap_clock: "Umístí hodiny vlevo pod název, jako na nástěnném panelu, a teplotu vpravo.",
     editor_weather_position: "Umístění teploty",
     weather_position_bottom: "Dole",
     weather_position_top: "Vpravo nahoře",
@@ -742,6 +755,8 @@ const STRINGS = {
     clock_size_medium: "Middels",
     clock_size_large: "Stor",
     clock_size_xlarge: "Ekstra stor",
+    editor_swap_clock: "Bytt plass på klokke og temperatur",
+    helper_swap_clock: "Viser klokken til venstre under navnet, som på veggpanelet, og temperaturen til høyre.",
     editor_weather_position: "Plassering av temperatur",
     weather_position_bottom: "Nederst",
     weather_position_top: "Øverst til høyre",
@@ -841,6 +856,8 @@ const STRINGS = {
     clock_size_medium: "Medel",
     clock_size_large: "Stor",
     clock_size_xlarge: "Extra stor",
+    editor_swap_clock: "Byt plats på klocka och temperatur",
+    helper_swap_clock: "Visar klockan till vänster under namnet, som på väggpanelen, och temperaturen till höger.",
     editor_weather_position: "Temperaturens placering",
     weather_position_bottom: "Nederst",
     weather_position_top: "Uppe till höger",
@@ -940,6 +957,8 @@ const STRINGS = {
     clock_size_medium: "Среден",
     clock_size_large: "Голям",
     clock_size_xlarge: "Много голям",
+    editor_swap_clock: "Размяна на часовника и температурата",
+    helper_swap_clock: "Поставя часовника вляво под името, както на стенния панел, а температурата вдясно.",
     editor_weather_position: "Позиция на температурата",
     weather_position_bottom: "Долу",
     weather_position_top: "Горе вдясно",
@@ -1039,6 +1058,8 @@ const STRINGS = {
     clock_size_medium: "Közepes",
     clock_size_large: "Nagy",
     clock_size_xlarge: "Extra nagy",
+    editor_swap_clock: "Óra és hőmérséklet felcserélése",
+    helper_swap_clock: "Az órát balra, a név alá teszi, mint a fali kijelzőn, a hőmérsékletet pedig jobbra.",
     editor_weather_position: "Hőmérséklet helye",
     weather_position_bottom: "Lent",
     weather_position_top: "Fent jobbra",
@@ -1138,6 +1159,8 @@ const STRINGS = {
     clock_size_medium: "Średni",
     clock_size_large: "Duży",
     clock_size_xlarge: "Bardzo duży",
+    editor_swap_clock: "Zamień zegar i temperaturę",
+    helper_swap_clock: "Umieszcza zegar po lewej pod nazwą, jak w panelu ściennym, a temperaturę po prawej.",
     editor_weather_position: "Położenie temperatury",
     weather_position_bottom: "Na dole",
     weather_position_top: "U góry po prawej",
@@ -1237,6 +1260,8 @@ const STRINGS = {
     clock_size_medium: "Middel",
     clock_size_large: "Groot",
     clock_size_xlarge: "Extra groot",
+    editor_swap_clock: "Klok en temperatuur omwisselen",
+    helper_swap_clock: "Zet de klok links onder de naam, zoals op het wandpaneel, en de temperatuur rechts.",
     editor_weather_position: "Positie van de temperatuur",
     weather_position_bottom: "Onderaan",
     weather_position_top: "Rechtsboven",
@@ -1336,6 +1361,8 @@ const STRINGS = {
     clock_size_medium: "Mellem",
     clock_size_large: "Stor",
     clock_size_xlarge: "Ekstra stor",
+    editor_swap_clock: "Byt om på ur og temperatur",
+    helper_swap_clock: "Viser uret til venstre under navnet, som på vægpanelet, og temperaturen til højre.",
     editor_weather_position: "Placering af temperatur",
     weather_position_bottom: "Nederst",
     weather_position_top: "Øverst til højre",
@@ -1435,6 +1462,8 @@ const STRINGS = {
     clock_size_medium: "בינוני",
     clock_size_large: "גדול",
     clock_size_xlarge: "גדול מאוד",
+    editor_swap_clock: "החלפת השעון והטמפרטורה",
+    helper_swap_clock: "מציב את השעון מימין מתחת לשם, כמו בפאנל הקיר, ואת הטמפרטורה משמאל.",
     editor_weather_position: "מיקום הטמפרטורה",
     weather_position_bottom: "למטה",
     weather_position_top: "למעלה משמאל",
@@ -1534,6 +1563,8 @@ const STRINGS = {
     clock_size_medium: "Médio",
     clock_size_large: "Grande",
     clock_size_xlarge: "Muito grande",
+    editor_swap_clock: "Trocar relógio e temperatura",
+    helper_swap_clock: "Coloca o relógio à esquerda, por baixo do nome, como no painel de parede, e a temperatura à direita.",
     editor_weather_position: "Posição da temperatura",
     weather_position_bottom: "Em baixo",
     weather_position_top: "Em cima à direita",
@@ -4170,24 +4201,25 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 .wrap.has-clock:not(.kiosk) .top { grid-column: 1; grid-row: 1; }
 .wrap.has-clock.scrubbing:not(.kiosk) .top { grid-column: 1 / -1; }
-.wrap.has-clock:not(.kiosk) .clock { grid-column: 2; grid-row: 1; align-self: start; align-items: flex-end; text-align: end; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), 0 0 18px rgba(0, 0, 0, 0.26); }
+/* --_oh is the height the clock faces are sized against. */
+.wrap.has-clock:not(.kiosk) .clock { --_oh: var(--cw-overlay-h, 140px); grid-column: 2; grid-row: 1; align-self: start; align-items: flex-end; text-align: end; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), 0 0 18px rgba(0, 0, 0, 0.26); }
 .wrap.veil .overlay, .wrap.veil.has-clock:not(.kiosk) .clock { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 26px rgba(0, 0, 0, 0.32); }
 .wrap.has-clock:not(.kiosk) .ctime {
-  font-size: min(calc(32px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.38));
-  font-size: min(calc(clamp(24px, 7.5cqw, 36px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.38));
+  font-size: min(calc(32px * var(--_cs)), calc(var(--_oh) * 0.38));
+  font-size: min(calc(clamp(24px, 7.5cqw, 36px) * var(--_cs)), calc(var(--_oh) * 0.38));
   font-weight: var(--ha-font-weight-light, 300); letter-spacing: -0.03em;
 }
 .wrap.has-clock:not(.kiosk) .cper { font-size: 0.38em; margin-left: 0.24em; opacity: 0.9; }
 .wrap.has-clock:not(.kiosk) .cstack {
   justify-items: end;
-  font-size: min(calc(24px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.22));
-  font-size: min(calc(clamp(19px, 6cqw, 25px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.22));
+  font-size: min(calc(24px * var(--_cs)), calc(var(--_oh) * 0.22));
+  font-size: min(calc(clamp(19px, 6cqw, 25px) * var(--_cs)), calc(var(--_oh) * 0.22));
 }
 .wrap.has-clock:not(.kiosk) .cflip {
-  font-size: min(calc(22px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.27));
-  font-size: min(calc(clamp(17px, 5.2cqw, 25px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.27));
+  font-size: min(calc(22px * var(--_cs)), calc(var(--_oh) * 0.27));
+  font-size: min(calc(clamp(17px, 5.2cqw, 25px) * var(--_cs)), calc(var(--_oh) * 0.27));
 }
-.wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(46px * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.44)); }
+.wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(46px * var(--_cs)), calc(var(--_oh) * 0.44)); }
 .wrap.has-clock:not(.kiosk) .cdate {
   font-size: clamp(11px, calc(12px * (0.7 + 0.3 * var(--_cs))), 16px);
   line-height: 1.25; margin-top: 3px; opacity: 0.9;
@@ -4202,23 +4234,23 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .wrap.has-clock:not(.kiosk)[data-clock-style="analog"] .clock { grid-row: 1 / -1; align-self: end; }
   .wrap.has-clock:not(.kiosk)[data-clock-style="analog"] .clock { align-items: center; text-align: center; }
   .wrap.has-clock:not(.kiosk) .cstack {
-    font-size: min(calc(clamp(30px, 8.8cqw, 42px) * var(--_cs)), calc((var(--cw-overlay-h, 140px) - 22px) * 0.52));
+    font-size: min(calc(clamp(30px, 8.8cqw, 42px) * var(--_cs)), calc((var(--_oh) - 22px) * 0.52));
   }
-  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(76px * var(--_cs)), 24cqw, calc(var(--cw-overlay-h, 140px) - 24px)); }
+  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(76px * var(--_cs)), 24cqw, calc(var(--_oh) - 24px)); }
 }
 @container (min-width: 520px) {
   .wrap.has-clock:not(.kiosk):not(.scrubbing) .main { grid-column: 1; align-self: end; margin-top: 0; }
   .wrap.has-clock:not(.kiosk) .clock { grid-row: 1 / -1; align-self: end; }
   .wrap.has-clock:not(.kiosk) .ctime {
-    font-size: min(calc(clamp(32px, 7.5cqw, 46px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.62));
+    font-size: min(calc(clamp(32px, 7.5cqw, 46px) * var(--_cs)), calc(var(--_oh) * 0.62));
   }
   .wrap.has-clock:not(.kiosk) .cstack {
-    font-size: min(calc(clamp(36px, 7.6cqw, 48px) * var(--_cs)), calc((var(--cw-overlay-h, 140px) - 24px) * 0.54));
+    font-size: min(calc(clamp(36px, 7.6cqw, 48px) * var(--_cs)), calc((var(--_oh) - 24px) * 0.54));
   }
   .wrap.has-clock:not(.kiosk) .cflip {
-    font-size: min(calc(clamp(24px, 5.8cqw, 36px) * var(--_cs)), calc(var(--cw-overlay-h, 140px) * 0.42));
+    font-size: min(calc(clamp(24px, 5.8cqw, 36px) * var(--_cs)), calc(var(--_oh) * 0.42));
   }
-  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(86px * var(--_cs)), 24cqw, calc(var(--cw-overlay-h, 140px) - 24px)); }
+  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(86px * var(--_cs)), 24cqw, calc(var(--_oh) - 24px)); }
   .wrap.has-clock:not(.kiosk) .cdate {
     font-size: clamp(12px, calc(13px * (0.7 + 0.3 * var(--_cs))), 18px);
     margin-top: 4px;
@@ -4226,6 +4258,18 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .wrap.has-clock:not(.kiosk)[data-clock-style="flip"] .cdate,
   .wrap.has-clock:not(.kiosk)[data-clock-style="analog"] .cdate { margin-top: 6px; }
 }
+/* swap_clock: the clock sits under the title on the start side, as on the wall panel, and the
+   weather block takes the other side at every width, scrubbing included. With the title above
+   it, the clock is sized against the overlay less the title's 36px and the row gap. The .overlay
+   step outranks the container query rules above. */
+.wrap.swap.has-clock:not(.kiosk) .overlay { grid-template-columns: auto minmax(0, 1fr); }
+.wrap.swap.has-clock:not(.kiosk) .overlay > .top { grid-column: 1 / -1; grid-row: 1; }
+.wrap.swap.has-clock:not(.kiosk) .overlay > .clock {
+  --_oh: calc(var(--cw-overlay-h, 140px) - 40px);
+  grid-column: 1; grid-row: 2; align-self: end; align-items: flex-start; text-align: start;
+}
+.wrap.swap.has-clock:not(.kiosk) .overlay > .main { grid-column: 2; grid-row: 2; align-self: end; justify-content: flex-end; margin-top: 0; }
+.wrap.swap.has-clock:not(.kiosk) .cstack { justify-items: start; }
 
 /* Wall panel layout (kiosk) */
 /* Wrapper elements are transparent to layout in standard card mode. */
@@ -4794,6 +4838,7 @@ class CieloWeatherCard extends HTMLElement {
     this.toggleAttribute("kiosk", this._kiosk);
     this._els.wrap.classList.toggle("kiosk", this._kiosk);
     this._els.wrap.classList.toggle("has-clock", this._showClock);
+    this._els.wrap.classList.toggle("swap", c.swap_clock === true);
     if (this._els.wrap.dataset.clockStyle !== c.clock_style) this._flipH = this._flipM = null;
     this._els.wrap.dataset.clockStyle = c.clock_style;
     this._els.wrap.dataset.clockSize = c.clock_size;
@@ -6252,6 +6297,7 @@ function editorSchema(hass, config) {
                   { name: "clock_size", selector: { select: { mode: "dropdown", options: opt("clock_size", CLOCK_SIZES) } } },
                 ],
               },
+              ...(kiosk ? [] : [{ name: "swap_clock", selector: { boolean: {} } }]),
             ]
           : []),
         ...(kiosk

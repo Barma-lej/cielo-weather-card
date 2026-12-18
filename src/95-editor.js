@@ -51,6 +51,7 @@ function editorSchema(hass, config) {
                   { name: "clock_size", selector: { select: { mode: "dropdown", options: opt("clock_size", CLOCK_SIZES) } } },
                 ],
               },
+              ...(kiosk ? [] : [{ name: "swap_clock", selector: { boolean: {} } }]),
             ]
           : []),
         ...(kiosk

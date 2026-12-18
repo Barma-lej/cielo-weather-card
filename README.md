@@ -104,6 +104,7 @@ entity: weather.home
 | `show_clock` | `true` (`kiosk`), `false` (`card`) | Clock and date overlay over the sky. |
 | `clock_style` | `minimal` | Clock face style: `minimal`, `stack`, `flip`, or `analog`. |
 | `clock_size` | `medium` | Clock scale: `small`, `medium`, `large`, or `xlarge` (also overridable via `--cw-clock-scale`). |
+| `swap_clock` | `false` | Card only: puts the clock on the left under the name, as on the wall panel, and the temperature on the right. |
 | `weather_position` | `bottom` | Wall panel only: where the temperature, condition and highs and lows sit. `bottom` keeps them by the clock, `top` moves them to the top right corner, opposite the name. |
 | `show_metrics` | `true` | Frosted metric badges anchored along the lower horizon. |
 | `metrics` | `wind`, `humidity`, `precipitation`, `uv_index`, `pressure` | Ordered badge list. Also accepts `feels_like`, `wind_gust`, `visibility`, `dew_point`, `cloud_coverage`, `sunrise`, and `sunset`. |
