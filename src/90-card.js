@@ -1992,8 +1992,8 @@ class CieloWeatherCard extends HTMLElement {
     this._layout();
   }
 
-  // Creates or disposes the EpicSky layer to match quality "epic" (WebGL only). A layer that
-  // fails to start, or that the watchdog drops, stays off until the quality option changes.
+  // Creates or disposes the EpicSky layer to match quality "epic" (hardware WebGL only). A layer
+  // that fails to start stays off until the quality option changes.
   _syncEpic() {
     const want = this._config?.quality === "epic" && !this._epicOff && this._renderer && !this._renderer.software;
     if (!want) {
@@ -2240,13 +2240,13 @@ class CieloWeatherCard extends HTMLElement {
     this._frame(Math.min(elapsed / 1000, 0.1), false);
   }
 
-  // EMA frame-time watchdog for quality "auto", "cinema" and "epic": steps down from medium to
-  // low, lite, and still frames (or drops cinema or epic once to high) when frame times exceed
-  // budget for >3 s.
+  // EMA frame-time watchdog for quality "auto" and "cinema": steps down from medium to low,
+  // lite, and still frames (or drops cinema once to high) when frame times exceed budget for >3 s.
+  // Epic is never stepped down: it is an explicit choice, and a stuttering sky is the cue to pick
+  // another tier.
   _watchPerf(elapsed, minDt) {
-    const tier = this._renderer.quality;
-    const heavy = tier === "cinema" || tier === "epic";
-    if (this._config.quality && this._config.quality !== "auto" && !heavy) return;
+    const cinema = this._renderer.quality === "cinema";
+    if (this._config.quality && this._config.quality !== "auto" && !cinema) return;
     const p = this._perf;
     p.ema = p.ema ? p.ema * 0.92 + elapsed * 0.08 : elapsed;
     if (p.ema > minDt * 1.7 && elapsed < 500) p.slowFor += elapsed;
@@ -2254,12 +2254,8 @@ class CieloWeatherCard extends HTMLElement {
     if (p.slowFor > 3000) {
       p.ema = 0;
       p.slowFor = 0;
-      if (heavy) {
-        if (tier === "cinema") this._cinemaOff = true;
-        else {
-          this._epicOff = true;
-          this._syncEpic();
-        }
+      if (cinema) {
+        this._cinemaOff = true;
         this._renderer.setQuality("high");
         this._layout();
         return;
