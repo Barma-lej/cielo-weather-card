@@ -38,7 +38,7 @@ Below the horizon sit key weather metrics, a smooth temperature curve, and a mul
 - **Dashboard and wall layouts** fitting Sections and Masonry grids cleanly, or expanding into a full-screen kiosk display.
 - **Rendering tiers for every device**, from a featherweight sky for older tablets to volumetric clouds and a dedicated cloud engine.
 - **Built-in visual editor and accessibility** with full keyboard navigation and screen reader labels.
-- **Thirteen languages out of the box** in English, Italiano, Deutsch, Français, Español, Português, Čeština, Norsk, Magyar, Polski, Nederlands, Dansk, and עברית.
+- **Fourteen languages out of the box** in English, Italiano, Deutsch, Français, Español, Português, Čeština, Norsk, Magyar, Polski, Nederlands, Dansk, Svenska, and עברית.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/wall-dark.svg">
