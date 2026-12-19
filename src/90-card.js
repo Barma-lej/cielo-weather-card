@@ -274,21 +274,21 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .wrap.has-clock:not(.kiosk) .clock { --_oh: var(--cw-overlay-h, 140px); grid-column: 2; grid-row: 1; align-self: start; align-items: flex-end; text-align: end; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), 0 0 18px rgba(0, 0, 0, 0.26); }
 .wrap.veil .overlay, .wrap.veil.has-clock:not(.kiosk) .clock { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 26px rgba(0, 0, 0, 0.32); }
 .wrap.has-clock:not(.kiosk) .ctime {
-  font-size: min(calc(32px * var(--_cs)), calc(var(--_oh) * 0.38));
-  font-size: min(calc(clamp(24px, 7.5cqw, 36px) * var(--_cs)), calc(var(--_oh) * 0.38));
+  font-size: min(calc(32px * var(--_cs)), var(--_tcap, calc(var(--_oh) * 0.38)));
+  font-size: min(calc(clamp(24px, 7.5cqw, 36px) * var(--_cs)), var(--_tcap, calc(var(--_oh) * 0.38)));
   font-weight: var(--ha-font-weight-light, 300); letter-spacing: -0.03em;
 }
 .wrap.has-clock:not(.kiosk) .cper { font-size: 0.38em; margin-left: 0.24em; opacity: 0.9; }
 .wrap.has-clock:not(.kiosk) .cstack {
   justify-items: end;
-  font-size: min(calc(24px * var(--_cs)), calc(var(--_oh) * 0.22));
-  font-size: min(calc(clamp(19px, 6cqw, 25px) * var(--_cs)), calc(var(--_oh) * 0.22));
+  font-size: min(calc(24px * var(--_cs)), var(--_scap, calc(var(--_oh) * 0.22)));
+  font-size: min(calc(clamp(19px, 6cqw, 25px) * var(--_cs)), var(--_scap, calc(var(--_oh) * 0.22)));
 }
 .wrap.has-clock:not(.kiosk) .cflip {
-  font-size: min(calc(22px * var(--_cs)), calc(var(--_oh) * 0.27));
-  font-size: min(calc(clamp(17px, 5.2cqw, 25px) * var(--_cs)), calc(var(--_oh) * 0.27));
+  font-size: min(calc(22px * var(--_cs)), var(--_fcap, calc(var(--_oh) * 0.27)));
+  font-size: min(calc(clamp(17px, 5.2cqw, 25px) * var(--_cs)), var(--_fcap, calc(var(--_oh) * 0.27)));
 }
-.wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(46px * var(--_cs)), calc(var(--_oh) * 0.44)); }
+.wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(46px * var(--_cs)), var(--_dcap, calc(var(--_oh) * 0.44))); }
 .wrap.has-clock:not(.kiosk) .cdate {
   font-size: clamp(11px, calc(12px * (0.7 + 0.3 * var(--_cs))), 16px);
   line-height: 1.25; margin-top: 3px; opacity: 0.9;
@@ -303,23 +303,23 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .wrap.has-clock:not(.kiosk)[data-clock-style="analog"] .clock { grid-row: 1 / -1; align-self: end; }
   .wrap.has-clock:not(.kiosk)[data-clock-style="analog"] .clock { align-items: center; text-align: center; }
   .wrap.has-clock:not(.kiosk) .cstack {
-    font-size: min(calc(clamp(30px, 8.8cqw, 42px) * var(--_cs)), calc((var(--_oh) - 22px) * 0.52));
+    font-size: min(calc(clamp(30px, 8.8cqw, 42px) * var(--_cs)), var(--_scap, calc((var(--_oh) - 22px) * 0.52)));
   }
-  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(76px * var(--_cs)), 24cqw, calc(var(--_oh) - 24px)); }
+  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(76px * var(--_cs)), 24cqw, var(--_dcap, calc(var(--_oh) - 24px))); }
 }
 @container (min-width: 520px) {
   .wrap.has-clock:not(.kiosk):not(.scrubbing) .main { grid-column: 1; align-self: end; margin-top: 0; }
   .wrap.has-clock:not(.kiosk) .clock { grid-row: 1 / -1; align-self: end; }
   .wrap.has-clock:not(.kiosk) .ctime {
-    font-size: min(calc(clamp(32px, 7.5cqw, 46px) * var(--_cs)), calc(var(--_oh) * 0.62));
+    font-size: min(calc(clamp(32px, 7.5cqw, 46px) * var(--_cs)), var(--_tcap, calc(var(--_oh) * 0.62)));
   }
   .wrap.has-clock:not(.kiosk) .cstack {
-    font-size: min(calc(clamp(36px, 7.6cqw, 48px) * var(--_cs)), calc((var(--_oh) - 24px) * 0.54));
+    font-size: min(calc(clamp(36px, 7.6cqw, 48px) * var(--_cs)), var(--_scap, calc((var(--_oh) - 24px) * 0.54)));
   }
   .wrap.has-clock:not(.kiosk) .cflip {
-    font-size: min(calc(clamp(24px, 5.8cqw, 36px) * var(--_cs)), calc(var(--_oh) * 0.42));
+    font-size: min(calc(clamp(24px, 5.8cqw, 36px) * var(--_cs)), var(--_fcap, calc(var(--_oh) * 0.42)));
   }
-  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(86px * var(--_cs)), 24cqw, calc(var(--_oh) - 24px)); }
+  .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(86px * var(--_cs)), 24cqw, var(--_dcap, calc(var(--_oh) - 24px))); }
   .wrap.has-clock:not(.kiosk) .cdate {
     font-size: clamp(12px, calc(13px * (0.7 + 0.3 * var(--_cs))), 18px);
     margin-top: 4px;
@@ -329,12 +329,18 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 /* swap_clock: the clock sits under the title on the start side, as on the wall panel, and the
    weather block takes the other side at every width, scrubbing included. With the title above
-   it, the clock is sized against the overlay less the title's 36px and the row gap. The .overlay
-   step outranks the container query rules above. */
+   it, the clock is sized against the overlay less the title's 36px and the row gap. The clock
+   has that whole row to itself, so each face is capped by its own height in em once 26px are
+   kept for the date, instead of by the shares the shared rows above use, and clock_size can
+   take it as large as the row allows. The .overlay step outranks the container query rules above. */
 .wrap.swap.has-clock:not(.kiosk) .overlay { grid-template-columns: auto minmax(0, 1fr); }
 .wrap.swap.has-clock:not(.kiosk) .overlay > .top { grid-column: 1 / -1; grid-row: 1; }
 .wrap.swap.has-clock:not(.kiosk) .overlay > .clock {
   --_oh: calc(var(--cw-overlay-h, 140px) - 40px);
+  --_tcap: calc((var(--_oh) - 26px) / 0.95);
+  --_scap: calc((var(--_oh) - 26px) / 1.68);
+  --_fcap: calc((var(--_oh) - 26px) / 1.44);
+  --_dcap: calc(var(--_oh) - 26px);
   grid-column: 1; grid-row: 2; align-self: end; align-items: flex-start; text-align: start;
 }
 .wrap.swap.has-clock:not(.kiosk) .overlay > .main { grid-column: 2; grid-row: 2; align-self: end; justify-content: flex-end; margin-top: 0; }
