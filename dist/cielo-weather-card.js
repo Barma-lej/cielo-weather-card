@@ -128,6 +128,7 @@ const STRINGS = {
     quality_high: "High",
     quality_cinema: "Cinema (powerful devices)",
     helper_name: "Leave blank to use the weather entity's name.",
+    helper_metrics: "Only metrics provided by the selected weather entity are shown.",
     helper_quality: "Automatic adapts rendering detail to keep motion smooth on every device.",
     helper_animations: "When disabled, Cielo renders a crisp still frame refreshed every minute.",
     helper_parallax: "Subtly shifts the landscape layers as your pointer moves across the sky.",
@@ -229,6 +230,7 @@ const STRINGS = {
     quality_high: "Alta",
     quality_cinema: "Cinema (dispositivi potenti)",
     helper_name: "Lascia vuoto per usare il nome dell'entità meteo.",
+    helper_metrics: "Vengono mostrate solo le metriche fornite dall'entità meteo selezionata.",
     helper_quality: "Automatica adatta il dettaglio grafico per mantenere la fluidità su ogni dispositivo.",
     helper_animations: "Se disattivate, il cielo resta fisso in un fotogramma nitido aggiornato ogni minuto.",
     helper_parallax: "Muove delicatamente i piani del paesaggio mentre il puntatore attraversa il cielo.",
@@ -330,6 +332,7 @@ const STRINGS = {
     quality_high: "Hoch",
     quality_cinema: "Kino (leistungsstarke Geräte)",
     helper_name: "Leer lassen, um den Namen der Wetter-Entität zu verwenden.",
+    helper_metrics: "Es werden nur Messwerte angezeigt, die von der ausgewählten Wetter-Entität bereitgestellt werden.",
     helper_quality: "Automatisch passt die Detailstufe an, damit der Himmel auf jedem Gerät flüssig bleibt.",
     helper_animations: "Im ausgeschalteten Zustand zeigt Cielo ein klares Standbild, das jede Minute aktualisiert wird.",
     helper_parallax: "Bewegt die Landschaftsebenen sanft mit, wenn der Zeiger über den Himmel fährt.",
@@ -431,6 +434,7 @@ const STRINGS = {
     quality_high: "Élevée",
     quality_cinema: "Cinéma (appareils puissants)",
     helper_name: "Laissez vide pour reprendre le nom de l'entité météo.",
+    helper_metrics: "Seuls les indicateurs fournis par l'entité météo sélectionnée sont affichés.",
     helper_quality: "Automatique ajuste le niveau de détail pour préserver la fluidité sur chaque appareil.",
     helper_animations: "Une fois désactivées, Cielo affiche une image fixe nette actualisée chaque minute.",
     helper_parallax: "Déplace subtilement les plans du paysage au passage du pointeur sur le ciel.",
@@ -532,6 +536,7 @@ const STRINGS = {
     quality_high: "Alta",
     quality_cinema: "Cine (dispositivos potentes)",
     helper_name: "Déjalo vacío para usar el nombre de la entidad meteorológica.",
+    helper_metrics: "Solo se muestran las métricas proporcionadas por la entidad meteorológica seleccionada.",
     helper_quality: "Automática ajusta el detalle gráfico para mantener la fluidez en cualquier dispositivo.",
     helper_animations: "Cuando están desactivadas, Cielo muestra una imagen fija nítida actualizada cada minuto.",
     helper_parallax: "Desplaza con suavidad los planos del paisaje al mover el puntero sobre el cielo.",
@@ -633,6 +638,7 @@ const STRINGS = {
     quality_high: "Vysoká",
     quality_cinema: "Kino (výkonná zařízení)",
     helper_name: "Ponechte prázdné, chcete-li použít název entity počasí.",
+    helper_metrics: "Zobrazí se pouze údaje, které poskytuje vybraná entita počasí.",
     helper_quality: "Automatická úroveň přizpůsobí detail vykreslování tak, aby pohyb zůstal plynulý na každém zařízení.",
     helper_animations: "Když jsou vypnuté, Cielo zobrazí ostrý statický snímek obnovovaný každou minutu.",
     helper_parallax: "Při pohybu ukazatele po obloze se vrstvy krajiny jemně posouvají.",
@@ -734,6 +740,7 @@ const STRINGS = {
     quality_high: "Høy",
     quality_cinema: "Kino (kraftige enheter)",
     helper_name: "La stå tomt for å bruke navnet til værentiteten.",
+    helper_metrics: "Bare målinger som leveres av den valgte værentiteten vises.",
     helper_quality: "Automatisk tilpasser detaljnivået slik at bevegelsen forblir jevn på alle enheter.",
     helper_animations: "Når dette er av, viser Cielo et skarpt stillbilde som oppdateres hvert minutt.",
     helper_parallax: "Skyver landskapslagene forsiktig når pekeren beveger seg over himmelen.",
@@ -835,6 +842,7 @@ const STRINGS = {
     quality_high: "Hög",
     quality_cinema: "Cinema (kraftfulla enheter)",
     helper_name: "Lämna tomt för att använda väderentitetens namn.",
+    helper_metrics: "Endast mätvärden som tillhandahålls av den valda väderentiteten visas.",
     helper_quality: "Automatisk anpassar renderingsdetaljerna så att rörelserna förblir jämna på alla enheter.",
     helper_animations: "När den är avstängd visar Cielo en skarp stillbild som uppdateras varje minut.",
     helper_parallax: "Förskjuter landskapslagren försiktigt när pekaren rör sig över himlen.",
@@ -936,6 +944,7 @@ const STRINGS = {
     quality_high: "Високо",
     quality_cinema: "Кино (за мощни устройства)",
     helper_name: "Оставете празно, за да се използва името на обекта за времето.",
+    helper_metrics: "Показват се само показателите, предоставени от избрания обект за времето.",
     helper_quality: "Автоматичният режим настройва детайлността, така че движението да е плавно на всяко устройство.",
     helper_animations: "Когато са изключени, Cielo показва ясен неподвижен кадър, който се обновява всяка минута.",
     helper_parallax: "Леко измества слоевете на пейзажа, докато показалецът се движи по небето.",
@@ -1037,6 +1046,7 @@ const STRINGS = {
     quality_high: "Magas",
     quality_cinema: "Mozi (nagy teljesítményű eszközökhöz)",
     helper_name: "Hagyd üresen az időjárási entitás nevének használatához.",
+    helper_metrics: "Csak a kiválasztott időjárási entitás által biztosított adatok jelennek meg.",
     helper_quality: "Az automatikus beállítás a megjelenítés részletességét az eszköz teljesítményéhez igazítja a folyamatos animáció érdekében.",
     helper_animations: "Kikapcsolt állapotban a Cielo percenként frissülő, éles állóképet jelenít meg.",
     helper_parallax: "Az egérmutató mozgásakor finoman elmozdítja a tájkép rétegeit.",
@@ -1138,6 +1148,7 @@ const STRINGS = {
     quality_high: "Wysoka",
     quality_cinema: "Kinowa (wydajne urządzenia)",
     helper_name: "Pozostaw to pole puste, aby użyć nazwy encji pogodowej.",
+    helper_metrics: "Wyświetlane są tylko parametry udostępniane przez wybraną encję pogodową.",
     helper_quality: "W trybie automatycznym Cielo dostosowuje poziom szczegółów, aby zachować płynność animacji na każdym urządzeniu.",
     helper_animations: "Po wyłączeniu animacji Cielo wyświetla nieruchomy obraz odświeżany co minutę.",
     helper_parallax: "Warstwy krajobrazu delikatnie przesuwają się wraz z ruchem wskaźnika po niebie.",
@@ -1239,6 +1250,7 @@ const STRINGS = {
     quality_high: "Hoog",
     quality_cinema: "Bioscoop (krachtige apparaten)",
     helper_name: "Laat leeg om de naam van de weerentiteit te gebruiken.",
+    helper_metrics: "Alleen meetwaarden die door de geselecteerde weerentiteit worden geleverd, worden weergegeven.",
     helper_quality: "Automatisch past het detailniveau aan zodat de beweging op elk apparaat vloeiend blijft.",
     helper_animations: "Uitgeschakeld toont Cielo een scherp stilstaand beeld dat elke minuut wordt ververst.",
     helper_parallax: "Verschuift de landschapslagen subtiel terwijl de aanwijzer over de lucht beweegt.",
@@ -1340,6 +1352,7 @@ const STRINGS = {
     quality_high: "Høj",
     quality_cinema: "Biograf (kraftige enheder)",
     helper_name: "Lad feltet stå tomt for at bruge vejrentitetens navn.",
+    helper_metrics: "Kun målinger, der leveres af den valgte vejrentitet, vises.",
     helper_quality: "Automatisk tilpasser detaljeniveauet, så bevægelserne forbliver jævne på alle enheder.",
     helper_animations: "Når animationer er slået fra, viser Cielo et skarpt stillbillede, der opdateres hvert minut.",
     helper_parallax: "Forskyder landskabslagene let, når markøren bevæger sig hen over himlen.",
@@ -1441,6 +1454,7 @@ const STRINGS = {
     quality_high: "גבוהה",
     quality_cinema: "קולנועית (מכשירים חזקים)",
     helper_name: "השאירו ריק כדי להשתמש בשם של ישות מזג האוויר.",
+    helper_metrics: "מוצגים רק מדדים המסופקים על ידי ישות מזג האוויר שנבחרה.",
     helper_quality: "במצב אוטומטי רמת הפירוט מותאמת כדי לשמור על תנועה חלקה בכל מכשיר.",
     helper_animations: "כשהאנימציות כבויות, Cielo מציג תמונה סטטית חדה שמתעדכנת כל דקה.",
     helper_parallax: "מזיז בעדינות את שכבות הנוף כשהסמן נע על פני השמיים.",
@@ -1542,6 +1556,7 @@ const STRINGS = {
     quality_high: "Alta",
     quality_cinema: "Cinema (dispositivos potentes)",
     helper_name: "Deixe em branco para usar o nome da entidade meteorológica.",
+    helper_metrics: "Apenas as métricas fornecidas pela entidade meteorológica selecionada são apresentadas.",
     helper_quality: "Automática adapta o detalhe gráfico para manter a fluidez em qualquer dispositivo.",
     helper_animations: "Quando desativadas, o Cielo mostra uma imagem fixa nítida, atualizada a cada minuto.",
     helper_parallax: "Desloca suavemente as camadas da paisagem quando o ponteiro passa pelo céu.",
@@ -1643,6 +1658,7 @@ const STRINGS = {
     quality_high: "สูง",
     quality_cinema: "Cinema (อุปกรณ์แรง)",
     helper_name: "เว้นว่างไว้เพื่อใช้ชื่อของเอนทิตีสภาพอากาศ",
+    helper_metrics: "จะแสดงเฉพาะค่าตรวจวัดที่เอนทิตีสภาพอากาศที่เลือกส่งมาเท่านั้น",
     helper_quality: "โหมดอัตโนมัติปรับรายละเอียดการแสดงผลให้ภาพเคลื่อนไหวลื่นไหลบนทุกอุปกรณ์",
     helper_animations: "เมื่อปิดใช้งาน Cielo จะแสดงภาพนิ่งที่คมชัดและอัปเดตทุกนาที",
     helper_parallax: "เลื่อนชั้นทิวทัศน์เล็กน้อยเมื่อตัวชี้เคลื่อนผ่านท้องฟ้า",
@@ -1744,6 +1760,7 @@ const STRINGS = {
     quality_high: "Υψηλή",
     quality_cinema: "Κινηματογραφική (ισχυρές συσκευές)",
     helper_name: "Αφήστε το κενό για να χρησιμοποιηθεί το όνομα της οντότητας καιρού.",
+    helper_metrics: "Εμφανίζονται μόνο οι μετρήσεις που παρέχονται από την επιλεγμένη οντότητα καιρού.",
     helper_quality: "Η αυτόματη ρύθμιση προσαρμόζει το επίπεδο λεπτομέρειας ώστε η κίνηση να είναι ομαλή σε κάθε συσκευή.",
     helper_animations: "Όταν είναι απενεργοποιημένα, το Cielo εμφανίζει μια καθαρή στατική εικόνα που ανανεώνεται κάθε λεπτό.",
     helper_parallax: "Μετακινεί διακριτικά τα επίπεδα του τοπίου καθώς ο δείκτης κινείται στον ουρανό.",
@@ -3622,7 +3639,7 @@ class SkyRenderer {
   }
 
   resize(cssW, cssH) {
-    if (this.failed) return;
+    if (this.failed) return false;
     const q = QUALITY[this.quality] || QUALITY.medium;
     const dpr = Math.min(window.devicePixelRatio || 1, q.dpr || 2);
     const w = Math.max(1, Math.round(cssW * dpr * q.scale));
@@ -3632,7 +3649,9 @@ class SkyRenderer {
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
+      return true;
     }
+    return false;
   }
 
   _uniforms(u, s, v, w, h) {
@@ -3715,7 +3734,9 @@ class SkyRenderer {
     this._uniforms(u, s, v, cw, ch);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, cw, ch);
-    const passes = v.snap ? 8 : 1;
+    // Average 4 passes on a fresh history buffer so initial and post-resize frames are clean.
+    const passes = v.snap ? 8 : fresh ? 4 : 1;
+    const avg = v.snap || fresh;
     for (let i = 0; i < passes; i++) {
       const src = this.hist[this.histIdx];
       const dst = this.hist[1 - this.histIdx];
@@ -3732,7 +3753,7 @@ class SkyRenderer {
       if (u.uFrame) gl.uniform1f(u.uFrame, this._frameNo % 64);
       gl.uniform2f(u.uWindDelta, i ? 0 : dw[0], i ? 0 : dw[1]);
       gl.uniform2f(u.uPrevPar, (i ? v.par : pp)[0], (i ? v.par : pp)[1]);
-      gl.uniform1f(u.uBlend, i === 0 && fresh ? 0 : v.snap ? i / (i + 1) : histWeight);
+      gl.uniform1f(u.uBlend, i === 0 && fresh ? 0 : avg ? i / (i + 1) : histWeight);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       this.histIdx = 1 - this.histIdx;
     }
@@ -3746,11 +3767,12 @@ class SkyRenderer {
   // Uploads smoothed sky state `s` and per-frame view/animation state `v`, then renders.
   draw(s, v) {
     const gl = this.gl;
-    if (this.failed || this.lost || !gl || !this.program || gl.isContextLost()) return;
+    if (this.failed || this.lost || !gl || !this.program || gl.isContextLost()) return false;
     const w = this.canvas.width;
     const h = this.canvas.height;
+    if (w <= 0 || h <= 0) return false;
     if (this.cloud && this._drawClouds(s, v, w, h) === false) {
-      if (this.failed || !this.program) return;
+      if (this.failed || !this.program) return false;
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
@@ -3769,6 +3791,7 @@ class SkyRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return true;
   }
 
   dispose() {
@@ -4159,9 +4182,9 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .scrim::after {
   content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0;
   background: linear-gradient(to bottom, rgba(8, 14, 26, 0.34), rgba(8, 14, 26, 0.12) 46%, rgba(8, 14, 26, 0.12) 58%, rgba(8, 14, 26, 0.3));
-  transition: opacity 1200ms ease;
 }
-.wrap.veil .scrim::after { opacity: var(--cw-veil, 1); }
+.wrap.veil-ready .scrim::after { transition: opacity 1200ms ease; }
+.wrap.veil .scrim::after { opacity: var(--cw-veil, 0); }
 .scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; background: radial-gradient(130% 100% at 0% 0%, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 62%); }
 .overlay {
   position: absolute; top: 0; right: 0; bottom: 0; left: 0; box-sizing: border-box;
@@ -4267,6 +4290,9 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 /* Daily forecast strip */
 .daily { display: flex; gap: var(--ha-space-1, 4px); padding: var(--ha-space-1, 4px) var(--ha-space-3, 12px) var(--ha-space-3, 12px); overflow-x: auto; scrollbar-width: none; }
 .daily::-webkit-scrollbar { display: none; }
+/* Hold expected forecast height while initial WebSocket subscriptions are in flight. */
+.wrap.loading-forecast .graph:empty { min-height: 160px; }
+.wrap.loading-forecast .daily:empty { min-height: 172px; }
 /* Without the hourly graph the days sit right under the sky, so they get the same room above
    as below. The wall panel's own padding already does this. */
 .wrap:not(.kiosk) .hourly[hidden] + .daily { padding-top: var(--ha-space-3, 12px); }
@@ -4426,7 +4452,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(46px * var(--_cs)), var(--_dcap, calc(var(--_oh) * 0.44))); }
 .wrap.has-clock:not(.kiosk) .cdate {
-  font-size: clamp(11px, calc(12px * (0.7 + 0.3 * var(--_cs))), 16px);
+  font-size: calc(12px * var(--cw-date-scale, 1));
   line-height: 1.25; margin-top: 3px; opacity: 0.9;
 }
 .wrap.has-clock:not(.kiosk)[data-clock-style="flip"] .cdate,
@@ -4457,7 +4483,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   }
   .wrap.has-clock:not(.kiosk) .canalog { --_dial: min(calc(86px * var(--_cs)), 24cqw, var(--_dcap, calc(var(--_oh) - 24px))); }
   .wrap.has-clock:not(.kiosk) .cdate {
-    font-size: clamp(12px, calc(13px * (0.7 + 0.3 * var(--_cs))), 18px);
+    font-size: calc(13px * var(--cw-date-scale, 1));
     margin-top: 4px;
   }
   .wrap.has-clock:not(.kiosk)[data-clock-style="flip"] .cdate,
@@ -4522,8 +4548,8 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   --_dial: min(clamp(calc(84px * var(--_cs)), calc(15vw * var(--_cs)), calc(200px * var(--_cs))), calc(var(--cw-sky-free, 420px) * 0.68));
 }
 .kiosk .cdate {
-  font-size: min(clamp(15px, calc(2.3vw * (0.65 + 0.35 * var(--_cs))), calc(32px * (0.65 + 0.35 * var(--_cs)))), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
-  font-size: min(clamp(15px, calc(2.3cqw * (0.65 + 0.35 * var(--_cs))), calc(32px * (0.65 + 0.35 * var(--_cs)))), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
+  font-size: min(calc(clamp(15px, 2.3vw, 32px) * var(--cw-date-scale, 1)), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
+  font-size: min(calc(clamp(15px, 2.3cqw, 32px) * var(--cw-date-scale, 1)), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
   margin-top: 0.35em;
 }
 .kiosk[data-clock-style="flip"] .cdate,
@@ -4605,8 +4631,8 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 .kiosk.tall .cper { font-size: 0.24em; margin-left: 0.25em; }
 .kiosk.tall .cdate {
-  font-size: min(clamp(15px, calc(4vw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs)))), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
-  font-size: min(clamp(15px, calc(4cqw * (0.65 + 0.35 * var(--_cs))), calc(34px * (0.65 + 0.35 * var(--_cs)))), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
+  font-size: min(calc(clamp(15px, 4vw, 34px) * var(--cw-date-scale, 1)), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
+  font-size: min(calc(clamp(15px, 4cqw, 34px) * var(--cw-date-scale, 1)), max(12px, calc(var(--cw-sky-free, 420px) * 0.2)));
 }
 .kiosk.tall .main { grid-column: 1; grid-row: 4; justify-content: flex-start; margin-top: 0; }
 .kiosk.tall .temp { font-size: clamp(56px, 13vw, 132px); font-size: clamp(56px, 13cqw, 132px); }
@@ -4758,6 +4784,10 @@ const IDLE_RESET_MS = 45000;
 // contexts safely below mobile browser limits (8 on Chrome Android, 16 on desktop).
 const ACTIVE_GL = new Set();
 
+// Connection-scoped forecast cache so view switches and editor previews render complete on frame 1.
+const FORECAST_CACHE = new WeakMap();
+const FORECAST_CACHE_TTL = 15 * 60000;
+
 function maxGlContexts() {
   const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
   const coarse = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
@@ -4848,6 +4878,11 @@ class CieloWeatherCard extends HTMLElement {
     if (prevEntity !== this._config.entity) {
       this._sel = this._hover = this._dayKey = null;
       this._forecast = { hourly: null, daily: null, twice_daily: null };
+      this._pendingForecasts = null;
+      clearTimeout(this._forecastTimer);
+      clearTimeout(this._forecastFailTimer);
+      this._forecastTimer = 0;
+      this._forecastFailTimer = 0;
       this._dataVersion++;
       this._subKey = null;
     }
@@ -4897,11 +4932,11 @@ class CieloWeatherCard extends HTMLElement {
   _attach() {
     if (!this._ro) {
       this._ro = new ResizeObserver(() => {
-        this._layout();
+        const painted = this._layout();
         for (const el of this._scrollers || []) this._edges(el);
         this._renderGraph();
         this._updateCursor(this._lastFocus);
-        this._requestStill();
+        if (!painted) this._requestStill();
       });
     }
     this._ro.observe(this._els.card);
@@ -4910,6 +4945,13 @@ class CieloWeatherCard extends HTMLElement {
     // room the clock can have above the deck.
     this._ro.observe(this._els.main);
     this._ro.observe(this._els.clock);
+    document.addEventListener("visibilitychange", this._onVisibility);
+    this._scheduleMinute();
+    if (this._hass) {
+      this._maybeSubscribe();
+      this._updateAll();
+    }
+    this._layout(true);
     if ("IntersectionObserver" in window) {
       this._visible = null;
       if (!this._io) {
@@ -4929,13 +4971,6 @@ class CieloWeatherCard extends HTMLElement {
       this._visible = true;
       this._ensureRenderer();
     }
-    document.addEventListener("visibilitychange", this._onVisibility);
-    this._scheduleMinute();
-    if (this._hass) {
-      this._maybeSubscribe();
-      this._updateAll();
-    }
-    this._layout();
     this._startLoop();
   }
 
@@ -5218,10 +5253,59 @@ class CieloWeatherCard extends HTMLElement {
 
   // Forecast WebSocket subscriptions
 
+  _hasForecastData() {
+    const f = this._forecast;
+    return Boolean((f.hourly && f.hourly.length) || (f.daily && f.daily.length) || (f.twice_daily && f.twice_daily.length));
+  }
+
+  _awaitingForecast() {
+    return Boolean(this._pendingForecasts && this._pendingForecasts.size > 0);
+  }
+
+  _seedForecastCache() {
+    const conn = this._hass?.connection;
+    const id = this._config?.entity;
+    if (!conn || !id || this._hasForecastData()) return;
+    const map = FORECAST_CACHE.get(conn);
+    const hit = map && map.get(id);
+    if (!hit || Date.now() - hit.at > FORECAST_CACHE_TTL) return;
+    if (hit.hourly) this._forecast.hourly = hit.hourly;
+    if (hit.daily) this._forecast.daily = hit.daily;
+    if (hit.twice_daily) this._forecast.twice_daily = hit.twice_daily;
+    this._dataVersion++;
+  }
+
+  _cacheForecast(conn, id, type, list) {
+    if (!conn || !id) return;
+    let map = FORECAST_CACHE.get(conn);
+    if (!map) {
+      map = new Map();
+      FORECAST_CACHE.set(conn, map);
+    }
+    let entry = map.get(id);
+    if (!entry) {
+      entry = { hourly: null, daily: null, twice_daily: null, at: 0 };
+      map.set(id, entry);
+      if (map.size > 30) map.delete(map.keys().next().value);
+    }
+    entry[type] = list;
+    entry.at = Date.now();
+  }
+
+  _clearPendingForecasts() {
+    clearTimeout(this._forecastTimer);
+    clearTimeout(this._forecastFailTimer);
+    this._forecastTimer = 0;
+    this._forecastFailTimer = 0;
+    this._pendingForecasts = null;
+  }
+
   _maybeSubscribe(old) {
     const hass = this._hass;
     const id = this._config?.entity;
-    if (!hass || !id || !this._connected) return;
+    if (!hass || !id) return;
+    this._seedForecastCache();
+    if (!this._connected) return;
     const so = hass.states[id];
     if (!so) return;
     const key = `${id}|${so.attributes.supported_features}`;
@@ -5241,13 +5325,40 @@ class CieloWeatherCard extends HTMLElement {
     // can populate the forecast curve and/or daily strip.
     if ((feat & 4) && (!(feat & 2) || !(feat & 1))) types.push("twice_daily");
     const token = ++this._subToken;
+    const legacy = Array.isArray(so.attributes.forecast) && so.attributes.forecast.length > 0;
+    if (types.length && !this._hasForecastData() && !legacy) {
+      this._pendingForecasts = new Set(types);
+      // Failsafe so slow or non-responding integrations never keep placeholder height open.
+      this._forecastFailTimer = setTimeout(() => {
+        if (token !== this._subToken) return;
+        this._clearPendingForecasts();
+        this._updateAll();
+      }, 1500);
+    }
     for (const type of types) {
       hass.connection
         .subscribeMessage(
           (msg) => {
             if (token !== this._subToken) return;
-            this._forecast[type] = normalizeForecast(msg?.forecast);
+            const list = normalizeForecast(msg?.forecast);
+            this._forecast[type] = list;
+            this._cacheForecast(hass.connection, so.entity_id, type, list);
             this._dataVersion++;
+            if (this._pendingForecasts && this._pendingForecasts.has(type)) {
+              this._pendingForecasts.delete(type);
+              // Coalesce initial multi-stream responses so hourly and daily land in one layout pass.
+              if (this._pendingForecasts.size > 0) {
+                if (!this._forecastTimer) {
+                  this._forecastTimer = setTimeout(() => {
+                    if (token !== this._subToken) return;
+                    this._clearPendingForecasts();
+                    this._updateAll();
+                  }, 80);
+                }
+                return;
+              }
+              this._clearPendingForecasts();
+            }
             this._updateAll();
           },
           { type: "weather/subscribe_forecast", forecast_type: type, entity_id: so.entity_id }
@@ -5256,13 +5367,23 @@ class CieloWeatherCard extends HTMLElement {
           if (token !== this._subToken) Promise.resolve(unsub()).catch(() => {});
           else this._unsubs.push(unsub);
         })
-        .catch((err) => console.warn(`Cielo Weather Card: unable to subscribe to ${type} forecast for ${so.entity_id}`, err?.message || err));
+        .catch((err) => {
+          console.warn(`Cielo Weather Card: unable to subscribe to ${type} forecast for ${so.entity_id}`, err?.message || err);
+          if (token === this._subToken && this._pendingForecasts && this._pendingForecasts.has(type)) {
+            this._pendingForecasts.delete(type);
+            if (this._pendingForecasts.size === 0) {
+              this._clearPendingForecasts();
+              this._updateAll();
+            }
+          }
+        });
     }
   }
 
   _unsubscribe() {
     this._subToken++;
     this._subKey = null;
+    this._clearPendingForecasts();
     for (const u of this._unsubs) {
       try {
         Promise.resolve(u()).catch(() => {});
@@ -5374,6 +5495,10 @@ class CieloWeatherCard extends HTMLElement {
       cur.prob = first.prob;
       if (cur.uv === undefined) cur.uv = first.uv;
       if (cur.cloud === undefined) cur.cloud = first.cloud;
+      if (cur.apparent === undefined) cur.apparent = first.apparent;
+      if (cur.dew === undefined) cur.dew = first.dew;
+      if (cur.gust === undefined) cur.gust = first.gust;
+      if (cur.pressure === undefined) cur.pressure = first.pressure;
     } else if (days[0] && days[0].key === todayKey) {
       cur.prob = days[0].prob;
     }
@@ -5617,6 +5742,7 @@ class CieloWeatherCard extends HTMLElement {
     e.wrap.classList.remove("missing");
     e.alert.hidden = true;
     this._model = this._buildModel();
+    e.wrap.classList.toggle("loading-forecast", this._awaitingForecast());
     this._renderGraph();
     this._renderDaily();
     this._updateFocus();
@@ -5627,8 +5753,10 @@ class CieloWeatherCard extends HTMLElement {
     const f = this._focus();
     this._lastFocus = f;
     this._focusKind = f.kind;
-    this._setSkyTarget(f);
-    if (skyOnly) return;
+    if (skyOnly) {
+      this._setSkyTarget(f);
+      return;
+    }
     const hass = this._hass;
     const m = this._model;
     const e = this._els;
@@ -5670,6 +5798,8 @@ class CieloWeatherCard extends HTMLElement {
     this._updateCursor(f);
     this._markSelectedDay(f.key);
     for (const el of this._scrollers || []) this._edges(el);
+    const needsPaint = this._connected && (this._kiosk || !this._view.w) ? this._layout(true) : false;
+    this._setSkyTarget(f, needsPaint);
   }
 
   _updateClock(f) {
@@ -5854,8 +5984,16 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   _renderGraph() {
-    if (!this._model || !this._config.show_hourly) return;
+    if (!this._model || !this._config.show_hourly || !this._connected) return;
     const e = this._els;
+    if (this._awaitingForecast()) {
+      e.hourly.hidden = false;
+      e.graph.hidden = false;
+      e.graphEmpty.hidden = true;
+      this._graph = null;
+      this._win = null;
+      return;
+    }
     const win = this._graphWindow();
     if (!win) {
       e.hourly.hidden = true;
@@ -5953,7 +6091,7 @@ class CieloWeatherCard extends HTMLElement {
     if (!this._config.show_daily) return;
     const m = this._model;
     const e = this._els;
-    if (!m.days.length) {
+    if (this._awaitingForecast() || !m.days.length) {
       e.daily.innerHTML = "";
       this._dailyHtml = "";
       return;
@@ -6138,7 +6276,8 @@ class CieloWeatherCard extends HTMLElement {
     this._renderer = r;
     ACTIVE_GL.delete(this);
     ACTIVE_GL.add(this);
-    this._els.hero.classList.remove("nogl", "canvas-off");
+    // Keep canvas-off until the first WebGL frame is actually drawn so the canvas never flashes blank.
+    this._els.hero.classList.remove("nogl");
     this._layout();
   }
 
@@ -6195,7 +6334,6 @@ class CieloWeatherCard extends HTMLElement {
       this._noGL();
       return;
     }
-    this._els?.hero.classList.remove("canvas-off");
     this._layout();
     this._requestStill();
     this._startLoop();
@@ -6215,12 +6353,12 @@ class CieloWeatherCard extends HTMLElement {
     this._els.hero.style.background = `linear-gradient(to bottom, ${linCss(s.zenith, k)}, ${linCss(s.horizon, k)} calc(100% - var(--cw-ground) - 20px), ${linCss(s.ridge, k * 0.75)} calc(100% - var(--cw-ground)))`;
   }
 
-  _layout() {
-    if (!this._els) return;
+  _layout(deferPaint) {
+    if (!this._els) return false;
     const hero = this._els.hero;
     const w = hero.clientWidth;
     const h = hero.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h) return false;
     let ground = this._ground;
     // Height of the foreground crest above the bottom edge, in px.
     let crest = ground + 9;
@@ -6255,13 +6393,19 @@ class CieloWeatherCard extends HTMLElement {
     const hMin = -f * range;
     const pxh = range / h;
     const hfov = clamp(range * (w / h), 1.1, 2.9);
-    const changed = Math.abs(hfov - this._view.hfov) > 0.005;
-    this._view = { w, h, hfov, hMin, hMax: hMin + range, front: hMin + crest * pxh };
-    this._renderer?.resize(w, h);
-    if (changed && this._skyInput) {
+    const front = hMin + crest * pxh;
+    const prev = this._view;
+    const hfovChanged = Math.abs(hfov - prev.hfov) > 0.005;
+    const viewChanged = hfovChanged || Math.abs(hMin - prev.hMin) > 0.002 || Math.abs(front - prev.front) > 0.002;
+    this._view = { w, h, hfov, hMin, hMax: hMin + range, front };
+    const resized = Boolean(this._renderer?.resize(w, h));
+    if (hfovChanged && this._skyInput) {
       this._skyInput.hfov = hfov;
       this._skyTarget = buildSkyTarget(this._skyInput);
     }
+    const needsPaint = resized || viewChanged || this._els.hero.classList.contains("canvas-off");
+    if (!deferPaint && needsPaint) return this._paintSync();
+    return needsPaint;
   }
 
   // The clock is sized from the sky left above the deck. On short skies the clock and the
@@ -6294,7 +6438,7 @@ class CieloWeatherCard extends HTMLElement {
     apply(lo);
   }
 
-  _setSkyTarget(f) {
+  _setSkyTarget(f, forcePaint) {
     const m = this._model;
     const v = f.v;
     let cond = v.cond;
@@ -6317,12 +6461,25 @@ class CieloWeatherCard extends HTMLElement {
     // Scale readability veil with daylight using the sky model's twilight transition (-4 deg to -13 deg).
     const veil = (1 - smooth(-4, -13, this._skyTarget.altDeg)).toFixed(2);
     if (veil !== this._veil) {
+      const firstVeil = this._veil === undefined;
       this._veil = veil;
       this._els.card.style.setProperty("--cw-veil", veil);
+      if (firstVeil) {
+        requestAnimationFrame(() => {
+          if (this._connected && this._els) this._els.wrap.classList.add("veil-ready");
+        });
+      }
     }
     this._paintFallback();
-    this._requestStill();
+    if (forcePaint || this._els.hero.classList.contains("canvas-off")) this._paintSync();
+    else this._requestStill();
     this._startLoop();
+  }
+
+  // Synchronously paints the current sky so canvas resizes and initial reveal never flash blank.
+  _paintSync() {
+    if (!this._connected || !this._renderer || this._renderer.failed || this._renderer.lost || !this._skyTarget || !this._view.w || !this._view.h) return false;
+    return this._frame(0, this._still);
   }
 
   _requestStill() {
@@ -6418,7 +6575,7 @@ class CieloWeatherCard extends HTMLElement {
     this._par = [lerp(this._par[0], this._parTarget[0], kp), lerp(this._par[1], this._parTarget[1], kp)];
     const v = this._view;
     const L = this._flash;
-    this._renderer.draw(s, {
+    const drawn = this._renderer.draw(s, {
       time: this._time,
       wind: this._wind,
       flash: L.v,
@@ -6433,6 +6590,10 @@ class CieloWeatherCard extends HTMLElement {
       scenery: SCENERY[this._config.scenery] ?? 1,
       snap,
     });
+    if (drawn && this._els?.hero.classList.contains("canvas-off")) {
+      this._els.hero.classList.remove("canvas-off");
+    }
+    return Boolean(drawn);
   }
 
   _stepLightning(dt, amount) {

@@ -327,7 +327,7 @@ class SkyRenderer {
   }
 
   resize(cssW, cssH) {
-    if (this.failed) return;
+    if (this.failed) return false;
     const q = QUALITY[this.quality] || QUALITY.medium;
     const dpr = Math.min(window.devicePixelRatio || 1, q.dpr || 2);
     const w = Math.max(1, Math.round(cssW * dpr * q.scale));
@@ -337,7 +337,9 @@ class SkyRenderer {
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
+      return true;
     }
+    return false;
   }
 
   _uniforms(u, s, v, w, h) {
@@ -420,7 +422,9 @@ class SkyRenderer {
     this._uniforms(u, s, v, cw, ch);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, cw, ch);
-    const passes = v.snap ? 8 : 1;
+    // Average 4 passes on a fresh history buffer so initial and post-resize frames are clean.
+    const passes = v.snap ? 8 : fresh ? 4 : 1;
+    const avg = v.snap || fresh;
     for (let i = 0; i < passes; i++) {
       const src = this.hist[this.histIdx];
       const dst = this.hist[1 - this.histIdx];
@@ -437,7 +441,7 @@ class SkyRenderer {
       if (u.uFrame) gl.uniform1f(u.uFrame, this._frameNo % 64);
       gl.uniform2f(u.uWindDelta, i ? 0 : dw[0], i ? 0 : dw[1]);
       gl.uniform2f(u.uPrevPar, (i ? v.par : pp)[0], (i ? v.par : pp)[1]);
-      gl.uniform1f(u.uBlend, i === 0 && fresh ? 0 : v.snap ? i / (i + 1) : histWeight);
+      gl.uniform1f(u.uBlend, i === 0 && fresh ? 0 : avg ? i / (i + 1) : histWeight);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       this.histIdx = 1 - this.histIdx;
     }
@@ -451,11 +455,12 @@ class SkyRenderer {
   // Uploads smoothed sky state `s` and per-frame view/animation state `v`, then renders.
   draw(s, v) {
     const gl = this.gl;
-    if (this.failed || this.lost || !gl || !this.program || gl.isContextLost()) return;
+    if (this.failed || this.lost || !gl || !this.program || gl.isContextLost()) return false;
     const w = this.canvas.width;
     const h = this.canvas.height;
+    if (w <= 0 || h <= 0) return false;
     if (this.cloud && this._drawClouds(s, v, w, h) === false) {
-      if (this.failed || !this.program) return;
+      if (this.failed || !this.program) return false;
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
@@ -474,6 +479,7 @@ class SkyRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return true;
   }
 
   dispose() {
