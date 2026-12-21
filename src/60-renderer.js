@@ -10,6 +10,8 @@ const QUALITY = {
   high: { scale: 0.72, steps: 40, light: 4, fps: 60 },
   // cloud: cloud pass pixels per CSS pixel, whatever the screen density, up to maxCloudPx.
   cinema: { scale: 1, steps: 48, light: 5, fps: 30, dpr: 1.5, cloud: 0.75, maxCloudPx: 520000 },
+  // EpicSky renders the sky and clouds; this pass adds only the layers drawn over them.
+  epic: { scale: 0.8, steps: 8, light: 1, fps: 60, dpr: 1.5, epic: true },
 };
 
 // Temporal blend factor for cinema cloud history (0.86 corresponds to ~7-frame exponential decay).
@@ -155,6 +157,7 @@ class SkyRenderer {
     const q = QUALITY[name] || QUALITY.medium;
     let defines = `#define STEPS ${q.steps}\n#define LSTEPS ${q.light}\n`;
     if (q.cloud) defines += "#define CLOUD_TEX\n#define SHAFT_STEPS 16\n";
+    if (q.epic) defines += "#define EPIC\n";
     const main = this._program(SKY_VERT, defines + SKY_FRAG);
     let cloud = null;
     if (main && q.cloud) {
@@ -364,6 +367,7 @@ class SkyRenderer {
     f1("uFront", v.front);
     f2("uPar", v.par[0], v.par[1]);
     f1("uScenery", v.scenery);
+    if (v.epicHz) f3("uEpicHz", v.epicHz);
   }
 
   // Cinema cloud pass. Static snapshots (v.snap) average eight Halton-jittered passes for

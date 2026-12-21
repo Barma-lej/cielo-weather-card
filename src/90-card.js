@@ -707,7 +707,11 @@ class CieloWeatherCard extends HTMLElement {
       throw new Error("Cielo Weather Card requires an entity in the weather domain.");
     }
     const prevEntity = this._config?.entity;
-    if (this._config && this._config.quality !== config.quality) this._cinemaOff = false;
+    if (this._config && this._config.quality !== config.quality) {
+      this._cinemaOff = false;
+      this._epicOff = false;
+      this._epicLost = 0;
+    }
     const merged = { ...DEFAULTS, ...config };
     merged.show_clock = config.show_clock !== undefined ? Boolean(config.show_clock) : merged.layout === "kiosk";
     merged.clock_style = CLOCK_STYLES.includes(merged.clock_style) ? merged.clock_style : DEFAULTS.clock_style;
@@ -956,6 +960,7 @@ class CieloWeatherCard extends HTMLElement {
       this._releaseRenderer();
       if (this._connected && this._visible === true) this._ensureRenderer();
     } else if (this._renderer) {
+      this._syncEpic();
       this._renderer.setQuality(this._qualityName());
       if (this._renderer.failed) this._noGL();
     }
@@ -2076,6 +2081,7 @@ class CieloWeatherCard extends HTMLElement {
   _qualityName() {
     const q = this._config?.quality;
     if (q === "cinema") return this._cinemaOff ? "high" : "cinema";
+    if (q === "epic") return !this._epicOff && this._epic?.ready ? "epic" : "high";
     if (q === "low" || q === "medium" || q === "high") return q;
     return this._autoQuality || "medium";
   }
@@ -2115,6 +2121,7 @@ class CieloWeatherCard extends HTMLElement {
       return;
     }
     this._renderer = r;
+    this._syncEpic();
     ACTIVE_GL.delete(this);
     ACTIVE_GL.add(this);
     // Keep canvas-off until the first WebGL frame is actually drawn so the canvas never flashes blank.
@@ -2122,12 +2129,77 @@ class CieloWeatherCard extends HTMLElement {
     this._layout();
   }
 
+  // Creates or disposes the EpicSky layer to match quality "epic" (hardware WebGL only). A layer
+  // that fails to start stays off until the quality option changes; one that loses its context
+  // is rebuilt by _onEpicLost().
+  _syncEpic() {
+    const want = this._config?.quality === "epic" && !this._epicOff && this._renderer && !this._renderer.software;
+    if (!want) {
+      if (this._epic) {
+        this._epic.dispose();
+        this._epic = null;
+      }
+      return;
+    }
+    if (this._epic) return;
+    const epic = new EpicSky(this._els.hero, this._els.canvas);
+    epic.onReady = () => {
+      if (this._epic !== epic || !this._renderer) return;
+      const wasVisible = !this._els.hero.classList.contains("canvas-off") && this._skyTarget && this._view.w > 0 && this._view.h > 0;
+      if (wasVisible && !this._still) {
+        // Snapshot a fresh high-tier frame into epic.fade so the handoff dissolves smoothly.
+        this._paintSync();
+        epic.dissolveFrom(this._els.canvas, 0.7);
+      }
+      this._renderer.setQuality(this._qualityName());
+      this._layout(true);
+      this._paintSync();
+      if (this._still) this._requestStill();
+    };
+    epic.onFail = () => {
+      if (this._epic !== epic) return;
+      this._epicOff = true;
+      this._syncEpic();
+    };
+    epic.onLost = () => {
+      if (this._epic === epic) this._onEpicLost();
+    };
+    this._epic = epic;
+  }
+
+  // The browser dropped the epic layer's WebGL context (a GPU reset, memory pressure or the
+  // context limit). The sky falls back to high at once and a new layer starts on a fresh canvas
+  // after a pause. Three losses less than a minute apart leave epic off until the quality option
+  // changes.
+  _onEpicLost() {
+    this._epic.dispose();
+    this._epic = null;
+    const now = performance.now();
+    this._epicLost = now - (this._epicLostAt ?? -Infinity) < 60000 ? (this._epicLost || 0) + 1 : 1;
+    this._epicLostAt = now;
+    if (this._epicLost >= 3) this._epicOff = true;
+    if (this._renderer) {
+      this._renderer.setQuality(this._qualityName());
+      this._layout();
+      this._requestStill();
+    }
+    clearTimeout(this._epicTimer);
+    if (this._epicOff) return;
+    this._epicTimer = setTimeout(() => {
+      // A lost main context rebuilds the renderer, and the epic layer with it.
+      if (this._connected && this._renderer && !this._renderer.lost) this._syncEpic();
+    }, 1200);
+  }
+
   _releaseRenderer() {
     clearTimeout(this._releaseTimer);
     clearTimeout(this._recoverTimer);
+    clearTimeout(this._epicTimer);
     cancelAnimationFrame(this._raf);
     this._raf = 0;
     ACTIVE_GL.delete(this);
+    this._epic?.dispose();
+    this._epic = null;
     if (this._renderer) {
       this._renderer.dispose();
       this._renderer = null;
@@ -2240,11 +2312,12 @@ class CieloWeatherCard extends HTMLElement {
     const viewChanged = hfovChanged || Math.abs(hMin - prev.hMin) > 0.002 || Math.abs(front - prev.front) > 0.002;
     this._view = { w, h, hfov, hMin, hMax: hMin + range, front };
     const resized = Boolean(this._renderer?.resize(w, h));
+    const epicResized = Boolean(this._epic?.resize(w, h));
     if (hfovChanged && this._skyInput) {
       this._skyInput.hfov = hfov;
       this._skyTarget = buildSkyTarget(this._skyInput);
     }
-    const needsPaint = resized || viewChanged || this._els.hero.classList.contains("canvas-off");
+    const needsPaint = resized || epicResized || viewChanged || this._els.hero.classList.contains("canvas-off");
     if (!deferPaint && needsPaint) return this._paintSync();
     return needsPaint;
   }
@@ -2295,6 +2368,8 @@ class CieloWeatherCard extends HTMLElement {
       windMs: windToMs(v.wind, m.units.wind),
       bearing: v.bearing,
       tempC: toCelsius(v.temp, m.units.temp),
+      // Set while the forecast is browsed rather than showing the live weather.
+      browsing: f.kind !== "now",
     };
     this._skyInput = input;
     this._skyTarget = buildSkyTarget(input);
@@ -2358,6 +2433,8 @@ class CieloWeatherCard extends HTMLElement {
 
   // EMA frame-time watchdog for quality "auto" and "cinema": steps down from medium to low,
   // lite, and still frames (or drops cinema once to high) when frame times exceed budget for >3 s.
+  // Epic is never stepped down: it is an explicit choice, and a stuttering sky is the cue to pick
+  // another tier.
   _watchPerf(elapsed, minDt) {
     const cinema = this._renderer.quality === "cinema";
     if (this._config.quality && this._config.quality !== "auto" && !cinema) return;
@@ -2416,6 +2493,8 @@ class CieloWeatherCard extends HTMLElement {
     this._par = [lerp(this._par[0], this._parTarget[0], kp), lerp(this._par[1], this._parTarget[1], kp)];
     const v = this._view;
     const L = this._flash;
+    const epic = this._epic?.ready && this._renderer.quality === "epic" ? this._epic : null;
+    epic?.draw(s, v, this._skyInput, dt, snap);
     const drawn = this._renderer.draw(s, {
       time: this._time,
       wind: this._wind,
@@ -2430,6 +2509,7 @@ class CieloWeatherCard extends HTMLElement {
       par: this._par,
       scenery: SCENERY[this._config.scenery] ?? 1,
       snap,
+      epicHz: epic?.hz,
     });
     if (drawn && this._els?.hero.classList.contains("canvas-off")) {
       this._els.hero.classList.remove("canvas-off");

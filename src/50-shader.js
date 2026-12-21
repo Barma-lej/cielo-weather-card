@@ -385,6 +385,20 @@ float flakeLayer(vec2 p, float scale, float speed, float amount, float px, float
   return 1.0 - smoothstep(size * 0.35, size, d);
 }
 
+#ifdef EPIC
+uniform vec3 uEpicHz;
+#endif
+// OVER(X, K) composites layer X with coverage K; GLOW(X) adds emitted light. Under EPIC the
+// output starts transparent: A accumulates the coverage of the overlay layers (fog, haze,
+// precipitation) and emitted light (lightning) goes to add, attenuated by layers drawn over it.
+#ifdef EPIC
+#define OVER(X, K) { float k_ = (K); col = mix(col, (X), k_); A = mix(A, 1.0, k_); add *= 1.0 - k_; }
+#define GLOW(X) add += (X);
+#else
+#define OVER(X, K) { float k_ = (K); col = mix(col, (X), k_); }
+#define GLOW(X) col += (X);
+#endif
+
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   float azB = (uv.x - 0.5) * uHfov;
@@ -395,6 +409,18 @@ void main() {
   // Interleaved gradient noise (Jimenez 2014) offsets the initial raymarch step per pixel.
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
+#ifdef EPIC
+  // Sky and clouds come from the engine canvas underneath; start from a transparent layer.
+  vec3 col = vec3(0.0);
+  float A = 0.0;
+  vec3 add = vec3(0.0);
+  vec3 hz = mix(skyColor(normalize(vec3(rd.x, 0.03, rd.z)), 0.0), uEpicHz, 0.85);
+  // The engine renders no stars: add them at night, fading out between 20% and 70% cover.
+  if (uNight > 0.001 && hh > -0.05) {
+    float above = smoothstep(-0.02, 0.12, hh);
+    GLOW((starField(az, hh) + milkyWay(az, hh)) * uNight * above * (1.0 - smoothstep(0.2, 0.7, uCover)))
+  }
+#else
   vec3 col = skyColor(rd, 1.0);
   vec3 hz = skyColor(normalize(vec3(rd.x, 0.03, rd.z)), 0.0);
 
@@ -424,24 +450,27 @@ void main() {
   cl.rgb = mix(cl.rgb, hz * cl.a, (1.0 - exp(-dist * 0.035)) * 0.85);
   col = col * (1.0 - cl.a) + cl.rgb;
 #endif
+#endif
 
-  col += vec3(0.55, 0.6, 0.8) * uFlash * 0.1 * exp(-abs(az - uFlashAz) * 2.0) * smoothstep(-0.1, 0.3, hh);
+  GLOW(vec3(0.55, 0.6, 0.8) * uFlash * 0.1 * exp(-abs(az - uFlashAz) * 2.0) * smoothstep(-0.1, 0.3, hh))
 
   if (uBolt > 0.001 && hh < 0.32 && hh > -0.12) {
     float bx = uFlashAz + (noise1(hh * 18.0 + uBoltSeed) - 0.5) * 0.07 + (noise1(hh * 55.0 + uBoltSeed * 1.7) - 0.5) * 0.025;
     float dx = abs(az - bx) / (uHfov / uRes.x);
     float fadeTop = 1.0 - smoothstep(0.24, 0.32, hh);
-    col += vec3(0.8, 0.85, 1.0) * (exp(-dx * dx * 0.5) * 6.0 + exp(-dx * 0.25) * 0.25) * uBolt * fadeTop;
+    GLOW(vec3(0.8, 0.85, 1.0) * (exp(-dx * dx * 0.5) * 6.0 + exp(-dx * 0.25) * 0.25) * uBolt * fadeTop)
   }
 
+#ifndef EPIC
+  // Terrain (ridges and foreground) is not drawn under EPIC.
   float cf = uFront;
   if (uScenery > 0.5) {
     float c0 = crest0(azB + uPar.x * 0.025);
-    col = mix(col, ridgeColor(c0, hh, 0.6, hz, rd, pxh), 1.0 - smoothstep(c0 - pxh, c0 + pxh, hh));
+    OVER(ridgeColor(c0, hh, 0.6, hz, rd, pxh), 1.0 - smoothstep(c0 - pxh, c0 + pxh, hh));
     float c1 = crest1(azB + uPar.x * 0.04);
-    col = mix(col, ridgeColor(c1, hh, 0.4, hz, rd, pxh), 1.0 - smoothstep(c1 - pxh, c1 + pxh, hh));
+    OVER(ridgeColor(c1, hh, 0.4, hz, rd, pxh), 1.0 - smoothstep(c1 - pxh, c1 + pxh, hh));
     float c2 = crest2(azB + uPar.x * 0.06);
-    col = mix(col, ridgeColor(c2, hh, 0.2, hz, rd, pxh), 1.0 - smoothstep(c2 - pxh, c2 + pxh, hh));
+    OVER(ridgeColor(c2, hh, 0.2, hz, rd, pxh), 1.0 - smoothstep(c2 - pxh, c2 + pxh, hh));
     cf = crestFront(azB + uPar.x * 0.09);
   }
   {
@@ -454,18 +483,20 @@ void main() {
     float gs2 = gs * gs;
     float rim = (1.0 - smoothstep(0.0, pxh * 2.5, cf - hh)) * (gs2 * gs2) * (uSunset * 0.9 + 0.25 * uSunVis);
     g += uGlow * rim * 0.5 + hz * (1.0 - smoothstep(0.0, pxh * 1.5, cf - hh)) * 0.12;
-    col = mix(col, g, 1.0 - smoothstep(cf - pxh * 0.75, cf + pxh * 0.75, hh));
+    OVER(g, 1.0 - smoothstep(cf - pxh * 0.75, cf + pxh * 0.75, hh));
   }
+
+#endif
 
   vec3 fogc = mix(hz, vec3(dot(hz, vec3(0.3, 0.55, 0.15))), 0.4) * 1.08 + uAmbTop * 0.1;
   if (uFog > 0.001) {
     float fn = noise3(vec3(azB * 2.5 + uTime * 0.015, hh * 9.0, uTime * 0.01));
     float fb = uFog * exp(-max(hh + 0.02, 0.0) * 6.0) * (0.65 + 0.35 * fn);
-    col = mix(col, fogc, clamp(fb, 0.0, 0.95));
-    col = mix(col, fogc, uFog * 0.25);
+    OVER(fogc, clamp(fb, 0.0, 0.95));
+    OVER(fogc, uFog * 0.25);
   }
-  col = mix(col, hz * 0.9, uRain * 0.25 * exp(-max(hh, 0.0) * 5.0));
-  if (uHaze > 0.001) col = mix(col, uHorizon * 1.05, uHaze * 0.3);
+  OVER(hz * 0.9, uRain * 0.25 * exp(-max(hh, 0.0) * 5.0));
+  if (uHaze > 0.001) OVER(uHorizon * 1.05, uHaze * 0.3);
 
   vec2 sp = vec2(gl_FragCoord.x / uRes.y, uv.y);
   float px = 1.0 / uRes.y;
@@ -474,27 +505,37 @@ void main() {
             + rainLayer(sp, 23.0, 2.7, uRain, px, 1.7, 1.2) * 0.42
             + rainLayer(sp, 38.0, 3.3, uRain, px, 3.3, 1.0) * 0.3;
     vec3 rc = mix(uHorizon, vec3(0.9), 0.55) * 0.8 + uAmbTop + vec3(0.6, 0.65, 0.8) * uFlash * 0.5;
-    col = mix(col, rc, clamp(r, 0.0, 1.0) * 0.55);
+    OVER(rc, clamp(r, 0.0, 1.0) * 0.55);
   }
   if (uSnow > 0.01) {
     float s = flakeLayer(sp, 6.0, 1.6, uSnow * 0.55, px, 0.0, 3.4, 0.16)
             + flakeLayer(sp, 10.0, 1.8, uSnow * 0.6, px, 2.1, 2.4, 0.14) * 0.8
             + flakeLayer(sp, 16.0, 2.0, uSnow * 0.65, px, 4.7, 1.7, 0.12) * 0.6;
     vec3 sc = clamp(uAmbTop * 2.5 + uLightCol * 0.4, vec3(0.16), vec3(1.0));
-    col = mix(col, sc, clamp(s, 0.0, 1.0) * 0.9);
+    OVER(sc, clamp(s, 0.0, 1.0) * 0.9);
   }
   if (uHail > 0.01) {
     float g = flakeLayer(sp, 9.0, 9.0, uHail * 0.45, px, 8.0, 2.8, 0.02)
             + flakeLayer(sp, 15.0, 11.0, uHail * 0.5, px, 9.5, 2.0, 0.02) * 0.7;
     vec3 gc = clamp(uAmbTop * 2.8 + uLightCol * 0.5, vec3(0.2), vec3(1.0));
-    col = mix(col, gc, clamp(g, 0.0, 1.0) * 0.85);
+    OVER(gc, clamp(g, 0.0, 1.0) * 0.85);
   }
 
   // Exposure, soft highlight roll-off, gamma encoding, and 8-bit dithering to reduce banding.
+#ifdef EPIC
+  // col is premultiplied by A: unpremultiply, tone map, then premultiply again. Emitted light
+  // in add carries no coverage and is added over the engine image.
+  vec3 base = A > 0.0005 ? col / A : vec3(0.0);
+  base = pow(softClip(max(base * uExposure, vec3(0.0))), vec3(1.0 / 2.2));
+  vec3 light = pow(softClip(add * uExposure), vec3(1.0 / 2.2));
+  float dith = (hash12(gl_FragCoord.xy + fract(uTime) * 17.0) - 0.5) / 255.0;
+  gl_FragColor = vec4((base + dith) * A + light, A);
+#else
   col *= uExposure;
   col = softClip(max(col, vec3(0.0)));
   col = pow(col, vec3(1.0 / 2.2));
   col += (hash12(gl_FragCoord.xy + fract(uTime) * 17.0) - 0.5) / 255.0;
   gl_FragColor = vec4(col, 1.0);
+#endif
 }
 `;
