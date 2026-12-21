@@ -1,0 +1,93 @@
+name: Bug report
+description: Report something broken, a visual glitch, or a weather integration issue.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Filling in the details below helps reproduce and fix it much faster.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe what went wrong and what you expected to see instead.
+      placeholder: "Example: Selecting Feels like in Visible metrics does not display a badge on my dashboard."
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Cielo version
+      description: Version installed in HACS or manually.
+      placeholder: e.g. v0.2.1
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Device, OS & browser / app
+      description: Where you are viewing the card.
+      placeholder: e.g. Windows 11 Chrome 132, iOS Home Assistant Companion App, Fully Kiosk on Fire HD 10
+    validations:
+      required: true
+
+  - type: input
+    id: integration
+    attributes:
+      label: Weather integration
+      description: Which Home Assistant integration supplies your weather entity (if relevant).
+      placeholder: e.g. Met.no, Open-Meteo, Pirate Weather, NWS, AEMET, OpenWeatherMap
+
+  - type: dropdown
+    id: layout
+    attributes:
+      label: Layout
+      options:
+        - Card (default)
+        - Wall panel (kiosk)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: quality
+    attributes:
+      label: Render quality
+      options:
+        - auto (default)
+        - low
+        - medium
+        - high
+        - cinema
+        - epic (beta)
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Card YAML configuration
+      description: Paste your card YAML (feel free to redact any private names).
+      render: yaml
+      placeholder: |
+        type: custom:cielo-weather-card
+        entity: weather.home
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots, logs, or WebGL info
+      description: Drag and drop screenshots or short recordings. For browser console errors or missing animations, paste console messages or your WebGL / WebGL2 lines from chrome://gpu.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Quick checks
+      options:
+        - label: I reloaded the browser / cleared the Home Assistant app cache after updating Cielo.
+          required: true
+        - label: I tested whether the same issue occurs in the live demo (https://cielo.fscarparo.com/).
+          required: false

@@ -30,7 +30,7 @@
   <a href="#configuration">Configuration</a> &middot;
   <a href="#performance--architecture">Performance</a> &middot;
   <a href="#development">Development</a> &middot;
-  <a href="#support">Support</a>
+  <a href="#feedback--support">Support</a>
 </p>
 
 <p align="center">
@@ -354,11 +354,19 @@ Query parameters set the initial scene and stay synced with the controls for sha
 
 ### Contributing translations
 
-Translations live in `src/10-i18n.js` (`STRINGS` and `CARDINAL_LETTERS`). To add a new language, open a Pull Request adding your language block and localized compass letters; `npm test` verifies key and placeholder parity across every language automatically.
+Translations live in `src/10-i18n.js` (`STRINGS` and `CARDINAL_LETTERS`). To add or refine a language, open a Pull Request editing `src/10-i18n.js` or use the [translation form](https://github.com/fabioscarparo/cielo-weather-card/issues/new?template=translation.yml). `npm test` verifies key and placeholder parity across every language automatically.
 
 ---
 
-## Support
+## Feedback & Support
+
+Found a bug, have a feature idea, or want to add a language?
+
+<p>
+  <a href="https://github.com/fabioscarparo/cielo-weather-card/issues/new?template=bug_report.yml"><img alt="Report a bug" src="https://img.shields.io/badge/Report_a_bug-D73A4A?style=for-the-badge&logo=github&logoColor=fff"></a>
+  <a href="https://github.com/fabioscarparo/cielo-weather-card/issues/new?template=feature_request.yml"><img alt="Request a feature" src="https://img.shields.io/badge/Request_a_feature-3A72C3?style=for-the-badge&logo=github&logoColor=fff"></a>
+  <a href="https://github.com/fabioscarparo/cielo-weather-card/issues/new?template=translation.yml"><img alt="Add a translation" src="https://img.shields.io/badge/Add_a_translation-0E8A16?style=for-the-badge&logo=googletranslate&logoColor=fff"></a>
+</p>
 
 Enjoying Cielo? Consider buying me a coffee to help keep the skies moving and support ongoing development.
 

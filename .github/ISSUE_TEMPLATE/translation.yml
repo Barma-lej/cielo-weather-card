@@ -1,0 +1,42 @@
+name: Language & translation
+description: Contribute a new language or improve an existing translation.
+title: "[Translation]: "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping Cielo speak more languages!
+
+        All card and visual editor strings live in `src/10-i18n.js` (`STRINGS` and `CARDINAL_LETTERS`).
+        You can either **open a Pull Request** editing `src/10-i18n.js` directly (no need to rebuild `dist/` or update the demo/README if you prefer not to), or simply **paste your translation below** and I will integrate it and credit you in the commit.
+
+  - type: input
+    id: language
+    attributes:
+      label: Language & ISO code
+      placeholder: e.g. Slovenian (sl), Japanese (ja), Ukrainian (uk)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Contribution type
+      options:
+        - New language
+        - Improve or fix an existing translation
+    validations:
+      required: true
+
+  - type: textarea
+    id: strings
+    attributes:
+      label: Translation block or corrections
+      description: Paste your translated `STRINGS` entry and localized compass letters (`N`, `E`, `S`, `W`), or list the specific keys to adjust.
+      render: javascript
+      placeholder: |
+        // Example CARDINAL_LETTERS entry:
+        // sl: { N: "S", E: "V", S: "J", W: "Z" }
+    validations:
+      required: true

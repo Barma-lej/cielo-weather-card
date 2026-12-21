@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Live Interactive Demo
+    url: https://cielo.fscarparo.com/
+    about: Test weather conditions, languages, and render tiers directly in your browser.
+  - name: Configuration & Documentation
+    url: https://github.com/fabioscarparo/cielo-weather-card#configuration
+    about: Check YAML options, custom sensors, kiosk tips, and performance notes before opening an issue.

@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest a new option, layout improvement, or integration capability.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea that would make Cielo better on your dashboard or wall tablet? Share the details below.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What would you like to add or improve?
+      description: A concise description of the feature or improvement.
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case
+      description: Explain how you would use this and what problem it solves on your setup.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Both (card & wall panel)
+        - Card layout
+        - Wall panel (kiosk) layout
+        - Sky & rendering
+        - Metrics & custom sensors
+        - Visual editor
+        - Live demo
+    validations:
+      required: true
+
+  - type: textarea
+    id: example
+    attributes:
+      label: Example YAML, screenshot, or sketch (optional)
+      description: Share how you imagine configuring or seeing this feature.
+      placeholder: |
+        type: custom:cielo-weather-card
+        entity: weather.home
