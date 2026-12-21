@@ -49,3 +49,19 @@ const METRIC_KEYS = [
   "sunrise",
   "sunset",
 ];
+
+// Supported current-weather sensor overrides under `config.sensors`.
+const SENSOR_KEYS = [
+  "temperature",
+  "feels_like",
+  "humidity",
+  "pressure",
+  "dew_point",
+  "wind_speed",
+  "wind_gust",
+  "wind_bearing",
+  "precipitation",
+  "uv_index",
+  "visibility",
+  "cloud_coverage",
+];

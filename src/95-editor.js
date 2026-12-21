@@ -106,6 +106,21 @@ function editorSchema(hass, config) {
         },
       ],
     },
+    {
+      name: "sensors",
+      type: "expandable",
+      title: t(hass, "section_sensors"),
+      schema: [
+        {
+          type: "grid",
+          name: "",
+          schema: SENSOR_KEYS.map((name) => ({
+            name,
+            selector: { entity: { filter: { domain: ["sensor", "number", "input_number"] } } },
+          })),
+        },
+      ],
+    },
   ];
 }
 
@@ -142,6 +157,17 @@ class CieloWeatherCardEditor extends HTMLElement {
           if (JSON.stringify(config[key]) === JSON.stringify(value)) delete config[key];
         }
         if (config.show_clock === (nextLayout === "kiosk")) delete config.show_clock;
+        if (config.sensors && typeof config.sensors === "object") {
+          const clean = {};
+          for (const k of SENSOR_KEYS) {
+            const v = config.sensors[k];
+            if (typeof v === "string" && v.trim()) clean[k] = v.trim();
+          }
+          if (Object.keys(clean).length) config.sensors = clean;
+          else delete config.sensors;
+        } else {
+          delete config.sensors;
+        }
         for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined) delete config[key];
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
@@ -157,9 +183,9 @@ class CieloWeatherCardEditor extends HTMLElement {
       this._schemaKey = key;
     }
     this._form.hass = this._hass;
-    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config };
+    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config, sensors: { ...(this._config.sensors || {}) } };
     this._form.schema = this._schema;
-    this._form.computeLabel = (s) => t(this._hass, `editor_${s.name}`, null) ?? s.name;
+    this._form.computeLabel = (s) => t(this._hass, `editor_${s.name}`, null) ?? t(this._hass, s.name, null) ?? s.name;
     this._form.computeHelper = (s) => t(this._hass, `helper_${s.name}`, null);
   }
 }

@@ -68,7 +68,6 @@ export async function createCloudRenderer(canvas,assets){
     preserveDrawingBuffer:true,powerPreference:'high-performance'});
   if(!gl)throw Error('The epic sky needs WebGL 2. Enable graphics acceleration and reload.');
   const {volume:shared,bake,trace}=assets.glsl;
-  const cells=await assets.cells;
   const resources=[];
   function make(type){
     const id=gl['create'+type]();
@@ -124,6 +123,8 @@ export async function createCloudRenderer(canvas,assets){
       gl.texParameteri(target,dim,gl.CLAMP_TO_EDGE);
     return id;
   }
+  // Cielo: await cells after compiling shaders so GPU program setup overlaps with IndexedDB/worker fetch.
+  const cells=await assets.cells;
   texture(0,V,false,true);
   gl.texImage3D(V,0,gl.RGBA8,96,96,96,0,gl.RGBA,gl.UNSIGNED_BYTE,cells);
   texture(1,V,false);

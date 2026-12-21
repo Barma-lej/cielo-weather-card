@@ -51,6 +51,22 @@ const METRIC_KEYS = [
   "sunset",
 ];
 
+// Supported current-weather sensor overrides under `config.sensors`.
+const SENSOR_KEYS = [
+  "temperature",
+  "feels_like",
+  "humidity",
+  "pressure",
+  "dew_point",
+  "wind_speed",
+  "wind_gust",
+  "wind_bearing",
+  "precipitation",
+  "uv_index",
+  "visibility",
+  "cloud_coverage",
+];
+
 // ---- 10-i18n.js ----
 // Card-owned UI strings. Weather condition labels prefer Home Assistant's built-in
 // localization via hass.formatEntityState; cond_* entries serve as fallbacks.
@@ -119,6 +135,10 @@ const STRINGS = {
     editor_parallax: "Pointer parallax",
     section_content: "Forecast & metrics",
     section_sky: "Sky & atmosphere",
+    section_sensors: "Custom sensors",
+    editor_temperature: "Temperature",
+    editor_wind_speed: "Wind speed",
+    editor_wind_bearing: "Wind direction",
     scenery_mountains: "Mountains",
     scenery_hills: "Hills",
     scenery_none: "Open horizon",
@@ -222,6 +242,10 @@ const STRINGS = {
     editor_parallax: "Effetto parallasse",
     section_content: "Previsioni e metriche",
     section_sky: "Cielo e atmosfera",
+    section_sensors: "Sensori personalizzati",
+    editor_temperature: "Temperatura",
+    editor_wind_speed: "Velocità del vento",
+    editor_wind_bearing: "Direzione del vento",
     scenery_mountains: "Montagne",
     scenery_hills: "Colline",
     scenery_none: "Orizzonte aperto",
@@ -325,6 +349,10 @@ const STRINGS = {
     editor_parallax: "Parallax-Effekt",
     section_content: "Vorhersage & Messwerte",
     section_sky: "Himmel & Atmosphäre",
+    section_sensors: "Eigene Sensoren",
+    editor_temperature: "Temperatur",
+    editor_wind_speed: "Windgeschwindigkeit",
+    editor_wind_bearing: "Windrichtung",
     scenery_mountains: "Berge",
     scenery_hills: "Hügel",
     scenery_none: "Offener Horizont",
@@ -428,6 +456,10 @@ const STRINGS = {
     editor_parallax: "Effet de parallaxe",
     section_content: "Prévisions et indicateurs",
     section_sky: "Ciel et atmosphère",
+    section_sensors: "Capteurs personnalisés",
+    editor_temperature: "Température",
+    editor_wind_speed: "Vitesse du vent",
+    editor_wind_bearing: "Direction du vent",
     scenery_mountains: "Montagnes",
     scenery_hills: "Collines",
     scenery_none: "Horizon dégagé",
@@ -531,6 +563,10 @@ const STRINGS = {
     editor_parallax: "Efecto paralaje",
     section_content: "Previsión y métricas",
     section_sky: "Cielo y atmósfera",
+    section_sensors: "Sensores personalizados",
+    editor_temperature: "Temperatura",
+    editor_wind_speed: "Velocidad del viento",
+    editor_wind_bearing: "Dirección del viento",
     scenery_mountains: "Montañas",
     scenery_hills: "Colinas",
     scenery_none: "Horizonte abierto",
@@ -634,6 +670,10 @@ const STRINGS = {
     editor_parallax: "Paralaxa podle ukazatele",
     section_content: "Předpověď a údaje",
     section_sky: "Obloha a atmosféra",
+    section_sensors: "Vlastní senzory",
+    editor_temperature: "Teplota",
+    editor_wind_speed: "Rychlost větru",
+    editor_wind_bearing: "Směr větru",
     scenery_mountains: "Hory",
     scenery_hills: "Kopce",
     scenery_none: "Otevřený obzor",
@@ -737,6 +777,10 @@ const STRINGS = {
     editor_parallax: "Parallakse med peker",
     section_content: "Prognose og målinger",
     section_sky: "Himmel og atmosfære",
+    section_sensors: "Egendefinerte sensorer",
+    editor_temperature: "Temperatur",
+    editor_wind_speed: "Vindhastighet",
+    editor_wind_bearing: "Vindretning",
     scenery_mountains: "Fjell",
     scenery_hills: "Åser",
     scenery_none: "Åpen horisont",
@@ -840,6 +884,10 @@ const STRINGS = {
     editor_parallax: "Pekarparallax",
     section_content: "Prognos och mätvärden",
     section_sky: "Himmel och atmosfär",
+    section_sensors: "Anpassade sensorer",
+    editor_temperature: "Temperatur",
+    editor_wind_speed: "Vindhastighet",
+    editor_wind_bearing: "Vindriktning",
     scenery_mountains: "Berg",
     scenery_hills: "Kullar",
     scenery_none: "Öppen horisont",
@@ -943,6 +991,10 @@ const STRINGS = {
     editor_parallax: "Паралакс при движение на показалеца",
     section_content: "Прогноза и показатели",
     section_sky: "Небе и атмосфера",
+    section_sensors: "Потребителски сензори",
+    editor_temperature: "Температура",
+    editor_wind_speed: "Скорост на вятъра",
+    editor_wind_bearing: "Посока на вятъра",
     scenery_mountains: "Планини",
     scenery_hills: "Хълмове",
     scenery_none: "Открит хоризонт",
@@ -1046,6 +1098,10 @@ const STRINGS = {
     editor_parallax: "Parallaxis hatás",
     section_content: "Előrejelzés és meteorológiai adatok",
     section_sky: "Égbolt és légkör",
+    section_sensors: "Egyéni szenzorok",
+    editor_temperature: "Hőmérséklet",
+    editor_wind_speed: "Szélsebesség",
+    editor_wind_bearing: "Szélirány",
     scenery_mountains: "Hegyek",
     scenery_hills: "Dombok",
     scenery_none: "Nyílt horizont",
@@ -1149,6 +1205,10 @@ const STRINGS = {
     editor_parallax: "Efekt paralaksy",
     section_content: "Prognoza i parametry pogodowe",
     section_sky: "Niebo i atmosfera",
+    section_sensors: "Własne sensory",
+    editor_temperature: "Temperatura",
+    editor_wind_speed: "Prędkość wiatru",
+    editor_wind_bearing: "Kierunek wiatru",
     scenery_mountains: "Góry",
     scenery_hills: "Wzgórza",
     scenery_none: "Otwarty horyzont",
@@ -1252,6 +1312,10 @@ const STRINGS = {
     editor_parallax: "Parallax met aanwijzer",
     section_content: "Verwachting & meetwaarden",
     section_sky: "Lucht & atmosfeer",
+    section_sensors: "Aangepaste sensoren",
+    editor_temperature: "Temperatuur",
+    editor_wind_speed: "Windsnelheid",
+    editor_wind_bearing: "Windrichting",
     scenery_mountains: "Bergen",
     scenery_hills: "Heuvels",
     scenery_none: "Open horizon",
@@ -1355,6 +1419,10 @@ const STRINGS = {
     editor_parallax: "Parallakse med markøren",
     section_content: "Prognose og målinger",
     section_sky: "Himmel og atmosfære",
+    section_sensors: "Tilpassede sensorer",
+    editor_temperature: "Temperatur",
+    editor_wind_speed: "Vindhastighed",
+    editor_wind_bearing: "Vindretning",
     scenery_mountains: "Bjerge",
     scenery_hills: "Bakker",
     scenery_none: "Åben horisont",
@@ -1458,6 +1526,10 @@ const STRINGS = {
     editor_parallax: "פרלקסה לפי הסמן",
     section_content: "תחזית ומדדים",
     section_sky: "שמיים ואטמוספרה",
+    section_sensors: "חיישנים מותאמים אישית",
+    editor_temperature: "טמפרטורה",
+    editor_wind_speed: "מהירות רוח",
+    editor_wind_bearing: "כיוון רוח",
     scenery_mountains: "הרים",
     scenery_hills: "גבעות",
     scenery_none: "אופק פתוח",
@@ -1561,6 +1633,10 @@ const STRINGS = {
     editor_parallax: "Efeito de paralaxe",
     section_content: "Previsão e métricas",
     section_sky: "Céu e atmosfera",
+    section_sensors: "Sensores personalizados",
+    editor_temperature: "Temperatura",
+    editor_wind_speed: "Velocidade do vento",
+    editor_wind_bearing: "Direção do vento",
     scenery_mountains: "Montanhas",
     scenery_hills: "Colinas",
     scenery_none: "Horizonte aberto",
@@ -1664,6 +1740,10 @@ const STRINGS = {
     editor_parallax: "พารัลแลกซ์ตามตัวชี้",
     section_content: "พยากรณ์และค่าตรวจวัด",
     section_sky: "ท้องฟ้าและบรรยากาศ",
+    section_sensors: "เซ็นเซอร์ที่กำหนดเอง",
+    editor_temperature: "อุณหภูมิ",
+    editor_wind_speed: "ความเร็วลม",
+    editor_wind_bearing: "ทิศทางลม",
     scenery_mountains: "ภูเขา",
     scenery_hills: "เนินเขา",
     scenery_none: "ขอบฟ้าโล่ง",
@@ -1767,6 +1847,10 @@ const STRINGS = {
     editor_parallax: "Εφέ παράλλαξης",
     section_content: "Πρόβλεψη και μετρήσεις",
     section_sky: "Ουρανός και ατμόσφαιρα",
+    section_sensors: "Προσαρμοσμένοι αισθητήρες",
+    editor_temperature: "Θερμοκρασία",
+    editor_wind_speed: "Ταχύτητα ανέμου",
+    editor_wind_bearing: "Κατεύθυνση ανέμου",
     scenery_mountains: "Βουνά",
     scenery_hills: "Λόφοι",
     scenery_none: "Ανοιχτός ορίζοντας",
@@ -2023,6 +2107,39 @@ function windToMs(value, unit) {
 const isFahrenheit = (unit) => /F/i.test(String(unit || ""));
 const toCelsius = (v, unit) => (v === undefined ? undefined : isFahrenheit(unit) ? ((v - 32) * 5) / 9 : v);
 const fromCelsius = (v, unit) => (isFahrenheit(unit) ? (v * 9) / 5 + 32 : v);
+
+const SPEED_TO_MS = { "m/s": 1, "km/h": 1 / 3.6, mph: 0.44704, kn: 0.514444, kt: 0.514444, knots: 0.514444, "ft/s": 0.3048, "mm/s": 0.001 };
+const PRESSURE_TO_HPA = { hpa: 1, mbar: 1, pa: 0.01, kpa: 10, bar: 1000, inhg: 33.8638866667, mmhg: 1.3332236842, psi: 68.9475729317 };
+const LENGTH_TO_MM = { mm: 1, cm: 10, m: 1000, km: 1e6, in: 25.4, ft: 304.8, yd: 914.4, mi: 1609344 };
+
+// Converts a numeric sensor reading from its unit_of_measurement into the card's active unit.
+function convertUnit(value, fromUnit, toUnit, kind) {
+  if (value === undefined || !fromUnit || !toUnit) return value;
+  const f = String(fromUnit).trim().toLowerCase();
+  const t = String(toUnit).trim().toLowerCase();
+  if (f === t) return value;
+  if (kind === "temp") {
+    const c = /k$/.test(f) && !/f|c/.test(f) ? value - 273.15 : isFahrenheit(f) ? ((value - 32) * 5) / 9 : value;
+    return /k$/.test(t) && !/f|c/.test(t) ? c + 273.15 : fromCelsius(c, t);
+  }
+  if (kind === "speed") {
+    const fm = SPEED_TO_MS[f];
+    const tm = SPEED_TO_MS[t];
+    return fm && tm ? (value * fm) / tm : value;
+  }
+  if (kind === "pressure") {
+    const fm = PRESSURE_TO_HPA[f];
+    const tm = PRESSURE_TO_HPA[t];
+    return fm && tm ? (value * fm) / tm : value;
+  }
+  if (kind === "length") {
+    // Strip optional rate suffix (e.g. "mm/h", "in/h") so rainfall sensors align with weather units.
+    const fm = LENGTH_TO_MM[f.split("/")[0]];
+    const tm = LENGTH_TO_MM[t.split("/")[0]];
+    return fm && tm ? (value * fm) / tm : value;
+  }
+  return value;
+}
 
 const CARDINALS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 
@@ -3807,40 +3924,114 @@ const epic_noise = (() => {
 // Bakes the engine's seamless 96^3 RGBA8 noise volume: R is value-noise fBm, GBA are Worley
 // cells at three frequencies. Deterministic and self-contained: the card runs it in a worker
 // from its source text, so the body must not reference anything outside itself.
-function bakeCells(){
-  let seed=773134;
-  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-  const smooth=t=>t*t*(3-2*t);
-  const lerp=(a,b,t)=>a+t*(b-a);
-  const wrap=(i,n)=>(i+n)%n;
-  function lattice(n,channels){
-    const a=Float32Array.from({length:n*n*n*channels},random);
-    const index=(x,y,z)=>channels*(wrap(x,n)+n*(wrap(y,n)+n*wrap(z,n)));
-    if(channels===1)return (x,y,z)=>{
-      const i=Math.floor(x*=n),j=Math.floor(y*=n),k=Math.floor(z*=n);
-      const u=smooth(x-i),v=smooth(y-j),w=smooth(z-k);
-      const l=(j,k)=>lerp(a[index(i,j,k)],a[index(i+1,j,k)],u);
-      return lerp(lerp(l(j,k),l(j+1,k),v),lerp(l(j,k+1),l(j+1,k+1),v),w);
-    };
-    return (x,y,z)=>{
-      const i=Math.floor(x*=n),j=Math.floor(y*=n),k=Math.floor(z*=n);
-      let r=1;
-      for(let c=k-1;c<=k+1;++c)for(let b=j-1;b<=j+1;++b)for(let d=i-1;d<=i+1;++d){
-        const q=index(d,b,c);
-        const px=d-x+a[q],py=b-y+a[q+1],pz=c-z+a[q+2];
-        r=Math.min(r,px*px+py*py+pz*pz);
+function bakeCells() {
+  let seed = 773134;
+  const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
+  const N = 96;
+  const coords = new Float64Array(N);
+  for (let i = 0; i < N; i++) coords[i] = (i + 0.5) / N;
+
+  // Value-noise lattices with precomputed index and smoothstep tables.
+  const fTables = [4, 8, 16, 32].map((n) => {
+    const a = new Float32Array(n * n * n);
+    for (let i = 0; i < a.length; i++) a[i] = random();
+    const c0 = new Int32Array(N);
+    const c1 = new Int32Array(N);
+    const u = new Float64Array(N);
+    for (let t = 0; t < N; t++) {
+      const p = coords[t] * n;
+      const i = p | 0;
+      const d = p - i;
+      c0[t] = i;
+      c1[t] = i + 1 === n ? 0 : i + 1;
+      u[t] = d * d * (3 - 2 * d);
+    }
+    return { n, a, c0, c1, u };
+  });
+
+  // Worley 3D lattices padded by one wrapped cell on each side to eliminate modulo in the inner loop.
+  const wTables = [5, 11, 23].map((n) => {
+    const a = new Float32Array(n * n * n * 3);
+    for (let i = 0; i < a.length; i++) a[i] = random();
+    const s = n + 2;
+    const pad = new Float32Array(s * s * s * 3);
+    for (let z = -1; z <= n; z++) {
+      const wz = (z + n) % n;
+      for (let y = -1; y <= n; y++) {
+        const wy = (y + n) % n;
+        for (let x = -1; x <= n; x++) {
+          const wx = (x + n) % n;
+          const src = 3 * (wx + n * (wy + n * wz));
+          const dst = 3 * (x + 1 + s * (y + 1 + s * (z + 1)));
+          pad[dst] = a[src];
+          pad[dst + 1] = a[src + 1];
+          pad[dst + 2] = a[src + 2];
+        }
       }
-      return 1-Math.sqrt(r);
-    };
-  }
-  const f=[4,8,16,32].map(n=>lattice(n,1));
-  const w=[5,11,23].map(n=>lattice(n,3));
-  const N=96;
-  const data=new Uint8ClampedArray(N**3*4);
-  for(let z=0,i=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const q=(x+.5)/N,r=(y+.5)/N,s=(z+.5)/N;
-    data[i++]=(0.58*f[0](q,r,s)+0.25*f[1](q,r,s)+0.12*f[2](q,r,s)+0.05*f[3](q,r,s))*255;
-    for(let j=0;j<3;j++)data[i++]=w[j](q,r,s)*255;
+    }
+    const pos = new Float64Array(N);
+    const cell = new Int32Array(N);
+    for (let t = 0; t < N; t++) {
+      const p = coords[t] * n;
+      pos[t] = p;
+      cell[t] = p | 0;
+    }
+    return { s, pad, pos, cell };
+  });
+
+  const evalF = (ft, x, y, z) => {
+    const n = ft.n, a = ft.a;
+    const i0 = ft.c0[x], i1 = ft.c1[x], u = ft.u[x];
+    const j0 = ft.c0[y], j1 = ft.c1[y], v = ft.u[y];
+    const k0 = ft.c0[z], k1 = ft.c1[z], w = ft.u[z];
+    const z0 = n * k0, z1 = n * k1;
+    const y00 = n * (j0 + z0), y10 = n * (j1 + z0);
+    const y01 = n * (j0 + z1), y11 = n * (j1 + z1);
+    const a000 = a[i0 + y00], l00 = a000 + u * (a[i1 + y00] - a000);
+    const a010 = a[i0 + y10], l10 = a010 + u * (a[i1 + y10] - a010);
+    const a001 = a[i0 + y01], l01 = a001 + u * (a[i1 + y01] - a001);
+    const a011 = a[i0 + y11], l11 = a011 + u * (a[i1 + y11] - a011);
+    const m0 = l00 + v * (l10 - l00);
+    const m1 = l01 + v * (l11 - l01);
+    return m0 + w * (m1 - m0);
+  };
+
+  const evalW = (wt, x, y, z) => {
+    const s = wt.s, pad = wt.pad;
+    const px0 = wt.pos[x], py0 = wt.pos[y], pz0 = wt.pos[z];
+    const ci = wt.cell[x], cj = wt.cell[y], ck = wt.cell[z];
+    let r = 1;
+    for (let c = ck - 1; c <= ck + 1; ++c) {
+      const cz = s * (c + 1);
+      const dz = c - pz0;
+      for (let b = cj - 1; b <= cj + 1; ++b) {
+        const by = s * (b + 1 + cz);
+        const dy = b - py0;
+        let q = 3 * (ci + by);
+        for (let d = ci - 1; d <= ci + 1; ++d, q += 3) {
+          const ex = d - px0 + pad[q];
+          const ey = dy + pad[q + 1];
+          const ez = dz + pad[q + 2];
+          const dist = ex * ex + ey * ey + ez * ez;
+          if (dist < r) r = dist;
+        }
+      }
+    }
+    return 1 - Math.sqrt(r);
+  };
+
+  const f0 = fTables[0], f1 = fTables[1], f2 = fTables[2], f3 = fTables[3];
+  const w0 = wTables[0], w1 = wTables[1], w2 = wTables[2];
+  const data = new Uint8ClampedArray(N * N * N * 4);
+  for (let z = 0, idx = 0; z < N; z++) {
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        data[idx++] = (0.58 * evalF(f0, x, y, z) + 0.25 * evalF(f1, x, y, z) + 0.12 * evalF(f2, x, y, z) + 0.05 * evalF(f3, x, y, z)) * 255;
+        data[idx++] = evalW(w0, x, y, z) * 255;
+        data[idx++] = evalW(w1, x, y, z) * 255;
+        data[idx++] = evalW(w2, x, y, z) * 255;
+      }
+    }
   }
   return data;
 }
@@ -3917,7 +4108,6 @@ async function createCloudRenderer(canvas,assets){
     preserveDrawingBuffer:true,powerPreference:'high-performance'});
   if(!gl)throw Error('The epic sky needs WebGL 2. Enable graphics acceleration and reload.');
   const {volume:shared,bake,trace}=assets.glsl;
-  const cells=await assets.cells;
   const resources=[];
   function make(type){
     const id=gl['create'+type]();
@@ -3973,6 +4163,8 @@ async function createCloudRenderer(canvas,assets){
       gl.texParameteri(target,dim,gl.CLAMP_TO_EDGE);
     return id;
   }
+  // Cielo: await cells after compiling shaders so GPU program setup overlaps with IndexedDB/worker fetch.
+  const cells=await assets.cells;
   texture(0,V,false,true);
   gl.texImage3D(V,0,gl.RGBA8,96,96,96,0,gl.RGBA,gl.UNSIGNED_BYTE,cells);
   texture(1,V,false);
@@ -4131,38 +4323,117 @@ return { ...epic_index, bakeCells: epic_noise.bakeCells, glsl: { volume: "// Sha
 // sky and terrain and composites only fog, haze, precipitation and lightning on top.
 // The engine (vendor/epic-engine/, MIT) is inlined by build.mjs as EPIC_ENGINE.
 
-// The engine's noise volume, baked once per page and shared by every card. The bake takes
-// about a second of CPU, so it runs in a worker built from bakeCells' source; without workers
-// (or if one fails to start) it runs on the main thread instead.
+// The engine's noise volume, baked once per browser origin and persisted in IndexedDB so
+// page refreshes load in ~10 ms instead of re-baking on the CPU. Falls back cleanly to a
+// worker (or main thread) whenever IndexedDB is unavailable.
+const EPIC_DB = "cielo-epic-cache";
+const EPIC_STORE = "volumes";
+const EPIC_KEY = "cells-96-v1";
+const EPIC_BYTES = 96 * 96 * 96 * 4;
+
+function epicDbOpen() {
+  return new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === "undefined") return resolve(null);
+      const req = indexedDB.open(EPIC_DB, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(EPIC_STORE)) req.result.createObjectStore(EPIC_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function epicCacheRead() {
+  const db = await epicDbOpen();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(EPIC_STORE, "readonly");
+      const req = tx.objectStore(EPIC_STORE).get(EPIC_KEY);
+      req.onsuccess = () => {
+        const v = req.result;
+        db.close();
+        if (v instanceof Uint8Array && v.byteLength === EPIC_BYTES) resolve(v);
+        else if (v instanceof ArrayBuffer && v.byteLength === EPIC_BYTES) resolve(new Uint8Array(v));
+        else resolve(null);
+      };
+      req.onerror = () => {
+        db.close();
+        resolve(null);
+      };
+    } catch (e) {
+      try {
+        db.close();
+      } catch (err) {
+        /* Ignore close error. */
+      }
+      resolve(null);
+    }
+  });
+}
+
+async function epicCacheWrite(bytes) {
+  const db = await epicDbOpen();
+  if (!db) return;
+  try {
+    const tx = db.transaction(EPIC_STORE, "readwrite");
+    tx.objectStore(EPIC_STORE).put(bytes, EPIC_KEY);
+    tx.oncomplete = tx.onerror = tx.onabort = () => {
+      try {
+        db.close();
+      } catch (err) {
+        /* Ignore close error. */
+      }
+    };
+  } catch (e) {
+    try {
+      db.close();
+    } catch (err) {
+      /* Ignore close error. */
+    }
+  }
+}
+
 let epicCellsPromise = null;
 function epicCells() {
   if (epicCellsPromise) return epicCellsPromise;
-  epicCellsPromise = new Promise((resolve) => {
-    const bake = EPIC_ENGINE.bakeCells;
-    const local = () => setTimeout(() => resolve(new Uint8Array(bake().buffer)), 0);
-    let url = null;
-    const release = (worker) => {
-      worker.terminate();
-      URL.revokeObjectURL(url);
-    };
-    try {
-      const code = `const bake = ${bake};\nconst data = bake();\npostMessage(data, [data.buffer]);`;
-      url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
-      const worker = new Worker(url);
-      worker.onmessage = (e) => {
-        release(worker);
-        resolve(new Uint8Array(e.data.buffer));
+  epicCellsPromise = (async () => {
+    const cached = await epicCacheRead();
+    if (cached) return cached;
+    const baked = await new Promise((resolve) => {
+      const bake = EPIC_ENGINE.bakeCells;
+      const local = () => setTimeout(() => resolve(new Uint8Array(bake().buffer)), 0);
+      let url = null;
+      const release = (worker) => {
+        worker.terminate();
+        URL.revokeObjectURL(url);
       };
-      worker.onerror = (e) => {
-        e.preventDefault();
-        release(worker);
+      try {
+        const code = `const bake = ${bake};\nconst data = bake();\npostMessage(data, [data.buffer]);`;
+        url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+        const worker = new Worker(url);
+        worker.onmessage = (e) => {
+          release(worker);
+          resolve(new Uint8Array(e.data.buffer));
+        };
+        worker.onerror = (e) => {
+          e.preventDefault();
+          release(worker);
+          local();
+        };
+      } catch (e) {
+        if (url) URL.revokeObjectURL(url);
         local();
-      };
-    } catch (e) {
-      if (url) URL.revokeObjectURL(url);
-      local();
-    }
-  });
+      }
+    });
+    epicCacheWrite(baked);
+    return baked;
+  })();
   return epicCellsPromise;
 }
 
@@ -5992,6 +6263,20 @@ const TEMPLATE = `
 const SCENERY = { none: 0, mountains: 1, hills: 2 };
 const IDLE_RESET_MS = 45000;
 
+// Maps metric chip keys to their corresponding `config.sensors` override key.
+const SENSOR_FOR_METRIC = {
+  feels_like: "feels_like",
+  dew_point: "dew_point",
+  wind: "wind_speed",
+  wind_gust: "wind_gust",
+  humidity: "humidity",
+  cloud_coverage: "cloud_coverage",
+  precipitation: "precipitation",
+  uv_index: "uv_index",
+  pressure: "pressure",
+  visibility: "visibility",
+};
+
 // Shared LRU pool of cards currently holding a live WebGL context. Keeps total active
 // contexts safely below mobile browser limits (8 on Chrome Android, 16 on desktop).
 const ACTIVE_GL = new Set();
@@ -6089,6 +6374,17 @@ class CieloWeatherCard extends HTMLElement {
     merged.clock_size = CLOCK_SIZES.includes(merged.clock_size) ? merged.clock_size : DEFAULTS.clock_size;
     merged.weather_position = WEATHER_POSITIONS.includes(merged.weather_position) ? merged.weather_position : DEFAULTS.weather_position;
     if (!Array.isArray(merged.metrics)) merged.metrics = DEFAULTS.metrics.slice();
+    const sensors = {};
+    if (config.sensors && typeof config.sensors === "object") {
+      for (const k of SENSOR_KEYS) {
+        const v = config.sensors[k];
+        if (typeof v === "string" && v.trim()) sensors[k] = v.trim();
+      }
+    }
+    merged.sensors = sensors;
+    this._sensorIds = Object.values(sensors);
+    // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
+    if (merged.quality === "epic") epicCells();
     this._config = merged;
     this._build();
     if (prevEntity !== this._config.entity) {
@@ -6344,8 +6640,8 @@ class CieloWeatherCard extends HTMLElement {
 
   _bindEvents() {
     const e = this._els;
-    const moreInfo = () => {
-      const id = this._config?.entity;
+    const moreInfo = (entityId) => {
+      const id = typeof entityId === "string" && entityId ? entityId : this._config?.entity;
       if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
     };
     e.hero.addEventListener("click", (ev) => {
@@ -6371,7 +6667,10 @@ class CieloWeatherCard extends HTMLElement {
       ev.stopPropagation();
       this._resetFocus();
     });
-    e.metrics.addEventListener("click", moreInfo);
+    e.metrics.addEventListener("click", (ev) => {
+      const chip = ev.target.closest(".chip");
+      moreInfo(chip?.dataset?.entity);
+    });
 
     const g = e.graph;
     g.addEventListener("pointerdown", (ev) => {
@@ -6613,13 +6912,32 @@ class CieloWeatherCard extends HTMLElement {
 
   _changed(old, hass) {
     const id = this._config.entity;
-    return (
+    if (
       old.states[id] !== hass.states[id] ||
       old.locale !== hass.locale ||
       old.language !== hass.language ||
       old.themes !== hass.themes ||
       old.config !== hass.config
-    );
+    ) {
+      return true;
+    }
+    for (const sid of this._sensorIds || []) {
+      if (old.states[sid] !== hass.states[sid]) return true;
+    }
+    return false;
+  }
+
+  // Reads an optional override sensor from `config.sensors`, converting its unit into the
+  // card's active unit system and returning undefined when unavailable so weather.* takes over.
+  _sensorValue(key, targetUnit, kind) {
+    const id = this._config.sensors?.[key];
+    if (!id) return undefined;
+    const so = this._hass?.states?.[id];
+    if (!so || NO_VALUE.has(so.state)) return undefined;
+    if (kind === "bearing") return bearingDeg(so.state);
+    const v = num(so.state);
+    if (v === undefined) return undefined;
+    return convertUnit(v, so.attributes?.unit_of_measurement, targetUnit, kind);
   }
 
   // Data normalization and view model
@@ -6720,6 +7038,24 @@ class CieloWeatherCard extends HTMLElement {
       cur.prob = days[0].prob;
     }
     if (NO_VALUE.has(cur.cond) && first) cur.cond = first.cond;
+
+    // Apply optional per-metric sensor overrides to current ("Now") readings only.
+    const override = (field, key, targetUnit, kind) => {
+      const val = this._sensorValue(key, targetUnit, kind);
+      if (val !== undefined) cur[field] = val;
+    };
+    override("temp", "temperature", units.temp, "temp");
+    override("apparent", "feels_like", units.temp, "temp");
+    override("dew", "dew_point", units.temp, "temp");
+    override("humidity", "humidity");
+    override("pressure", "pressure", units.pressure, "pressure");
+    override("wind", "wind_speed", units.wind, "speed");
+    override("gust", "wind_gust", units.wind, "speed");
+    override("bearing", "wind_bearing", null, "bearing");
+    override("precip", "precipitation", units.precip, "length");
+    override("uv", "uv_index");
+    override("visibility", "visibility", units.visibility, "length");
+    override("cloud", "cloud_coverage");
 
     // Build the graph timeline: prefer hourly, fall back to twice_daily (extended with
     // subsequent daily points when few slots remain), and finally daily highs.
@@ -7177,7 +7513,14 @@ class CieloWeatherCard extends HTMLElement {
         return "";
     }
     const label = t(hass, key);
-    return `<div class="chip" title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(this._bidi(value))}</span></span></div>`;
+    let chipEntity = "";
+    if (f.kind === "now") {
+      const sKey = SENSOR_FOR_METRIC[key];
+      const sid = (sKey && this._config.sensors?.[sKey]) || (key === "wind" && this._config.sensors?.wind_bearing) || "";
+      if (sid && hass.states?.[sid] && !NO_VALUE.has(hass.states[sid].state)) chipEntity = sid;
+    }
+    const dataEntity = chipEntity ? ` data-entity="${escapeHtml(chipEntity)}"` : "";
+    return `<div class="chip"${dataEntity} title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(this._bidi(value))}</span></span></div>`;
   }
 
   _graphWindow() {
@@ -7485,7 +7828,6 @@ class CieloWeatherCard extends HTMLElement {
       onRestored: () => this._onContextRestored(),
     });
     if (!r.failed && !this._autoQuality) this._guessQuality(r);
-    if (!r.failed) r.setQuality(this._qualityName());
     if (r.failed) {
       r.dispose();
       this._noGL();
@@ -7497,7 +7839,31 @@ class CieloWeatherCard extends HTMLElement {
     ACTIVE_GL.add(this);
     // Keep canvas-off until the first WebGL frame is actually drawn so the canvas never flashes blank.
     this._els.hero.classList.remove("nogl");
-    this._layout();
+    const waitingEpic = this._config?.quality === "epic" && !this._epicOff && this._epic && !this._epic.ready && !r.software;
+    if (waitingEpic) {
+      // Hold off compiling the high-tier fallback for a short window so cached/fast Epic loads
+      // open directly into volumetric clouds without flashing high + landscape silhouettes first.
+      clearTimeout(this._epicWaitTimer);
+      this._epicWaitTimer = setTimeout(() => {
+        this._epicWaitTimer = 0;
+        if (!this._connected || !this._renderer || this._renderer.program || this._epic?.ready) return;
+        this._renderer.setQuality(this._qualityName());
+        if (this._renderer.failed) {
+          this._noGL();
+          return;
+        }
+        this._layout();
+        this._startLoop();
+      }, 350);
+      this._layout(true);
+    } else {
+      r.setQuality(this._qualityName());
+      if (r.failed) {
+        this._noGL();
+        return;
+      }
+      this._layout();
+    }
   }
 
   // Creates or disposes the EpicSky layer to match quality "epic" (hardware WebGL only). A layer
@@ -7506,6 +7872,8 @@ class CieloWeatherCard extends HTMLElement {
   _syncEpic() {
     const want = this._config?.quality === "epic" && !this._epicOff && this._renderer && !this._renderer.software;
     if (!want) {
+      clearTimeout(this._epicWaitTimer);
+      this._epicWaitTimer = 0;
       if (this._epic) {
         this._epic.dispose();
         this._epic = null;
@@ -7516,21 +7884,39 @@ class CieloWeatherCard extends HTMLElement {
     const epic = new EpicSky(this._els.hero, this._els.canvas);
     epic.onReady = () => {
       if (this._epic !== epic || !this._renderer) return;
-      const wasVisible = !this._els.hero.classList.contains("canvas-off") && this._skyTarget && this._view.w > 0 && this._view.h > 0;
-      if (wasVisible && !this._still) {
+      clearTimeout(this._epicWaitTimer);
+      this._epicWaitTimer = 0;
+      const hadHigh = Boolean(this._renderer.program) && !this._els.hero.classList.contains("canvas-off") && this._skyTarget && this._view.w > 0 && this._view.h > 0;
+      if (hadHigh && !this._still) {
         // Snapshot a fresh high-tier frame into epic.fade so the handoff dissolves smoothly.
         this._paintSync();
         epic.dissolveFrom(this._els.canvas, 0.7);
       }
       this._renderer.setQuality(this._qualityName());
+      if (this._renderer.failed) {
+        this._noGL();
+        return;
+      }
       this._layout(true);
       this._paintSync();
+      this._startLoop();
       if (this._still) this._requestStill();
     };
     epic.onFail = () => {
       if (this._epic !== epic) return;
+      clearTimeout(this._epicWaitTimer);
+      this._epicWaitTimer = 0;
       this._epicOff = true;
       this._syncEpic();
+      if (this._renderer && !this._renderer.program) {
+        this._renderer.setQuality(this._qualityName());
+        if (this._renderer.failed) {
+          this._noGL();
+          return;
+        }
+        this._layout();
+        this._startLoop();
+      }
     };
     epic.onLost = () => {
       if (this._epic === epic) this._onEpicLost();
@@ -7566,6 +7952,8 @@ class CieloWeatherCard extends HTMLElement {
     clearTimeout(this._releaseTimer);
     clearTimeout(this._recoverTimer);
     clearTimeout(this._epicTimer);
+    clearTimeout(this._epicWaitTimer);
+    this._epicWaitTimer = 0;
     cancelAnimationFrame(this._raf);
     this._raf = 0;
     ACTIVE_GL.delete(this);
@@ -8016,6 +8404,21 @@ function editorSchema(hass, config) {
         },
       ],
     },
+    {
+      name: "sensors",
+      type: "expandable",
+      title: t(hass, "section_sensors"),
+      schema: [
+        {
+          type: "grid",
+          name: "",
+          schema: SENSOR_KEYS.map((name) => ({
+            name,
+            selector: { entity: { filter: { domain: ["sensor", "number", "input_number"] } } },
+          })),
+        },
+      ],
+    },
   ];
 }
 
@@ -8052,6 +8455,17 @@ class CieloWeatherCardEditor extends HTMLElement {
           if (JSON.stringify(config[key]) === JSON.stringify(value)) delete config[key];
         }
         if (config.show_clock === (nextLayout === "kiosk")) delete config.show_clock;
+        if (config.sensors && typeof config.sensors === "object") {
+          const clean = {};
+          for (const k of SENSOR_KEYS) {
+            const v = config.sensors[k];
+            if (typeof v === "string" && v.trim()) clean[k] = v.trim();
+          }
+          if (Object.keys(clean).length) config.sensors = clean;
+          else delete config.sensors;
+        } else {
+          delete config.sensors;
+        }
         for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined) delete config[key];
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
@@ -8067,9 +8481,9 @@ class CieloWeatherCardEditor extends HTMLElement {
       this._schemaKey = key;
     }
     this._form.hass = this._hass;
-    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config };
+    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config, sensors: { ...(this._config.sensors || {}) } };
     this._form.schema = this._schema;
-    this._form.computeLabel = (s) => t(this._hass, `editor_${s.name}`, null) ?? s.name;
+    this._form.computeLabel = (s) => t(this._hass, `editor_${s.name}`, null) ?? t(this._hass, s.name, null) ?? s.name;
     this._form.computeHelper = (s) => t(this._hass, `helper_${s.name}`, null);
   }
 }

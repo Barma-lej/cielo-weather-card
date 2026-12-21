@@ -178,6 +178,39 @@ const isFahrenheit = (unit) => /F/i.test(String(unit || ""));
 const toCelsius = (v, unit) => (v === undefined ? undefined : isFahrenheit(unit) ? ((v - 32) * 5) / 9 : v);
 const fromCelsius = (v, unit) => (isFahrenheit(unit) ? (v * 9) / 5 + 32 : v);
 
+const SPEED_TO_MS = { "m/s": 1, "km/h": 1 / 3.6, mph: 0.44704, kn: 0.514444, kt: 0.514444, knots: 0.514444, "ft/s": 0.3048, "mm/s": 0.001 };
+const PRESSURE_TO_HPA = { hpa: 1, mbar: 1, pa: 0.01, kpa: 10, bar: 1000, inhg: 33.8638866667, mmhg: 1.3332236842, psi: 68.9475729317 };
+const LENGTH_TO_MM = { mm: 1, cm: 10, m: 1000, km: 1e6, in: 25.4, ft: 304.8, yd: 914.4, mi: 1609344 };
+
+// Converts a numeric sensor reading from its unit_of_measurement into the card's active unit.
+function convertUnit(value, fromUnit, toUnit, kind) {
+  if (value === undefined || !fromUnit || !toUnit) return value;
+  const f = String(fromUnit).trim().toLowerCase();
+  const t = String(toUnit).trim().toLowerCase();
+  if (f === t) return value;
+  if (kind === "temp") {
+    const c = /k$/.test(f) && !/f|c/.test(f) ? value - 273.15 : isFahrenheit(f) ? ((value - 32) * 5) / 9 : value;
+    return /k$/.test(t) && !/f|c/.test(t) ? c + 273.15 : fromCelsius(c, t);
+  }
+  if (kind === "speed") {
+    const fm = SPEED_TO_MS[f];
+    const tm = SPEED_TO_MS[t];
+    return fm && tm ? (value * fm) / tm : value;
+  }
+  if (kind === "pressure") {
+    const fm = PRESSURE_TO_HPA[f];
+    const tm = PRESSURE_TO_HPA[t];
+    return fm && tm ? (value * fm) / tm : value;
+  }
+  if (kind === "length") {
+    // Strip optional rate suffix (e.g. "mm/h", "in/h") so rainfall sensors align with weather units.
+    const fm = LENGTH_TO_MM[f.split("/")[0]];
+    const tm = LENGTH_TO_MM[t.split("/")[0]];
+    return fm && tm ? (value * fm) / tm : value;
+  }
+  return value;
+}
+
 const CARDINALS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 
 function bearingDeg(b) {

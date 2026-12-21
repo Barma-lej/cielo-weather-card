@@ -621,6 +621,20 @@ const TEMPLATE = `
 const SCENERY = { none: 0, mountains: 1, hills: 2 };
 const IDLE_RESET_MS = 45000;
 
+// Maps metric chip keys to their corresponding `config.sensors` override key.
+const SENSOR_FOR_METRIC = {
+  feels_like: "feels_like",
+  dew_point: "dew_point",
+  wind: "wind_speed",
+  wind_gust: "wind_gust",
+  humidity: "humidity",
+  cloud_coverage: "cloud_coverage",
+  precipitation: "precipitation",
+  uv_index: "uv_index",
+  pressure: "pressure",
+  visibility: "visibility",
+};
+
 // Shared LRU pool of cards currently holding a live WebGL context. Keeps total active
 // contexts safely below mobile browser limits (8 on Chrome Android, 16 on desktop).
 const ACTIVE_GL = new Set();
@@ -718,6 +732,17 @@ class CieloWeatherCard extends HTMLElement {
     merged.clock_size = CLOCK_SIZES.includes(merged.clock_size) ? merged.clock_size : DEFAULTS.clock_size;
     merged.weather_position = WEATHER_POSITIONS.includes(merged.weather_position) ? merged.weather_position : DEFAULTS.weather_position;
     if (!Array.isArray(merged.metrics)) merged.metrics = DEFAULTS.metrics.slice();
+    const sensors = {};
+    if (config.sensors && typeof config.sensors === "object") {
+      for (const k of SENSOR_KEYS) {
+        const v = config.sensors[k];
+        if (typeof v === "string" && v.trim()) sensors[k] = v.trim();
+      }
+    }
+    merged.sensors = sensors;
+    this._sensorIds = Object.values(sensors);
+    // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
+    if (merged.quality === "epic") epicCells();
     this._config = merged;
     this._build();
     if (prevEntity !== this._config.entity) {
@@ -973,8 +998,8 @@ class CieloWeatherCard extends HTMLElement {
 
   _bindEvents() {
     const e = this._els;
-    const moreInfo = () => {
-      const id = this._config?.entity;
+    const moreInfo = (entityId) => {
+      const id = typeof entityId === "string" && entityId ? entityId : this._config?.entity;
       if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
     };
     e.hero.addEventListener("click", (ev) => {
@@ -1000,7 +1025,10 @@ class CieloWeatherCard extends HTMLElement {
       ev.stopPropagation();
       this._resetFocus();
     });
-    e.metrics.addEventListener("click", moreInfo);
+    e.metrics.addEventListener("click", (ev) => {
+      const chip = ev.target.closest(".chip");
+      moreInfo(chip?.dataset?.entity);
+    });
 
     const g = e.graph;
     g.addEventListener("pointerdown", (ev) => {
@@ -1242,13 +1270,32 @@ class CieloWeatherCard extends HTMLElement {
 
   _changed(old, hass) {
     const id = this._config.entity;
-    return (
+    if (
       old.states[id] !== hass.states[id] ||
       old.locale !== hass.locale ||
       old.language !== hass.language ||
       old.themes !== hass.themes ||
       old.config !== hass.config
-    );
+    ) {
+      return true;
+    }
+    for (const sid of this._sensorIds || []) {
+      if (old.states[sid] !== hass.states[sid]) return true;
+    }
+    return false;
+  }
+
+  // Reads an optional override sensor from `config.sensors`, converting its unit into the
+  // card's active unit system and returning undefined when unavailable so weather.* takes over.
+  _sensorValue(key, targetUnit, kind) {
+    const id = this._config.sensors?.[key];
+    if (!id) return undefined;
+    const so = this._hass?.states?.[id];
+    if (!so || NO_VALUE.has(so.state)) return undefined;
+    if (kind === "bearing") return bearingDeg(so.state);
+    const v = num(so.state);
+    if (v === undefined) return undefined;
+    return convertUnit(v, so.attributes?.unit_of_measurement, targetUnit, kind);
   }
 
   // Data normalization and view model
@@ -1349,6 +1396,24 @@ class CieloWeatherCard extends HTMLElement {
       cur.prob = days[0].prob;
     }
     if (NO_VALUE.has(cur.cond) && first) cur.cond = first.cond;
+
+    // Apply optional per-metric sensor overrides to current ("Now") readings only.
+    const override = (field, key, targetUnit, kind) => {
+      const val = this._sensorValue(key, targetUnit, kind);
+      if (val !== undefined) cur[field] = val;
+    };
+    override("temp", "temperature", units.temp, "temp");
+    override("apparent", "feels_like", units.temp, "temp");
+    override("dew", "dew_point", units.temp, "temp");
+    override("humidity", "humidity");
+    override("pressure", "pressure", units.pressure, "pressure");
+    override("wind", "wind_speed", units.wind, "speed");
+    override("gust", "wind_gust", units.wind, "speed");
+    override("bearing", "wind_bearing", null, "bearing");
+    override("precip", "precipitation", units.precip, "length");
+    override("uv", "uv_index");
+    override("visibility", "visibility", units.visibility, "length");
+    override("cloud", "cloud_coverage");
 
     // Build the graph timeline: prefer hourly, fall back to twice_daily (extended with
     // subsequent daily points when few slots remain), and finally daily highs.
@@ -1806,7 +1871,14 @@ class CieloWeatherCard extends HTMLElement {
         return "";
     }
     const label = t(hass, key);
-    return `<div class="chip" title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(this._bidi(value))}</span></span></div>`;
+    let chipEntity = "";
+    if (f.kind === "now") {
+      const sKey = SENSOR_FOR_METRIC[key];
+      const sid = (sKey && this._config.sensors?.[sKey]) || (key === "wind" && this._config.sensors?.wind_bearing) || "";
+      if (sid && hass.states?.[sid] && !NO_VALUE.has(hass.states[sid].state)) chipEntity = sid;
+    }
+    const dataEntity = chipEntity ? ` data-entity="${escapeHtml(chipEntity)}"` : "";
+    return `<div class="chip"${dataEntity} title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(this._bidi(value))}</span></span></div>`;
   }
 
   _graphWindow() {
@@ -2114,7 +2186,6 @@ class CieloWeatherCard extends HTMLElement {
       onRestored: () => this._onContextRestored(),
     });
     if (!r.failed && !this._autoQuality) this._guessQuality(r);
-    if (!r.failed) r.setQuality(this._qualityName());
     if (r.failed) {
       r.dispose();
       this._noGL();
@@ -2126,7 +2197,31 @@ class CieloWeatherCard extends HTMLElement {
     ACTIVE_GL.add(this);
     // Keep canvas-off until the first WebGL frame is actually drawn so the canvas never flashes blank.
     this._els.hero.classList.remove("nogl");
-    this._layout();
+    const waitingEpic = this._config?.quality === "epic" && !this._epicOff && this._epic && !this._epic.ready && !r.software;
+    if (waitingEpic) {
+      // Hold off compiling the high-tier fallback for a short window so cached/fast Epic loads
+      // open directly into volumetric clouds without flashing high + landscape silhouettes first.
+      clearTimeout(this._epicWaitTimer);
+      this._epicWaitTimer = setTimeout(() => {
+        this._epicWaitTimer = 0;
+        if (!this._connected || !this._renderer || this._renderer.program || this._epic?.ready) return;
+        this._renderer.setQuality(this._qualityName());
+        if (this._renderer.failed) {
+          this._noGL();
+          return;
+        }
+        this._layout();
+        this._startLoop();
+      }, 350);
+      this._layout(true);
+    } else {
+      r.setQuality(this._qualityName());
+      if (r.failed) {
+        this._noGL();
+        return;
+      }
+      this._layout();
+    }
   }
 
   // Creates or disposes the EpicSky layer to match quality "epic" (hardware WebGL only). A layer
@@ -2135,6 +2230,8 @@ class CieloWeatherCard extends HTMLElement {
   _syncEpic() {
     const want = this._config?.quality === "epic" && !this._epicOff && this._renderer && !this._renderer.software;
     if (!want) {
+      clearTimeout(this._epicWaitTimer);
+      this._epicWaitTimer = 0;
       if (this._epic) {
         this._epic.dispose();
         this._epic = null;
@@ -2145,21 +2242,39 @@ class CieloWeatherCard extends HTMLElement {
     const epic = new EpicSky(this._els.hero, this._els.canvas);
     epic.onReady = () => {
       if (this._epic !== epic || !this._renderer) return;
-      const wasVisible = !this._els.hero.classList.contains("canvas-off") && this._skyTarget && this._view.w > 0 && this._view.h > 0;
-      if (wasVisible && !this._still) {
+      clearTimeout(this._epicWaitTimer);
+      this._epicWaitTimer = 0;
+      const hadHigh = Boolean(this._renderer.program) && !this._els.hero.classList.contains("canvas-off") && this._skyTarget && this._view.w > 0 && this._view.h > 0;
+      if (hadHigh && !this._still) {
         // Snapshot a fresh high-tier frame into epic.fade so the handoff dissolves smoothly.
         this._paintSync();
         epic.dissolveFrom(this._els.canvas, 0.7);
       }
       this._renderer.setQuality(this._qualityName());
+      if (this._renderer.failed) {
+        this._noGL();
+        return;
+      }
       this._layout(true);
       this._paintSync();
+      this._startLoop();
       if (this._still) this._requestStill();
     };
     epic.onFail = () => {
       if (this._epic !== epic) return;
+      clearTimeout(this._epicWaitTimer);
+      this._epicWaitTimer = 0;
       this._epicOff = true;
       this._syncEpic();
+      if (this._renderer && !this._renderer.program) {
+        this._renderer.setQuality(this._qualityName());
+        if (this._renderer.failed) {
+          this._noGL();
+          return;
+        }
+        this._layout();
+        this._startLoop();
+      }
     };
     epic.onLost = () => {
       if (this._epic === epic) this._onEpicLost();
@@ -2195,6 +2310,8 @@ class CieloWeatherCard extends HTMLElement {
     clearTimeout(this._releaseTimer);
     clearTimeout(this._recoverTimer);
     clearTimeout(this._epicTimer);
+    clearTimeout(this._epicWaitTimer);
+    this._epicWaitTimer = 0;
     cancelAnimationFrame(this._raf);
     this._raf = 0;
     ACTIVE_GL.delete(this);

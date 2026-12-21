@@ -4,38 +4,117 @@
 // sky and terrain and composites only fog, haze, precipitation and lightning on top.
 // The engine (vendor/epic-engine/, MIT) is inlined by build.mjs as EPIC_ENGINE.
 
-// The engine's noise volume, baked once per page and shared by every card. The bake takes
-// about a second of CPU, so it runs in a worker built from bakeCells' source; without workers
-// (or if one fails to start) it runs on the main thread instead.
+// The engine's noise volume, baked once per browser origin and persisted in IndexedDB so
+// page refreshes load in ~10 ms instead of re-baking on the CPU. Falls back cleanly to a
+// worker (or main thread) whenever IndexedDB is unavailable.
+const EPIC_DB = "cielo-epic-cache";
+const EPIC_STORE = "volumes";
+const EPIC_KEY = "cells-96-v1";
+const EPIC_BYTES = 96 * 96 * 96 * 4;
+
+function epicDbOpen() {
+  return new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === "undefined") return resolve(null);
+      const req = indexedDB.open(EPIC_DB, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(EPIC_STORE)) req.result.createObjectStore(EPIC_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function epicCacheRead() {
+  const db = await epicDbOpen();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(EPIC_STORE, "readonly");
+      const req = tx.objectStore(EPIC_STORE).get(EPIC_KEY);
+      req.onsuccess = () => {
+        const v = req.result;
+        db.close();
+        if (v instanceof Uint8Array && v.byteLength === EPIC_BYTES) resolve(v);
+        else if (v instanceof ArrayBuffer && v.byteLength === EPIC_BYTES) resolve(new Uint8Array(v));
+        else resolve(null);
+      };
+      req.onerror = () => {
+        db.close();
+        resolve(null);
+      };
+    } catch (e) {
+      try {
+        db.close();
+      } catch (err) {
+        /* Ignore close error. */
+      }
+      resolve(null);
+    }
+  });
+}
+
+async function epicCacheWrite(bytes) {
+  const db = await epicDbOpen();
+  if (!db) return;
+  try {
+    const tx = db.transaction(EPIC_STORE, "readwrite");
+    tx.objectStore(EPIC_STORE).put(bytes, EPIC_KEY);
+    tx.oncomplete = tx.onerror = tx.onabort = () => {
+      try {
+        db.close();
+      } catch (err) {
+        /* Ignore close error. */
+      }
+    };
+  } catch (e) {
+    try {
+      db.close();
+    } catch (err) {
+      /* Ignore close error. */
+    }
+  }
+}
+
 let epicCellsPromise = null;
 function epicCells() {
   if (epicCellsPromise) return epicCellsPromise;
-  epicCellsPromise = new Promise((resolve) => {
-    const bake = EPIC_ENGINE.bakeCells;
-    const local = () => setTimeout(() => resolve(new Uint8Array(bake().buffer)), 0);
-    let url = null;
-    const release = (worker) => {
-      worker.terminate();
-      URL.revokeObjectURL(url);
-    };
-    try {
-      const code = `const bake = ${bake};\nconst data = bake();\npostMessage(data, [data.buffer]);`;
-      url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
-      const worker = new Worker(url);
-      worker.onmessage = (e) => {
-        release(worker);
-        resolve(new Uint8Array(e.data.buffer));
+  epicCellsPromise = (async () => {
+    const cached = await epicCacheRead();
+    if (cached) return cached;
+    const baked = await new Promise((resolve) => {
+      const bake = EPIC_ENGINE.bakeCells;
+      const local = () => setTimeout(() => resolve(new Uint8Array(bake().buffer)), 0);
+      let url = null;
+      const release = (worker) => {
+        worker.terminate();
+        URL.revokeObjectURL(url);
       };
-      worker.onerror = (e) => {
-        e.preventDefault();
-        release(worker);
+      try {
+        const code = `const bake = ${bake};\nconst data = bake();\npostMessage(data, [data.buffer]);`;
+        url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+        const worker = new Worker(url);
+        worker.onmessage = (e) => {
+          release(worker);
+          resolve(new Uint8Array(e.data.buffer));
+        };
+        worker.onerror = (e) => {
+          e.preventDefault();
+          release(worker);
+          local();
+        };
+      } catch (e) {
+        if (url) URL.revokeObjectURL(url);
         local();
-      };
-    } catch (e) {
-      if (url) URL.revokeObjectURL(url);
-      local();
-    }
-  });
+      }
+    });
+    epicCacheWrite(baked);
+    return baked;
+  })();
   return epicCellsPromise;
 }
 

@@ -234,12 +234,35 @@ entity: weather.home
 | `veil` | `false` | Subtle daytime shading behind sky text for legibility over fog, snow, or bright clouds; fades out at night. |
 | `metrics_blur` | `false` | Frosted glass metric chips that blur the sky behind them (matching the glass clock styles). Disables the chip strip's edge fade when scrolling. |
 
+### Custom sensors (`sensors`)
+
+You can override any current ("Now") weather reading with a dedicated local sensor while keeping sky conditions and forecasts from `entity`. Units are converted automatically to match your weather entity (for example `°F` to `°C`, `m/s` to `km/h`, `Pa` or `inHg` to `hPa`), unavailable sensors fall back smoothly to `entity`, and tapping an overridden metric badge opens that sensor's more-info dialog.
+
+| Key under `sensors` | Overrides |
+| --- | --- |
+| `temperature` | Current temperature displayed over the sky |
+| `feels_like` | Apparent ("Feels like") temperature |
+| `humidity` | Current humidity |
+| `pressure` | Atmospheric pressure |
+| `dew_point` | Dew point temperature |
+| `wind_speed` | Wind speed (also drives cloud drift speed) |
+| `wind_gust` | Wind gusts |
+| `wind_bearing` | Wind direction (numeric degrees `0` to `360` or compass letters such as `SW`) |
+| `precipitation` | Current precipitation amount or rate |
+| `uv_index` | UV index |
+| `visibility` | Visibility distance |
+| `cloud_coverage` | Cloud cover percentage (also adjusts sky cloud cover) |
+
 ### Complete example
 
 ```yaml
 type: custom:cielo-weather-card
 entity: weather.home
 name: Home
+sensors:
+  temperature: sensor.outdoor_temperature
+  humidity: sensor.outdoor_humidity
+  pressure: sensor.outdoor_pressure
 metrics:
   - feels_like
   - wind
@@ -254,7 +277,7 @@ scenery: hills
 
 ## Controls
 
-- **Native more-info dialog**: tap the sky or any metric badge.
+- **Native more-info dialog**: tap the sky or any metric badge (badges backed by a custom sensor in `sensors` open that sensor's own history dialog).
 - **Scrub through the hours**: drag across the temperature curve or step with the arrow keys.
 - **Inspect another day**: tap any day in the forecast strip to preview midday conditions, then tap **Now** to return.
 - **Auto-reset**: returns automatically to live conditions after 45 seconds of inactivity.
