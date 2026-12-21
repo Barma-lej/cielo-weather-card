@@ -71,6 +71,7 @@ const LANGS = [
   ["bg", "Български"],
   ["th", "ไทย"],
   ["he", "עברית"],
+  ["el", "Ελληνικά"],
 ];
 const TIMEFMTS = [
   ["language", "Auto"],
