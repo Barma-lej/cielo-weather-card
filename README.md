@@ -38,7 +38,7 @@ Below the horizon sit key weather metrics, a smooth temperature curve, and a mul
 - **Native theme and locale awareness** honoring your light or dark theme, measurement units, number format, 12-hour or 24-hour clock, and time zone.
 - **Dashboard and wall layouts** fitting Sections and Masonry grids cleanly, or expanding into a full-screen kiosk display.
 - **Built-in visual editor and accessibility** with full keyboard navigation and screen reader labels.
-- **Seventeen languages out of the box** in English, Italiano, Deutsch, Français, Español, Português, Čeština, Norsk, Magyar, Polski, Nederlands, Dansk, Svenska, Български, ไทย, עברית and Ελληνικά.
+- **Seventeen languages out of the box** in English, Italiano, Deutsch, Français, Español, Português, Čeština, Norsk, Magyar, Polski, Nederlands, Dansk, Svenska, Български, ไทย, עברית, and Ελληνικά.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/fabioscarparo/cielo-weather-card/main/images/wall-dark.svg">
