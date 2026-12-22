@@ -48,7 +48,7 @@ Below the horizon sit frosted weather metrics, a smooth temperature curve, and a
 
 - **Works with any weather integration**: Met.no, OpenWeatherMap, AccuWeather, Pirate Weather, Open-Meteo, and legacy forecast providers (hourly, daily, and twice-daily streams).
 - **Local sensor overrides**: plug in your own outdoor temperature, humidity, pressure, wind, or UV sensors under `sensors:` with automatic unit conversion and fallback.
-- **Dashboard and wall panel layouts**: fits Sections and Masonry grids cleanly, or fills a mounted tablet with `layout: kiosk`, four clock styles, and a frosted forecast deck.
+- **Dashboard and wall panel layouts**: fits Sections and Masonry grids cleanly, or fills a mounted tablet with `layout: kiosk`, four clock styles, a frosted forecast deck, and up to six `extra_entities` over the sky.
 - **Scalable rendering**: runs smoothly from older wall tablets (`low` or static frames) up to WebGL 2 volumetric clouds (`cinema`) and the dedicated `epic` cloud engine.
 - **Native Home Assistant integration**: respects light and dark themes, measurement units, number formatting, 12/24-hour clocks, time zones, RTL layouts, keyboard navigation, and screen readers.
 - **Visual editor and 17 languages built in**: English, Italiano, Deutsch, Français, Español, Português, Čeština, Norsk, Magyar, Polski, Nederlands, Dansk, Svenska, Български, ไทย, עברית, and Ελληνικά.

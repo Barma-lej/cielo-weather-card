@@ -236,14 +236,42 @@ export class DemoHass {
       },
     };
     this.connection ||= connection;
+    const extraStates = {
+      "sensor.living_room_temperature": {
+        entity_id: "sensor.living_room_temperature",
+        state: "21.4",
+        attributes: { friendly_name: "Living room", unit_of_measurement: "°C", icon: "mdi:home-thermometer-outline" },
+      },
+      "sensor.home_battery": {
+        entity_id: "sensor.home_battery",
+        state: "84",
+        attributes: { friendly_name: "Battery", unit_of_measurement: "%", icon: "mdi:battery-80" },
+      },
+      "alarm_control_panel.home": {
+        entity_id: "alarm_control_panel.home",
+        state: "Armed home",
+        attributes: { friendly_name: "Alarm", icon: "mdi:shield-home" },
+      },
+    };
     this.card.hass = {
-      states: { "weather.demo": this.sim.state },
+      states: { "weather.demo": this.sim.state, ...extraStates },
       entities: {},
       devices: {},
       areas: {},
       language: lang,
       locale: { language: lang, number_format: "language", time_format: o.timefmt || "language", time_zone: "server" },
       themes: { darkMode: o.dark ?? document.documentElement.dataset.theme === "dark" },
+      formatEntityState: (so, state) => {
+        if (!so || so.entity_id === "weather.demo") return state;
+        const unit = so.attributes?.unit_of_measurement;
+        const n = Number(so.state);
+        if (Number.isFinite(n) && so.state !== "") {
+          const digits = so.state.includes(".") ? 1 : 0;
+          const formatted = new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+          return unit === "%" ? `${formatted}%` : unit ? `${formatted} ${unit}` : formatted;
+        }
+        return so.state;
+      },
       config: {
         latitude: city.lat,
         longitude: city.lon,

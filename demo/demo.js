@@ -2,7 +2,7 @@
 // sky as a card, a city gallery and the install steps. Forecast simulation lives in sim.js.
 //
 // Query parameters: city, cond, time (local HH:MM), lang, timefmt, scenery, quality, clock_style,
-// clock_size, weather_position, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations, veil, metrics_blur (0 or 1).
+// clock_size, weather_position, theme (light, dark), show_metrics, show_hourly, show_daily, show_clock, animations, veil, metrics_blur, extra_entities (0 or 1).
 // panel=0 keeps only the screen, for captures; gallery=0 leaves the city gallery out; tour=1 plays
 // a time-lapse that visits every weather in turn.
 // The query string follows the controls through history.replaceState, for shareable links.
@@ -23,6 +23,34 @@ customElements.define(
           border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color));
           box-shadow: var(--ha-card-box-shadow, none); color: var(--primary-text-color); }
       </style><slot></slot>`;
+    }
+  },
+);
+
+const DEMO_ICONS = {
+  "mdi:home-thermometer-outline": '<path d="M12 3 3.5 10h2.5v10h12V10h2.5Z"/><path d="M12 10v4.5"/><circle cx="12" cy="16" r="1.5"/>',
+  "mdi:battery-80": '<rect x="7" y="4.5" width="10" height="16.5" rx="2"/><path d="M10 2.5h4"/><rect x="9.2" y="8.5" width="5.6" height="10.3" rx="0.8" fill="currentColor" stroke="none" opacity="0.85"/>',
+  "mdi:shield-home": '<path d="M12 3 4.5 6.2v5.3c0 4.8 3.2 8.7 7.5 9.8 4.3-1.1 7.5-5 7.5-9.8V6.2Z"/><path d="m9.4 12.2 1.8 1.8 3.6-3.7"/>',
+};
+customElements.define(
+  "ha-state-icon",
+  class extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" }).innerHTML =
+        `<style>:host{display:inline-flex;align-items:center;justify-content:center;width:var(--mdc-icon-size,20px);height:var(--mdc-icon-size,20px)}svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}</style><svg viewBox="0 0 24 24" aria-hidden="true"></svg>`;
+    }
+    set icon(v) {
+      this._icon = v;
+      this._draw();
+    }
+    set stateObj(s) {
+      this._so = s;
+      this._draw();
+    }
+    _draw() {
+      const key = this._icon || this._so?.attributes?.icon;
+      this.shadowRoot.querySelector("svg").innerHTML = DEMO_ICONS[key] || '<circle cx="12" cy="12" r="7"/>';
     }
   },
 );
@@ -123,9 +151,11 @@ const TOGGLES = [
   ["animations", "Animations"],
   ["veil", "Text veil"],
   ["metrics_blur", "Frosted metrics"],
+  ["extra_entities", "Extra entities"],
 ];
 // Boolean card options that default to false.
-const OFF_BY_DEFAULT = new Set(["veil", "metrics_blur"]);
+const OFF_BY_DEFAULT = new Set(["veil", "metrics_blur", "extra_entities"]);
+const DEMO_EXTRAS = ["sensor.living_room_temperature", "sensor.home_battery", "alarm_control_panel.home"];
 const YAML_KINDS = [
   ["kiosk", "Wall panel"],
   ["card", "Card"],
@@ -322,6 +352,7 @@ function heroConfig() {
     animations: state.animations,
     veil: state.veil,
     metrics_blur: state.metrics_blur,
+    ...(state.extra_entities ? { extra_entities: DEMO_EXTRAS } : {}),
   };
 }
 function dashConfig() {
@@ -360,15 +391,28 @@ function yamlLines(kind) {
   if (!state.animations) lines.push(["animations", "false"]);
   if (state.veil) lines.push(["veil", "true"]);
   if (state.metrics_blur) lines.push(["metrics_blur", "true"]);
+  if (kind === "kiosk" && state.extra_entities) lines.push(["extra_entities", DEMO_EXTRAS]);
   return lines;
 }
-const yamlText = (kind) => yamlLines(kind).map(([k, v]) => `${k}: ${v}`).join("\n");
+const yamlText = (kind) =>
+  yamlLines(kind)
+    .map(([k, v]) => (Array.isArray(v) ? `${k}:\n${v.map((x) => `  - ${x}`).join("\n")}` : `${k}: ${v}`))
+    .join("\n");
 function renderYaml() {
   $("yaml").replaceChildren(
     ...yamlLines(state.yamlKind).flatMap(([key, value], i) => {
       const k = document.createElement("span");
       k.className = "k";
       k.textContent = key;
+      if (Array.isArray(value)) {
+        const items = value.flatMap((x) => {
+          const v = document.createElement("span");
+          v.className = "v";
+          v.textContent = x;
+          return ["\n  - ", v];
+        });
+        return [...(i ? ["\n"] : []), k, ":", ...items];
+      }
       const v = document.createElement("span");
       v.className = "v";
       v.textContent = value;
