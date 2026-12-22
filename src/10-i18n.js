@@ -1637,7 +1637,7 @@ const STRINGS = {
     weather_position_top: "למעלה משמאל",
     helper_layout: "פאנל קיר הופך תצוגת פאנל למסך מלא עם שמיים חיים, שעון גדול ותחזית שקופה למחצה.",
     editor_language: "שפה",
-    editor_time_format: "פורמט זמן"
+    editor_time_format: "פורמט זמן",
   },
   pt: {
     now: "Agora",
@@ -2048,10 +2048,17 @@ function langOf(hass) {
   return STRINGS[base] ? base : "en";
 }
 
-// Validate the card's language setting: Can be a supported language code, or "auto" to use the Home Assistant language.
+// Validate the card's language setting: a supported language, with its region if there is one
+// ("en-GB" keeps British dates and times), or "auto" to use the Home Assistant language.
 function normalizeLanguage(value) {
-  const base = String(value ?? "auto").trim().toLowerCase().split(/[-_]/)[0];
-  return Object.prototype.hasOwnProperty.call(STRINGS, base) ? base : "auto";
+  const tag = String(value ?? "auto").trim().replace(/_/g, "-");
+  const base = tag.toLowerCase().split("-")[0];
+  if (!Object.prototype.hasOwnProperty.call(STRINGS, base)) return "auto";
+  try {
+    return Intl.getCanonicalLocales(tag)[0];
+  } catch (err) {
+    return base;
+  }
 }
 
 function t(hass, key, vars) {
@@ -2062,9 +2069,12 @@ function t(hass, key, vars) {
   return s;
 }
 
+// The Home Assistant object with the card's language and time format in place of its own.
 function localizedHass(hass, config) {
   if (!hass) return hass;
-  const lang = config?.language && config.language !== "auto" ? config.language : null;
+  let lang = config?.language && config.language !== "auto" ? config.language : null;
+  // Picking the language Home Assistant already uses keeps its region.
+  if (lang && lang === baseLang(hass)) lang = hass.locale?.language || hass.language || lang;
   const tf = config?.time_format === "12h" ? "12" : config?.time_format === "24h" ? "24" : null;
   if (!lang && !tf) return hass;
   const locale = { ...hass.locale };

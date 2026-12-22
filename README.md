@@ -222,6 +222,8 @@ Every option below is available in the built-in Home Assistant visual editor as 
 | `name` | Entity name | Custom title displayed over the sky. |
 | `layout` | `card` | Standard dashboard `card` or full-screen `kiosk` wall panel. |
 | `sky_height` | `220` | Sky height in pixels for `card` layout (`140` to `420` in editor, `120` to `600` in YAML). |
+| `language` | `auto` | Language of the card. `auto` follows Home Assistant; otherwise one of `en`, `it`, `de`, `fr`, `es`, `pt`, `cs`, `nb`, `hu`, `pl`, `nl`, `da`, `sv`, `bg`, `th`, `he`, or `el`. Add a region, such as `en-GB`, for its own date and time style. |
+| `time_format` | `auto` | Clock format in the whole card: `auto`, `12h`, or `24h`. `auto` follows Home Assistant, where the format can depend on the language. |
 | `scenery` | `mountains` | Horizon silhouette: `mountains`, `hills`, or `none`. |
 | `tap_action` | `more-info` | Home Assistant action triggered when tapping the sky (`more-info`, `navigate`, `url`, `perform-action`, `assist`, or `none`). Metric badges, extra entities, and the forecast keep their own interactions. |
 
@@ -298,7 +300,7 @@ extra_entities:
 | `name` | Entity name | Label above the state. |
 | `icon` | Entity icon | Any `mdi:` icon. |
 
-They sit in the top corner opposite the title and scroll sideways when the screen is too narrow for all of them. When `weather_position: top` is active, `extra_entities` are disabled so the top-right corner stays clear for the temperature block. Tapping one opens its more-info dialog.
+They sit in the top corner opposite the title and scroll sideways when the screen is too narrow for all of them. When `weather_position: top` is active, `extra_entities` are disabled so the top-right corner stays clear for the temperature block. Tapping one opens its more-info dialog. Their states come from Home Assistant, so they stay in its language when the card uses another `language`.
 
 ### CSS theme variables
 
@@ -379,7 +381,7 @@ Query parameters set the initial scene and stay synced with the controls for sha
 
 ### Contributing translations
 
-Translations live in `src/10-i18n.js` (`STRINGS` and `CARDINAL_LETTERS`). To add or refine a language, open a Pull Request editing `src/10-i18n.js` or use the [translation form](https://github.com/fabioscarparo/cielo-weather-card/issues/new?template=translation.yml). `npm test` verifies key and placeholder parity across every language automatically.
+Translations live in `src/10-i18n.js` (`STRINGS`, `CARDINAL_LETTERS`, and `LANGUAGE_NAMES`, plus `RTL_LANGUAGES` for right-to-left languages). To add or refine a language, open a Pull Request editing `src/10-i18n.js` or use the [translation form](https://github.com/fabioscarparo/cielo-weather-card/issues/new?template=translation.yml). `npm test` verifies key and placeholder parity across every language automatically.
 
 ---
 

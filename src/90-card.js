@@ -1966,9 +1966,9 @@ class CieloWeatherCard extends HTMLElement {
   _stateText(so) {
     const hass = this._hass;
     const override = this._config.language && this._config.language !== "auto";
-    if (so && typeof hass.formatEntityState === "function" && !(override && NO_VALUE.has(so.state))) 
+    if (so && typeof hass.formatEntityState === "function" && !(override && NO_VALUE.has(so.state)))
       return hass.formatEntityState(so);
-    if (!so || NO_VALUE.has(so.state)) 
+    if (!so || NO_VALUE.has(so.state))
       return t(localizedHass(hass, this._config), so?.state === "unknown" ? "cond_unknown" : "cond_unavailable");
     const unit = so.attributes?.unit_of_measurement;
     return unit ? `${so.state} ${unit}` : so.state;

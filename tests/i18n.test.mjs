@@ -30,3 +30,8 @@ test("every language covers every English string, with the same placeholders", (
     for (const key of Object.keys(table)) assert.ok(key in strings.en, `${lang} has unknown key ${key}`);
   }
 });
+
+test("every language has a name for the editor's language picker", () => {
+  const codes = (name) => Object.keys(vm.runInContext(name, ctx)).sort();
+  assert.deepEqual(codes("LANGUAGE_NAMES"), codes("STRINGS"));
+});

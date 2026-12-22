@@ -45,6 +45,11 @@ function editorSchema(hass, config) {
   const opt = (prefix, values) => values.map((value) => ({ value, label: t(hass, `${prefix}_${value}`) }));
   // Reuse the shared "Automatic" label.
   const autoOption = { value: "auto", label: t(hass, "quality_auto") };
+  const languages = Object.keys(STRINGS).map((value) => ({ value, label: LANGUAGE_NAMES[value] || value }));
+  // A region typed in YAML, such as "en-GB", joins the list so the picker is not left blank.
+  const region = config?.language;
+  const regionBase = normalizeLanguage(region).split("-")[0];
+  if (region && regionBase !== "auto" && !STRINGS[region]) languages.push({ value: region, label: `${LANGUAGE_NAMES[regionBase]} (${region})` });
   return [
     { name: "entity", required: true, selector: { entity: { filter: { domain: "weather" } } } },
     {
@@ -116,7 +121,7 @@ function editorSchema(hass, config) {
               selector: {
                 select: {
                   mode: "dropdown",
-                  options: [autoOption, ...Object.keys(STRINGS).map((value) => ({ value, label: LANGUAGE_NAMES[value] || value }))],
+                  options: [autoOption, ...languages],
                 },
               },
             },
@@ -125,8 +130,8 @@ function editorSchema(hass, config) {
               selector: {
                 select: {
                   mode: "dropdown",
-                  options: [autoOption, { value: "12h", label: "12h" }, { value: "24h", label: "24h" }]
-                }
+                  options: [autoOption, { value: "12h", label: "12h" }, { value: "24h", label: "24h" }],
+                },
               },
             },
           ],
@@ -270,12 +275,12 @@ class CieloWeatherCardEditor extends HTMLElement {
       });
       this.appendChild(this._form);
     }
-    // Rebuild the ha-form schema whenever the language, layout, clock/extra visibility, or extra entities change.
+    // Rebuild the ha-form schema whenever a language, the layout, clock/extra visibility, or the extra entities change.
     const kiosk = this._config.layout === "kiosk";
     const showClock = this._config.show_clock !== undefined ? Boolean(this._config.show_clock) : kiosk;
     const showExtras = kiosk && this._config.weather_position !== "top";
     const extras = extrasToForm(this._config.extra_entities);
-    const key = `${langOf(this._hass)}|${kiosk}|${showClock}|${showExtras}|${extras.extra_ids}`;
+    const key = `${langOf(this._hass)}|${kiosk}|${showClock}|${showExtras}|${extras.extra_ids}|${this._config.language}`;
     if (this._schemaKey !== key) {
       this._schema = editorSchema(this._hass, this._config);
       this._schemaKey = key;

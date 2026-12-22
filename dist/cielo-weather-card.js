@@ -1713,7 +1713,7 @@ const STRINGS = {
     weather_position_top: "למעלה משמאל",
     helper_layout: "פאנל קיר הופך תצוגת פאנל למסך מלא עם שמיים חיים, שעון גדול ותחזית שקופה למחצה.",
     editor_language: "שפה",
-    editor_time_format: "פורמט זמן"
+    editor_time_format: "פורמט זמן",
   },
   pt: {
     now: "Agora",
@@ -2124,10 +2124,17 @@ function langOf(hass) {
   return STRINGS[base] ? base : "en";
 }
 
-// Validate the card's language setting: Can be a supported language code, or "auto" to use the Home Assistant language.
+// Validate the card's language setting: a supported language, with its region if there is one
+// ("en-GB" keeps British dates and times), or "auto" to use the Home Assistant language.
 function normalizeLanguage(value) {
-  const base = String(value ?? "auto").trim().toLowerCase().split(/[-_]/)[0];
-  return Object.prototype.hasOwnProperty.call(STRINGS, base) ? base : "auto";
+  const tag = String(value ?? "auto").trim().replace(/_/g, "-");
+  const base = tag.toLowerCase().split("-")[0];
+  if (!Object.prototype.hasOwnProperty.call(STRINGS, base)) return "auto";
+  try {
+    return Intl.getCanonicalLocales(tag)[0];
+  } catch (err) {
+    return base;
+  }
 }
 
 function t(hass, key, vars) {
@@ -2138,9 +2145,12 @@ function t(hass, key, vars) {
   return s;
 }
 
+// The Home Assistant object with the card's language and time format in place of its own.
 function localizedHass(hass, config) {
   if (!hass) return hass;
-  const lang = config?.language && config.language !== "auto" ? config.language : null;
+  let lang = config?.language && config.language !== "auto" ? config.language : null;
+  // Picking the language Home Assistant already uses keeps its region.
+  if (lang && lang === baseLang(hass)) lang = hass.locale?.language || hass.language || lang;
   const tf = config?.time_format === "12h" ? "12" : config?.time_format === "24h" ? "24" : null;
   if (!lang && !tf) return hass;
   const locale = { ...hass.locale };
@@ -7857,9 +7867,9 @@ class CieloWeatherCard extends HTMLElement {
   _stateText(so) {
     const hass = this._hass;
     const override = this._config.language && this._config.language !== "auto";
-    if (so && typeof hass.formatEntityState === "function" && !(override && NO_VALUE.has(so.state))) 
+    if (so && typeof hass.formatEntityState === "function" && !(override && NO_VALUE.has(so.state)))
       return hass.formatEntityState(so);
-    if (!so || NO_VALUE.has(so.state)) 
+    if (!so || NO_VALUE.has(so.state))
       return t(localizedHass(hass, this._config), so?.state === "unknown" ? "cond_unknown" : "cond_unavailable");
     const unit = so.attributes?.unit_of_measurement;
     return unit ? `${so.state} ${unit}` : so.state;
@@ -8850,6 +8860,11 @@ function editorSchema(hass, config) {
   const opt = (prefix, values) => values.map((value) => ({ value, label: t(hass, `${prefix}_${value}`) }));
   // Reuse the shared "Automatic" label.
   const autoOption = { value: "auto", label: t(hass, "quality_auto") };
+  const languages = Object.keys(STRINGS).map((value) => ({ value, label: LANGUAGE_NAMES[value] || value }));
+  // A region typed in YAML, such as "en-GB", joins the list so the picker is not left blank.
+  const region = config?.language;
+  const regionBase = normalizeLanguage(region).split("-")[0];
+  if (region && regionBase !== "auto" && !STRINGS[region]) languages.push({ value: region, label: `${LANGUAGE_NAMES[regionBase]} (${region})` });
   return [
     { name: "entity", required: true, selector: { entity: { filter: { domain: "weather" } } } },
     {
@@ -8921,7 +8936,7 @@ function editorSchema(hass, config) {
               selector: {
                 select: {
                   mode: "dropdown",
-                  options: [autoOption, ...Object.keys(STRINGS).map((value) => ({ value, label: LANGUAGE_NAMES[value] || value }))],
+                  options: [autoOption, ...languages],
                 },
               },
             },
@@ -8930,8 +8945,8 @@ function editorSchema(hass, config) {
               selector: {
                 select: {
                   mode: "dropdown",
-                  options: [autoOption, { value: "12h", label: "12h" }, { value: "24h", label: "24h" }]
-                }
+                  options: [autoOption, { value: "12h", label: "12h" }, { value: "24h", label: "24h" }],
+                },
               },
             },
           ],
@@ -9075,12 +9090,12 @@ class CieloWeatherCardEditor extends HTMLElement {
       });
       this.appendChild(this._form);
     }
-    // Rebuild the ha-form schema whenever the language, layout, clock/extra visibility, or extra entities change.
+    // Rebuild the ha-form schema whenever a language, the layout, clock/extra visibility, or the extra entities change.
     const kiosk = this._config.layout === "kiosk";
     const showClock = this._config.show_clock !== undefined ? Boolean(this._config.show_clock) : kiosk;
     const showExtras = kiosk && this._config.weather_position !== "top";
     const extras = extrasToForm(this._config.extra_entities);
-    const key = `${langOf(this._hass)}|${kiosk}|${showClock}|${showExtras}|${extras.extra_ids}`;
+    const key = `${langOf(this._hass)}|${kiosk}|${showClock}|${showExtras}|${extras.extra_ids}|${this._config.language}`;
     if (this._schemaKey !== key) {
       this._schema = editorSchema(this._hass, this._config);
       this._schemaKey = key;

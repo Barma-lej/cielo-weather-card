@@ -454,6 +454,84 @@ test("the language option wins over Home Assistant's language for missing extra 
   assert.equal(card._stateText({ state: "unavailable", attributes: {} }), "Μη διαθέσιμο");
 });
 
+test("language and time_format fall back to auto when they are not valid", () => {
+  const { ctx, card } = setup();
+  card._build = () => {};
+  const read = (config) => {
+    card.setConfig({ entity: "weather.home", ...config });
+    return [card._config.language, card._config.time_format];
+  };
+  assert.deepEqual(read({}), ["auto", "auto"]);
+  assert.deepEqual(read({ language: "it", time_format: "24h" }), ["it", "24h"]);
+  assert.deepEqual(read({ language: "xx", time_format: "25h" }), ["auto", "auto"]);
+  assert.deepEqual(read({ language: null, time_format: null }), ["auto", "auto"]);
+  assert.deepEqual(read({ language: "constructor" }), ["auto", "auto"]);
+  assert.equal(ctx.normalizeLanguage("en_gb"), "en-GB", "the region is kept");
+  assert.equal(ctx.normalizeLanguage("pt-BR"), "pt-BR");
+  assert.equal(ctx.normalizeLanguage("en-"), "en", "a broken region is dropped");
+});
+
+test("language and time_format decide how dates and times read", () => {
+  const { ctx } = setup();
+  const at = Date.UTC(2026, 11, 22, 15, 5);
+  const home = (language, time_format = "language") => ({ language, locale: { language, time_format, time_zone: "server" }, config: { time_zone: "UTC" } });
+  const read = (hass, config) => {
+    const h = ctx.localizedHass(hass, config);
+    return [ctx.formatTime(at, h).replace(/\s/g, " "), ctx.formatDayLong(at, h), ctx.t(h, "today")];
+  };
+  const british = /^Tuesday,? 22 December$/;
+  const american = /^Tuesday, December 22$/;
+
+  const [time, day, today] = read(home("it"), { language: "en-GB" });
+  assert.deepEqual([time, today], ["15:05", "Today"]);
+  assert.match(day, british);
+  assert.equal(read(home("it"), { language: "en" })[0], "3:05 PM");
+  assert.match(read(home("it"), { language: "en" })[1], american);
+  assert.match(read(home("en-GB"), { language: "en" })[1], british, "the same language keeps Home Assistant's region");
+  assert.match(read(home("en-GB"), { language: "en-US" })[1], american, "unless the card asks for another one");
+
+  assert.equal(read(home("it"), { language: "en", time_format: "24h" })[0], "15:05");
+  assert.equal(read(home("it"), { time_format: "12h" })[0], "3:05 PM");
+  assert.equal(read(home("en", "12"), { time_format: "24h" })[0], "15:05");
+  assert.equal(read(home("en", "24"), { language: "it" })[0], "15:05", "Home Assistant's clock still applies");
+  assert.match(read(home("en", "system"), { language: "it" })[1], /^marted\u00ec 22 dicembre$/);
+
+  const hass = home("it");
+  assert.equal(ctx.localizedHass(hass, { language: "auto", time_format: "auto" }), hass, "auto changes nothing");
+});
+
+test("the language option sets the layout direction, auto leaves it to the page", () => {
+  const { ctx, card } = setup();
+  const wrap = card._els.wrap;
+  card._els.alert = { firstElementChild: {} };
+  ctx.getComputedStyle = (el) => ({ direction: el.getAttribute("dir") || "ltr" });
+  card._updateAll = Object.getPrototypeOf(card)._updateAll;
+  const update = (language) => {
+    card._config.language = language;
+    card._hass = { language: "en", states: {} };
+    card._lh = ctx.localizedHass(card._hass, card._config);
+    card._updateAll();
+    return [wrap.getAttribute("dir"), wrap.classList.contains("rtl")];
+  };
+  assert.deepEqual(update("he"), ["rtl", true]);
+  assert.match(card._els.alert.firstElementChild.textContent, /[\u05d0-\u05ea]/, "Hebrew text");
+  assert.deepEqual(update("it"), ["ltr", false]);
+  assert.deepEqual(update("auto"), [null, false]);
+});
+
+test("the editor lists every language, and the region in use", () => {
+  const { ctx } = setup();
+  const hass = { language: "en", states: {} };
+  const options = (config) => {
+    const fields = plain(ctx.editorSchema(hass, config)).find((s) => s.name === "content").schema.flatMap((s) => s.schema || []);
+    return fields.find((f) => f.name === "language").selector.select.options;
+  };
+  const all = Object.keys(plain(vm.runInContext("STRINGS", ctx)));
+  assert.deepEqual(options({}).map((o) => o.value), ["auto", ...all]);
+  assert.deepEqual(options({ language: "en-GB" }).pop(), { value: "en-GB", label: "English (en-GB)" });
+  assert.equal(options({ language: "xx" }).length, all.length + 1);
+});
+
 test("tap_action runs custom actions on the sky, defaults to more-info, and disables on none", () => {
   const { ctx, card } = setup();
   ctx.CustomEvent = class {
