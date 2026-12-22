@@ -2027,6 +2027,13 @@ function dateParts(ms, hass) {
   return { key: `${p.year}-${p.month}-${p.day}`, hour, minute: Number(p.minute) };
 }
 
+// Calendar day after a "YYYY-MM-DD" key. Adding 24 hours to a timestamp instead lands on the
+// same day during the first hour of the 25-hour day that ends daylight saving time.
+function nextDayKey(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
 function formatTime(ms, hass) {
   return cachedFormatter("d", dateLocale(hass), {
     timeZone: timeZoneOf(hass),
@@ -4532,6 +4539,7 @@ class EpicSky {
     Promise.resolve(EPIC_ENGINE)
       .then(async (m) => {
         if (this.disposed) return;
+        this.started = true;
         const r = await m.createCloudRenderer(this.canvas, { glsl: m.glsl, cells: epicCells() });
         if (this.disposed || this.lost) {
           r.dispose();
@@ -4783,6 +4791,9 @@ class EpicSky {
     this.query = null;
     this.r?.dispose();
     this.r = null;
+    // Free the GPU memory now: a dropped canvas keeps its context until garbage collection,
+    // and browsers cap how many can be alive at once.
+    if (this.started) this.canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     this.canvas.remove();
     this.fade.remove();
   }
@@ -5724,8 +5735,9 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   /* Translucent glass surface over the sky canvas, consistent across light and dark themes. */
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(0, 0, 0, 0.26);
-  color: #fff;
+  color: #fff; text-align: start;
 }
+.chip:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 /* Optional frosted chips, styled like the glass clock dial. WebKit confines a backdrop blur to
    its masked ancestor, so this mode gives up the strip's edge fade. Shadows are left out on
    purpose: the scroller would clip an outer one into a visible box, and an inset highlight
@@ -5752,7 +5764,8 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .graph { position: relative; touch-action: pan-y; cursor: crosshair; outline: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: var(--ha-border-radius-lg, 12px); }
 .graph:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color); }
 .graph-svg { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; }
-.graph-empty { padding: var(--ha-space-6, 24px) var(--ha-space-4, 16px); text-align: center; font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
+/* As tall as the graph it stands in for, so the card keeps its height while days are browsed. */
+.graph-empty { min-height: 160px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: var(--ha-space-4, 16px); text-align: center; font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
 .night { fill: var(--primary-text-color); opacity: 0.045; }
 .bar { fill: var(--blue-color, #2196f3); opacity: 0.45; }
 .baseline { stroke: var(--divider-color, rgba(0, 0, 0, 0.12)); stroke-width: 1; }
@@ -6194,6 +6207,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 @container (max-width: 420px) {
   .wrap.rtl .chip { padding: 0 8px 0 10px; }
 }
+.wrap.still .wi.anim * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .wi.anim *, .cf-tile.tick { animation: none !important; }
   .arrow, .scrim::after { transition: none; }
@@ -6262,6 +6276,19 @@ const TEMPLATE = `
 
 const SCENERY = { none: 0, mountains: 1, hills: 2 };
 const IDLE_RESET_MS = 45000;
+// Travel in px after which a finger on the graph is scrubbing rather than tapping or scrolling.
+const SCRUB_SLOP = 6;
+
+// Pauses before a refused forecast request is repeated; the last one repeats. Errors that a
+// later request cannot fix are left alone.
+const FORECAST_RETRY_MS = [2000, 5000, 15000, 30000, 60000];
+const FORECAST_FINAL_ERRORS = new Set(["forecast_not_supported", "unknown_command", "unauthorized"]);
+
+// Tiers quality "auto" moves through, lightest first. After a step down a richer tier is tried
+// again after a minute; each failed attempt makes the next pause four times longer, up to an hour.
+const AUTO_TIERS = ["lite", "low", "medium"];
+const STEP_UP_MS = 60000;
+const STEP_UP_MAX_MS = 3600000;
 
 // Maps metric chip keys to their corresponding `config.sensors` override key.
 const SENSOR_FOR_METRIC = {
@@ -6351,7 +6378,14 @@ class CieloWeatherCard extends HTMLElement {
     this._view = { w: 0, h: 0, hfov: 2, hMin: -0.4, hMax: 0.7, front: -0.1 };
     this._ground = 52;
     this._perf = { ema: 0, slowFor: 0 };
-    this._onVisibility = () => this._startLoop();
+    this._onVisibility = () => {
+      // Timers pause while a device sleeps, so refresh the clock and "now" as soon as it wakes.
+      if (!document.hidden && this._connected) {
+        this._updateAll();
+        this._scheduleMinute();
+      }
+      this._startLoop();
+    };
     this._tick = this._tick.bind(this);
   }
 
@@ -6363,12 +6397,8 @@ class CieloWeatherCard extends HTMLElement {
       throw new Error("Cielo Weather Card requires an entity in the weather domain.");
     }
     const prevEntity = this._config?.entity;
-    if (this._config && this._config.quality !== config.quality) {
-      this._cinemaOff = false;
-      this._epicOff = false;
-      this._epicLost = 0;
-    }
     const merged = { ...DEFAULTS, ...config };
+    const newQuality = this._config && this._config.quality !== merged.quality;
     merged.show_clock = config.show_clock !== undefined ? Boolean(config.show_clock) : merged.layout === "kiosk";
     merged.clock_style = CLOCK_STYLES.includes(merged.clock_style) ? merged.clock_style : DEFAULTS.clock_style;
     merged.clock_size = CLOCK_SIZES.includes(merged.clock_size) ? merged.clock_size : DEFAULTS.clock_size;
@@ -6386,6 +6416,12 @@ class CieloWeatherCard extends HTMLElement {
     // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
     if (merged.quality === "epic") epicCells();
     this._config = merged;
+    if (newQuality) {
+      this._cinemaOff = false;
+      this._epicOff = false;
+      this._epicLost = 0;
+      this._resetAuto();
+    }
     this._build();
     if (prevEntity !== this._config.entity) {
       this._sel = this._hover = this._dayKey = null;
@@ -6459,6 +6495,7 @@ class CieloWeatherCard extends HTMLElement {
     this._ro.observe(this._els.clock);
     document.addEventListener("visibilitychange", this._onVisibility);
     this._scheduleMinute();
+    this._resumeIdle();
     if (this._hass) {
       this._maybeSubscribe();
       this._updateAll();
@@ -6518,6 +6555,8 @@ class CieloWeatherCard extends HTMLElement {
     clearTimeout(this._minuteTimer);
     this._minuteTimer = setTimeout(() => {
       this._updateAll();
+      // Still frames have no frame loop to notice that a richer tier is due.
+      if (this._perfStill) this._stepUp();
       this._scheduleMinute();
     }, 60050 - (Date.now() % 60000));
   }
@@ -6528,6 +6567,8 @@ class CieloWeatherCard extends HTMLElement {
     clearTimeout(this._idleTimer);
     clearTimeout(this._releaseTimer);
     clearTimeout(this._recoverTimer);
+    // No pointerleave or pointerup reaches a detached graph.
+    this._hover = this._press = this._dragging = null;
     this._ro?.disconnect();
     this._io?.disconnect();
     document.removeEventListener("visibilitychange", this._onVisibility);
@@ -6620,8 +6661,7 @@ class CieloWeatherCard extends HTMLElement {
     this._els.metrics.hidden = !c.show_metrics;
     this._els.hourly.hidden = !c.show_hourly;
     this._els.daily.hidden = !c.show_daily;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    this._still = c.animations === false || reduce || this._perfStill === true;
+    this._syncStill();
     if (this._renderer && this._qualityName() === "cinema" && !this._renderer.gl2 && !this._renderer.software) {
       // Canvas elements cannot switch from WebGL 1 to WebGL 2 in place; replace the canvas to upgrade.
       this._releaseRenderer();
@@ -6675,24 +6715,41 @@ class CieloWeatherCard extends HTMLElement {
     const g = e.graph;
     g.addEventListener("pointerdown", (ev) => {
       if (!this._graph || ev.button > 0) return;
-      this._dragging = ev.pointerId;
       try {
         g.setPointerCapture(ev.pointerId);
       } catch (err) {
         /* Pointer capture is optional on synthetic events. */
       }
-      this._scrub(ev, true);
+      if (ev.pointerType === "mouse") {
+        this._dragging = ev.pointerId;
+        this._scrub(ev, true);
+      } else {
+        // A finger may be about to scroll the page: wait for a sideways move or a tap.
+        this._press = { id: ev.pointerId, x: ev.clientX, sel: this._sel };
+      }
     });
     g.addEventListener("pointermove", (ev) => {
       if (!this._graph) return;
+      if (this._press?.id === ev.pointerId && Math.abs(ev.clientX - this._press.x) >= SCRUB_SLOP) this._dragging = ev.pointerId;
       if (this._dragging === ev.pointerId) this._scrub(ev, true);
       else if (ev.pointerType === "mouse") this._scrub(ev, false);
     });
     const end = (ev) => {
       if (this._dragging === ev.pointerId) this._dragging = null;
+      if (this._press?.id === ev.pointerId) this._press = null;
     };
-    g.addEventListener("pointerup", end);
-    g.addEventListener("pointercancel", end);
+    g.addEventListener("pointerup", (ev) => {
+      if (this._graph && this._press?.id === ev.pointerId && this._dragging !== ev.pointerId) this._scrub(ev, true);
+      end(ev);
+    });
+    g.addEventListener("pointercancel", (ev) => {
+      // The browser took the gesture over to scroll: undo what a slanted start may have selected.
+      if (this._press?.id === ev.pointerId && this._dragging === ev.pointerId) {
+        this._sel = this._press.sel;
+        this._updateFocus();
+      }
+      end(ev);
+    });
     g.addEventListener("pointerleave", (ev) => {
       if (ev.pointerType === "mouse" && this._dragging == null && this._hover) {
         this._hover = null;
@@ -6851,49 +6908,58 @@ class CieloWeatherCard extends HTMLElement {
         this._updateAll();
       }, 1500);
     }
-    for (const type of types) {
-      hass.connection
-        .subscribeMessage(
-          (msg) => {
-            if (token !== this._subToken) return;
-            const list = normalizeForecast(msg?.forecast);
-            this._forecast[type] = list;
-            this._cacheForecast(hass.connection, so.entity_id, type, list);
-            this._dataVersion++;
-            if (this._pendingForecasts && this._pendingForecasts.has(type)) {
-              this._pendingForecasts.delete(type);
-              // Coalesce initial multi-stream responses so hourly and daily land in one layout pass.
-              if (this._pendingForecasts.size > 0) {
-                if (!this._forecastTimer) {
-                  this._forecastTimer = setTimeout(() => {
-                    if (token !== this._subToken) return;
-                    this._clearPendingForecasts();
-                    this._updateAll();
-                  }, 80);
-                }
-                return;
-              }
-              this._clearPendingForecasts();
-            }
-            this._updateAll();
-          },
-          { type: "weather/subscribe_forecast", forecast_type: type, entity_id: so.entity_id }
-        )
-        .then((unsub) => {
-          if (token !== this._subToken) Promise.resolve(unsub()).catch(() => {});
-          else this._unsubs.push(unsub);
-        })
-        .catch((err) => {
-          console.warn(`Cielo Weather Card: unable to subscribe to ${type} forecast for ${so.entity_id}`, err?.message || err);
-          if (token === this._subToken && this._pendingForecasts && this._pendingForecasts.has(type)) {
+    for (const type of types) this._openForecast(hass.connection, so.entity_id, type, token, 0);
+  }
+
+  // Opens one forecast stream. A refused request is repeated with growing pauses, because the
+  // weather integration may still be loading after a Home Assistant restart.
+  _openForecast(conn, id, type, token, attempt) {
+    conn
+      .subscribeMessage(
+        (msg) => {
+          if (token !== this._subToken) return;
+          const list = normalizeForecast(msg?.forecast);
+          this._forecast[type] = list;
+          this._cacheForecast(conn, id, type, list);
+          this._dataVersion++;
+          if (this._pendingForecasts && this._pendingForecasts.has(type)) {
             this._pendingForecasts.delete(type);
-            if (this._pendingForecasts.size === 0) {
-              this._clearPendingForecasts();
-              this._updateAll();
+            // Coalesce initial multi-stream responses so hourly and daily land in one layout pass.
+            if (this._pendingForecasts.size > 0) {
+              if (!this._forecastTimer) {
+                this._forecastTimer = setTimeout(() => {
+                  if (token !== this._subToken) return;
+                  this._clearPendingForecasts();
+                  this._updateAll();
+                }, 80);
+              }
+              return;
             }
+            this._clearPendingForecasts();
           }
-        });
-    }
+          this._updateAll();
+        },
+        { type: "weather/subscribe_forecast", forecast_type: type, entity_id: id }
+      )
+      .then((unsub) => {
+        if (token !== this._subToken) Promise.resolve(unsub()).catch(() => {});
+        else this._unsubs.push(unsub);
+      })
+      .catch((err) => {
+        if (token !== this._subToken) return;
+        if (!attempt) console.warn(`Cielo Weather Card: unable to subscribe to ${type} forecast for ${id}`, err?.message || err);
+        if (this._pendingForecasts && this._pendingForecasts.has(type)) {
+          this._pendingForecasts.delete(type);
+          if (this._pendingForecasts.size === 0) {
+            this._clearPendingForecasts();
+            this._updateAll();
+          }
+        }
+        if (FORECAST_FINAL_ERRORS.has(err?.code)) return;
+        setTimeout(() => {
+          if (token === this._subToken) this._openForecast(conn, id, type, token, attempt + 1);
+        }, FORECAST_RETRY_MS[Math.min(attempt, FORECAST_RETRY_MS.length - 1)]);
+      });
   }
 
   _unsubscribe() {
@@ -6981,7 +7047,7 @@ class CieloWeatherCard extends HTMLElement {
       hoursByDay.get(h.key).push(h);
     }
     const todayKey = dateParts(now, hass).key;
-    const tomorrowKey = dateParts(now + 86400000, hass).key;
+    const tomorrowKey = nextDayKey(todayKey);
 
     let days = [];
     if (daily && daily.length) {
@@ -7437,8 +7503,12 @@ class CieloWeatherCard extends HTMLElement {
     if (!this._config.show_metrics) return;
     const html = this._config.metrics.map((k) => this._chip(k, f)).join("");
     if (html !== this._metricsHtml) {
-      this._els.metrics.innerHTML = html;
+      const el = this._els.metrics;
+      const held = this.shadowRoot.activeElement?.closest(".chip")?.dataset.metric;
+      el.innerHTML = html;
       this._metricsHtml = html;
+      // Keep keyboard focus on the same chip when its value changes.
+      if (held) el.querySelector(`.chip[data-metric="${held}"]`)?.focus({ preventScroll: true });
     }
   }
 
@@ -7520,7 +7590,7 @@ class CieloWeatherCard extends HTMLElement {
       if (sid && hass.states?.[sid] && !NO_VALUE.has(hass.states[sid].state)) chipEntity = sid;
     }
     const dataEntity = chipEntity ? ` data-entity="${escapeHtml(chipEntity)}"` : "";
-    return `<div class="chip"${dataEntity} title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(this._bidi(value))}</span></span></div>`;
+    return `<button class="chip" type="button" data-metric="${key}"${dataEntity} title="${escapeHtml(label)}">${metricIcon(key)}<span class="ct"><span class="cl">${escapeHtml(label)}</span><span class="cv">${extra}${escapeHtml(this._bidi(value))}</span></span></button>`;
   }
 
   _graphWindow() {
@@ -7537,8 +7607,11 @@ class CieloWeatherCard extends HTMLElement {
     }
     let start = m.hourly.findIndex((h) => h.t + 3600000 > m.now);
     if (start < 0) start = 0;
-    const count = clamp(Number(this._config.hours_to_show) || DEFAULTS.hours_to_show, 6, 72);
-    const pts = m.hourly.slice(start, start + count + 1);
+    // Counted in hours, not entries: some integrations forecast every 3 or 6 hours.
+    const hours = clamp(Number(this._config.hours_to_show) || DEFAULTS.hours_to_show, 6, 72);
+    const rest = m.hourly.slice(start);
+    let pts = rest.filter((h) => h.t <= rest[0].t + hours * 3600000);
+    if (pts.length < 2) pts = rest.slice(0, 2);
     if (pts.length < 2) return null;
     return { points: pts, t0: pts[0].t, t1: pts[pts.length - 1].t, mode: "hourly" };
   }
@@ -7767,7 +7840,18 @@ class CieloWeatherCard extends HTMLElement {
   // Return unattended wall panels to live conditions after IDLE_RESET_MS.
   _touch() {
     clearTimeout(this._idleTimer);
+    this._idleAt = performance.now() + IDLE_RESET_MS;
     this._idleTimer = setTimeout(() => this._resetFocus(), IDLE_RESET_MS);
+  }
+
+  // Detaching stops the idle timer. Back on screen, run out the time left, or drop a selection
+  // that expired in the meantime.
+  _resumeIdle() {
+    if (!this._sel && !this._dayKey) return;
+    clearTimeout(this._idleTimer);
+    const left = (this._idleAt || 0) - performance.now();
+    if (left > 0) this._idleTimer = setTimeout(() => this._resetFocus(), left);
+    else this._sel = this._dayKey = null;
   }
 
   // WebGL sky lifecycle and adaptive performance control
@@ -7783,11 +7867,29 @@ class CieloWeatherCard extends HTMLElement {
     }
     const cores = navigator.hardwareConcurrency || 8;
     const memory = navigator.deviceMemory || 8;
-    this._autoQuality = cores <= 4 || memory <= 2 ? "low" : "medium";
+    this._autoQuality = this._autoMax = cores <= 4 || memory <= 2 ? "low" : "medium";
   }
+
+  // Forgets what "auto" learned about this device, when the quality option changes.
+  _resetAuto() {
+    this._perfStill = false;
+    this._autoQuality = null;
+    this._upAt = 0;
+    this._upFails = 0;
+    this._raised = false;
+    this._perf = { ema: 0, slowFor: 0 };
+    if (this._renderer) this._guessQuality(this._renderer);
+  }
+
+  _syncStill() {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    this._still = this._config.animations === false || Boolean(reduce) || this._perfStill === true;
+    this._els.wrap.classList.toggle("still", this._still);
+  }
+
   _goStill() {
     this._perfStill = true;
-    this._still = true;
+    this._syncStill();
     if (this._raf) cancelAnimationFrame(this._raf);
     this._raf = 0;
     this._requestStill();
@@ -7984,12 +8086,15 @@ class CieloWeatherCard extends HTMLElement {
     clearTimeout(this._recoverTimer);
     this._recoverTimer = setTimeout(() => {
       if (!this._connected || !this._renderer?.lost) return;
-      if ((this._lostCount || 0) >= 3) {
+      // Give up only on repeated losses less than a minute apart, not on a few over many days.
+      const now = performance.now();
+      this._lostCount = now - (this._lostAt ?? -Infinity) < 60000 ? (this._lostCount || 0) + 1 : 1;
+      this._lostAt = now;
+      if (this._lostCount > 3) {
         this._releaseRenderer();
         this._noGL();
         return;
       }
-      this._lostCount = (this._lostCount || 0) + 1;
       this._releaseRenderer();
       if (this._visible === true) {
         this._ensureRenderer();
@@ -8123,7 +8228,7 @@ class CieloWeatherCard extends HTMLElement {
       hfov: this._view.hfov,
       cond,
       cloud: v.cloud,
-      precip: v.precip,
+      precip: convertUnit(v.precip, m.units.precip, "mm", "length"),
       windMs: windToMs(v.wind, m.units.wind),
       bearing: v.bearing,
       tempC: toCelsius(v.temp, m.units.temp),
@@ -8192,6 +8297,7 @@ class CieloWeatherCard extends HTMLElement {
 
   // EMA frame-time watchdog for quality "auto" and "cinema": steps down from medium to low,
   // lite, and still frames (or drops cinema once to high) when frame times exceed budget for >3 s.
+  // Auto tries a richer tier again later, see _stepUp().
   // Epic is never stepped down: it is an explicit choice, and a stuttering sky is the cue to pick
   // another tier.
   _watchPerf(elapsed, minDt) {
@@ -8210,6 +8316,9 @@ class CieloWeatherCard extends HTMLElement {
         this._layout();
         return;
       }
+      if (this._raised) this._upFails = (this._upFails || 0) + 1;
+      this._raised = false;
+      this._planStepUp();
       const next = { high: "medium", medium: "low", low: "lite" }[this._qualityName()];
       if (!next) {
         this._goStill();
@@ -8218,7 +8327,39 @@ class CieloWeatherCard extends HTMLElement {
       this._autoQuality = next;
       this._renderer.setQuality(next);
       this._layout();
+    } else if (!p.slowFor) this._stepUp();
+  }
+
+  _planStepUp() {
+    this._upAt = performance.now() + Math.min(STEP_UP_MS * 4 ** (this._upFails || 0), STEP_UP_MAX_MS);
+  }
+
+  // Undoes one step down once its pause is over, so a busy page load does not leave the sky on a
+  // low tier, or on still frames, for good. Never goes past the tier auto started from.
+  _stepUp() {
+    if (!this._upAt || performance.now() < this._upAt || document.hidden) return;
+    if (!this._renderer || this._renderer.lost || this._visible !== true) return;
+    if (this._perfStill) {
+      this._perfStill = false;
+      this._syncStill();
+    } else {
+      const next = AUTO_TIERS[AUTO_TIERS.indexOf(this._autoQuality) + 1];
+      if (!next || this._autoQuality === this._autoMax) {
+        this._upAt = 0;
+        return;
+      }
+      this._autoQuality = next;
+      this._renderer.setQuality(next);
+      if (this._renderer.failed) {
+        this._noGL();
+        return;
+      }
+      this._layout();
     }
+    this._perf = { ema: 0, slowFor: 0 };
+    this._raised = true;
+    this._planStepUp();
+    this._startLoop();
   }
 
   _frame(dt, snap) {

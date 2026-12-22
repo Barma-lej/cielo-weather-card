@@ -97,6 +97,13 @@ function dateParts(ms, hass) {
   return { key: `${p.year}-${p.month}-${p.day}`, hour, minute: Number(p.minute) };
 }
 
+// Calendar day after a "YYYY-MM-DD" key. Adding 24 hours to a timestamp instead lands on the
+// same day during the first hour of the 25-hour day that ends daylight saving time.
+function nextDayKey(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
 function formatTime(ms, hass) {
   return cachedFormatter("d", dateLocale(hass), {
     timeZone: timeZoneOf(hass),

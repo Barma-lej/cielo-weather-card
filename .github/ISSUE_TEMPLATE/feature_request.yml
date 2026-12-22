@@ -47,3 +47,4 @@ body:
       placeholder: |
         type: custom:cielo-weather-card
         entity: weather.home
+

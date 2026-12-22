@@ -213,6 +213,7 @@ class EpicSky {
     Promise.resolve(EPIC_ENGINE)
       .then(async (m) => {
         if (this.disposed) return;
+        this.started = true;
         const r = await m.createCloudRenderer(this.canvas, { glsl: m.glsl, cells: epicCells() });
         if (this.disposed || this.lost) {
           r.dispose();
@@ -464,6 +465,9 @@ class EpicSky {
     this.query = null;
     this.r?.dispose();
     this.r = null;
+    // Free the GPU memory now: a dropped canvas keeps its context until garbage collection,
+    // and browsers cap how many can be alive at once.
+    if (this.started) this.canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     this.canvas.remove();
     this.fade.remove();
   }

@@ -144,7 +144,7 @@ layout: kiosk
 
 ## Quality tiers & Epic sky
 
-The `quality` option balances visual fidelity against battery and GPU headroom. Under `auto` (default), Cielo starts at `medium` (or `low` on devices with 4 cores or 2 GB RAM at most) and steps down automatically if frame times slip.
+The `quality` option balances visual fidelity against battery and GPU headroom. Under `auto` (default), Cielo starts at `medium` (or `low` on devices with 4 cores or 2 GB RAM at most) and steps down automatically if frame times slip, trying the richer tier again later.
 
 | Tier | Resolution | Frame cap | Clouds & effects | Auto step-down | Best for |
 | --- | --- | --- | --- | --- | --- |
@@ -321,7 +321,7 @@ All rendering runs client-side on the viewing device (phone, tablet, or browser)
 
 - **Scaled resolution & frame caps**: draws at a fraction of native pixel density, capped between 15 FPS (`lite`) and 60 FPS (`high`).
 - **Idle suspension & context pooling**: pauses off-screen cards and background tabs, and caps active WebGL contexts so scrolling pages never exhaust mobile GPU limits.
-- **Adaptive step-down**: `quality: auto` selects an initial preset from hardware concurrency and device memory, stepping down through `medium`, `low`, `lite`, and minute-interval snapshots if frame times exceed budget.
+- **Adaptive step-down**: `quality: auto` selects an initial preset from hardware concurrency and device memory, stepping down through `medium`, `low`, `lite`, and minute-interval snapshots if frame times exceed budget. Richer tiers are tried again after a minute, then at growing intervals if the device still cannot keep up.
 - **Smooth navigation**: caches forecasts per Home Assistant connection so view switches render complete on frame 1, coalesces initial forecast streams, and repaints synchronously on resize.
 - **Hardware & accessibility fallbacks**: detects software WebGL renderers (VMs, unaccelerated kiosks) and switches to static frames, falls back to a matched CSS sky gradient when WebGL is unavailable, and honors both `animations: false` and `prefers-reduced-motion`.
 

@@ -1,0 +1,340 @@
+// Behavior tests for the card element: the sources run in a vm context with a manual clock and
+// just enough DOM for the methods under test. Rendering is checked in the browser demo.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const HOUR = 3600000;
+const SOURCES = ["00-header", "10-i18n", "20-util", "30-astro", "40-sky-model", "70-icons", "80-graph", "90-card"];
+
+function classList() {
+  const set = new Set();
+  return {
+    add: (c) => set.add(c),
+    remove: (c) => set.delete(c),
+    contains: (c) => set.has(c),
+    toggle: (c, on = !set.has(c)) => (on ? set.add(c) : set.delete(c)),
+  };
+}
+
+function fakeElement() {
+  const handlers = {};
+  return {
+    classList: classList(),
+    addEventListener: (type, fn) => (handlers[type] ||= []).push(fn),
+    fire: (type, ev) => (handlers[type] || []).forEach((fn) => fn({ type, button: 0, ...ev })),
+    setPointerCapture() {},
+  };
+}
+
+function setup(config = {}) {
+  let now = 1000000;
+  let nextId = 1;
+  const timers = new Map();
+  const ctx = vm.createContext({
+    HTMLElement: class {
+      attachShadow() {
+        this.shadowRoot = {};
+      }
+    },
+    window: {},
+    document: { hidden: false, removeEventListener() {} },
+    navigator: { hardwareConcurrency: 8, deviceMemory: 8 },
+    performance: { now: () => now },
+    console: { warn() {} },
+    setTimeout: (fn, ms) => (timers.set(nextId, { fn, at: now + ms }), nextId++),
+    clearTimeout: (id) => timers.delete(id),
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame() {},
+  });
+  vm.runInContext(SOURCES.map((f) => readFileSync(new URL(`../src/${f}.js`, import.meta.url), "utf8")).join("\n"), ctx);
+  const card = vm.runInContext("new CieloWeatherCard()", ctx);
+  card._config = { ...vm.runInContext("DEFAULTS", ctx), entity: "weather.home", sensors: {}, ...config };
+  card._els = { wrap: fakeElement(), hero: fakeElement(), nowBtn: fakeElement(), metrics: fakeElement(), graph: fakeElement(), daily: fakeElement() };
+  card._connected = true;
+  card._visible = true;
+  card.updates = 0;
+  card._updateAll = () => card.updates++;
+  card._updateFocus = () => {};
+  card._layout = () => {};
+  const advance = async (ms) => {
+    const end = now + ms;
+    for (;;) {
+      await new Promise((resolve) => setImmediate(resolve));
+      const due = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!due) break;
+      timers.delete(due[0]);
+      now = Math.max(now, due[1].at);
+      due[1].fn();
+    }
+    now = end;
+  };
+  return { ctx, card, advance };
+}
+
+// Forecast subscriptions
+
+function subscribe(card, reply) {
+  const calls = [];
+  const connection = {
+    subscribeMessage: async (cb, msg) => {
+      calls.push(msg.forecast_type);
+      return reply(cb, msg, calls.length);
+    },
+  };
+  card._hass = { connection, states: { "weather.home": { entity_id: "weather.home", attributes: { supported_features: 1 } } } };
+  card._maybeSubscribe();
+  return calls;
+}
+
+test("a refused forecast request is repeated until it is accepted", async () => {
+  const { card, advance } = setup();
+  const calls = subscribe(card, (cb, msg, n) => {
+    if (n < 3) throw { code: "invalid_entity_id", message: "Weather entity not found" };
+    cb({ forecast: [{ datetime: "2026-12-22T12:00:00Z", temperature: 9 }] });
+    return () => {};
+  });
+  await advance(1000);
+  assert.equal(calls.length, 1);
+  await advance(10000);
+  assert.equal(calls.length, 3);
+  assert.equal(card._forecast.daily.length, 1);
+  await advance(600000);
+  assert.equal(calls.length, 3);
+});
+
+test("an unsupported forecast is not requested again, nor is one from a detached card", async () => {
+  const unsupported = setup();
+  const once = subscribe(unsupported.card, () => {
+    throw { code: "forecast_not_supported" };
+  });
+  await unsupported.advance(600000);
+  assert.equal(once.length, 1);
+
+  const detached = setup();
+  const calls = subscribe(detached.card, () => {
+    throw { code: "invalid_entity_id" };
+  });
+  await detached.advance(500);
+  detached.card._unsubscribe();
+  await detached.advance(600000);
+  assert.equal(calls.length, 1);
+});
+
+// Selection and scrubbing
+
+test("a selection left on a detached card still expires", async () => {
+  const { card, advance } = setup();
+  const reset = () => (card._sel = card._dayKey = null);
+  card._resetFocus = reset;
+  card._sel = { t: 1 };
+  card._touch();
+  await advance(20000);
+  card._detach();
+  card._resumeIdle();
+  await advance(24000);
+  assert.ok(card._sel, "kept while time is left");
+  await advance(2000);
+  assert.equal(card._sel, null);
+
+  card._dayKey = "2026-12-24";
+  card._idleAt = 0;
+  card._resumeIdle();
+  assert.equal(card._dayKey, null, "dropped at once when it expired while detached");
+});
+
+function graphCard() {
+  const s = setup();
+  s.card._graph = { width: 400 };
+  s.card._scrub = (ev, persist) => (s.card[persist ? "_sel" : "_hover"] = { t: ev.clientX });
+  s.card._bindScroller = () => {};
+  s.card._bindEvents();
+  return { ...s, graph: s.card._els.graph };
+}
+
+test("scrolling the page from the graph leaves the selection alone", () => {
+  const { card, graph } = graphCard();
+  const touch = { pointerId: 1, pointerType: "touch" };
+  graph.fire("pointerdown", { ...touch, clientX: 100 });
+  assert.equal(card._sel, null);
+  graph.fire("pointercancel", { ...touch, clientX: 100 });
+  assert.equal(card._sel, null);
+
+  // A slanted start selects for a moment; the previous selection comes back.
+  card._sel = { t: 42 };
+  graph.fire("pointerdown", { ...touch, clientX: 100 });
+  graph.fire("pointermove", { ...touch, clientX: 110 });
+  assert.equal(card._sel.t, 110);
+  graph.fire("pointercancel", { ...touch, clientX: 110 });
+  assert.equal(card._sel.t, 42);
+});
+
+test("tapping and dragging on the graph still select", () => {
+  const { card, graph } = graphCard();
+  const touch = { pointerId: 1, pointerType: "touch" };
+  graph.fire("pointerdown", { ...touch, clientX: 100 });
+  graph.fire("pointerup", { ...touch, clientX: 101 });
+  assert.equal(card._sel.t, 101);
+
+  graph.fire("pointerdown", { ...touch, clientX: 200 });
+  graph.fire("pointermove", { ...touch, clientX: 240 });
+  graph.fire("pointerup", { ...touch, clientX: 240 });
+  assert.equal(card._sel.t, 240);
+
+  const mouse = { pointerId: 2, pointerType: "mouse" };
+  graph.fire("pointerdown", { ...mouse, clientX: 300 });
+  assert.equal(card._sel.t, 300, "the mouse selects on press");
+});
+
+// Adaptive quality and WebGL recovery
+
+function autoCard(config) {
+  const s = setup({ quality: "auto", ...config });
+  const { card } = s;
+  card._skyTarget = {};
+  card._renderer = {
+    quality: "medium",
+    setQuality(q) {
+      this.quality = q;
+    },
+  };
+  card._guessQuality(card._renderer);
+  const frames = async (ms, seconds) => {
+    for (let t = 0; t < seconds * 1000 && !card._still; t += ms) {
+      await s.advance(ms);
+      card._watchPerf(ms, 1000 / 30);
+    }
+  };
+  return { ...s, frames };
+}
+
+test("auto climbs back after a temporary slowdown, up to its first tier", async () => {
+  const { card, advance, frames } = autoCard();
+  await frames(90, 60);
+  assert.equal(card._still, true);
+  assert.ok(card._els.wrap.classList.contains("still"));
+  await advance(61000);
+  card._stepUp();
+  assert.equal(card._still, false);
+  assert.equal(card._qualityName(), "lite");
+  await frames(33, 200);
+  assert.equal(card._qualityName(), "medium");
+});
+
+test("auto waits longer after each attempt that fails", async () => {
+  const { card, frames } = autoCard();
+  await frames(90, 5);
+  assert.equal(card._qualityName(), "low");
+  await frames(33, 90);
+  assert.equal(card._qualityName(), "medium");
+  await frames(90, 5);
+  assert.equal(card._qualityName(), "low");
+  await frames(33, 200);
+  assert.equal(card._qualityName(), "low", "the second pause lasts four minutes");
+  await frames(33, 60);
+  assert.equal(card._qualityName(), "medium");
+});
+
+test("changing the quality option releases still frames", async () => {
+  const { card, frames } = autoCard();
+  await frames(90, 60);
+  assert.equal(card._still, true);
+  card._config.quality = "high";
+  card._resetAuto();
+  card._syncStill();
+  assert.equal(card._still, false);
+  assert.equal(card._qualityName(), "high");
+});
+
+test("software renderers stay on still frames under auto", async () => {
+  const { card, advance } = autoCard();
+  card._renderer.software = true;
+  card._resetAuto();
+  await advance(HOUR * 2);
+  card._stepUp();
+  assert.equal(card._still, true);
+});
+
+test("the sky gives up on WebGL after repeated losses, not after a few over many days", async () => {
+  const lose = async ({ card, advance }, pause) => {
+    card._releaseRenderer = () => {};
+    card._ensureRenderer = () => {};
+    card._requestStill = () => {};
+    card._paintFallback = () => {};
+    card._noGL = () => (card.gaveUp = true);
+    for (let i = 0; i < 4; i++) {
+      card._renderer = { lost: true };
+      card._onContextLost();
+      await advance(1300);
+      await advance(pause);
+    }
+    return Boolean(card.gaveUp);
+  };
+  assert.equal(await lose(setup(), 24 * HOUR), false);
+  assert.equal(await lose(setup(), 5000), true);
+});
+
+// Forecast data
+
+test("hours_to_show counts hours whatever the forecast interval", () => {
+  const { card } = setup({ hours_to_show: 24 });
+  const span = (step, count) => {
+    const hourly = Array.from({ length: count }, (_, i) => ({ t: i * step * HOUR }));
+    card._model = { timelineMode: "hourly", hourly, now: 0 };
+    const win = card._graphWindow();
+    return [(win.t1 - win.t0) / HOUR, win.points.length];
+  };
+  assert.deepEqual(span(1, 96), [24, 25]);
+  assert.deepEqual(span(3, 40), [24, 9]);
+  assert.deepEqual(span(48, 5), [48, 2]);
+});
+
+test("rain in inches draws the same sky as the same rain in millimeters", () => {
+  const { card } = setup();
+  const rain = (precip, unit) => {
+    card._startLoop = card._requestStill = card._paintFallback = card._paintSync = () => {};
+    card._els.card = { style: { setProperty() {} } };
+    card._model = { lat: 41.9, lon: 12.5, hourly: [], units: { precip: unit, wind: "km/h", temp: "°C" } };
+    card._setSkyTarget({ kind: "now", t: Date.UTC(2026, 11, 22, 12), v: { cond: "rainy", precip, temp: 9 } });
+    return card._skyTarget.rain;
+  };
+  assert.ok(Math.abs(rain(0.1, "in") - rain(2.54, "mm")) < 1e-9);
+});
+
+test("tomorrow is the next calendar day, also when daylight saving time ends", () => {
+  const { ctx } = setup();
+  const hass = { language: "en", locale: { time_zone: "server" }, config: { time_zone: "Europe/Rome" } };
+  const now = Date.parse("2026-10-24T22:30:00Z");
+  assert.equal(ctx.dateParts(now, hass).key, "2026-10-25");
+  assert.equal(ctx.dateParts(now + 24 * HOUR, hass).key, "2026-10-25");
+  assert.equal(ctx.nextDayKey("2026-10-25"), "2026-10-26");
+  assert.equal(ctx.nextDayKey("2026-12-31"), "2027-01-01");
+  assert.equal(ctx.nextDayKey("2028-02-28"), "2028-02-29");
+});
+
+// Rendering switches
+
+test("waking up refreshes the clock at once", () => {
+  const { ctx, card } = setup();
+  ctx.document.hidden = true;
+  card._onVisibility();
+  assert.equal(card.updates, 0);
+  ctx.document.hidden = false;
+  card._onVisibility();
+  assert.equal(card.updates, 1);
+});
+
+test("animations: false also stops the forecast icons", () => {
+  const { ctx, card } = setup({ animations: false });
+  card._syncStill();
+  assert.ok(card._els.wrap.classList.contains("still"));
+  assert.match(vm.runInContext("STYLES", ctx), /\.wrap\.still \.wi\.anim \* \{ animation: none !important; \}/);
+});
+
+test("metric chips are buttons, so the keyboard reaches them", () => {
+  const { card } = setup();
+  card._hass = { language: "en", states: {} };
+  card._model = { units: { wind: "km/h" } };
+  assert.match(card._chip("humidity", { kind: "now", v: { humidity: 60 } }), /^<button class="chip" type="button" data-metric="humidity"/);
+});
