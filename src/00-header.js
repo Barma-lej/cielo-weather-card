@@ -10,6 +10,7 @@ const EDITOR_TYPE = "cielo-weather-card-editor";
 const CLOCK_SIZES = ["small", "medium", "large", "xlarge"];
 const CLOCK_STYLES = ["minimal", "stack", "flip", "analog"];
 const WEATHER_POSITIONS = ["bottom", "top"];
+const TIME_FORMATS = ["auto", "12h", "24h"];
 
 // show_clock is intentionally omitted from DEFAULTS because its default depends on layout
 // (true in kiosk wall panels, false in standard dashboard cards).
@@ -33,6 +34,8 @@ const DEFAULTS = {
   clock_size: "medium",
   swap_clock: false,
   weather_position: "bottom",
+  language: "auto",
+  time_format: "auto",
 };
 
 const METRIC_KEYS = [

@@ -11,6 +11,7 @@ const EDITOR_TYPE = "cielo-weather-card-editor";
 const CLOCK_SIZES = ["small", "medium", "large", "xlarge"];
 const CLOCK_STYLES = ["minimal", "stack", "flip", "analog"];
 const WEATHER_POSITIONS = ["bottom", "top"];
+const TIME_FORMATS = ["auto", "12h", "24h"];
 
 // show_clock is intentionally omitted from DEFAULTS because its default depends on layout
 // (true in kiosk wall panels, false in standard dashboard cards).
@@ -34,6 +35,8 @@ const DEFAULTS = {
   clock_size: "medium",
   swap_clock: false,
   weather_position: "bottom",
+  language: "auto",
+  time_format: "auto",
 };
 
 const METRIC_KEYS = [
@@ -188,6 +191,8 @@ const STRINGS = {
     weather_position_bottom: "Bottom",
     weather_position_top: "Top right",
     helper_layout: "Wall panel turns a Panel view into a full-screen living sky with a large clock and translucent forecast.",
+    editor_language: "Language",
+    editor_time_format: "Time format",
   },
   it: {
     now: "Adesso",
@@ -303,6 +308,8 @@ const STRINGS = {
     weather_position_bottom: "In basso",
     weather_position_top: "In alto a destra",
     helper_layout: "Pannello a parete trasforma una vista Pannello in un display a tutto schermo con cielo vivo, grande orologio e previsioni.",
+    editor_language: "Lingua",
+    editor_time_format: "Formato ora",
   },
   de: {
     now: "Jetzt",
@@ -418,6 +425,8 @@ const STRINGS = {
     weather_position_bottom: "Unten",
     weather_position_top: "Oben rechts",
     helper_layout: "Wandpanel verwandelt eine Panel-Ansicht in ein Vollbild-Display mit lebendigem Himmel, großer Uhr und Vorhersage.",
+    editor_language: "Sprache",
+    editor_time_format: "Zeitformat",
   },
   fr: {
     now: "Maintenant",
@@ -533,6 +542,8 @@ const STRINGS = {
     weather_position_bottom: "En bas",
     weather_position_top: "En haut à droite",
     helper_layout: "Panneau mural transforme une vue panneau en écran complet avec ciel vivant, grande horloge et prévisions translucides.",
+    editor_language: "Langue",
+    editor_time_format: "Format de l'heure",
   },
   es: {
     now: "Ahora",
@@ -648,6 +659,8 @@ const STRINGS = {
     weather_position_bottom: "Abajo",
     weather_position_top: "Arriba a la derecha",
     helper_layout: "Panel de pared convierte una vista de panel en una pantalla completa con cielo vivo, reloj grande y previsión translúcida.",
+    editor_language: "Idioma",
+    editor_time_format: "Formato de hora",
   },
   cs: {
     now: "Teď",
@@ -763,6 +776,8 @@ const STRINGS = {
     weather_position_bottom: "Dole",
     weather_position_top: "Vpravo nahoře",
     helper_layout: "Nástěnný panel promění zobrazení typu Panel v celoobrazovkovou živou oblohu s velkými hodinami a průsvitnou předpovědí.",
+    editor_language: "Jazyk",
+    editor_time_format: "Formát času",
   },
   nb: {
     now: "Nå",
@@ -878,6 +893,8 @@ const STRINGS = {
     weather_position_bottom: "Nederst",
     weather_position_top: "Øverst til høyre",
     helper_layout: "Veggpanel gjør en panelvisning om til en fullskjerm med levende himmel, stor klokke og gjennomsiktig prognose.",
+    editor_language: "Språk",
+    editor_time_format: "Tidsformat",
   },
   sv: {
     now: "Nu",
@@ -993,6 +1010,8 @@ const STRINGS = {
     weather_position_bottom: "Nederst",
     weather_position_top: "Uppe till höger",
     helper_layout: "Väggpanel förvandlar en panelvy till en levande helskärmshimmel med stor klocka och genomskinlig prognos.",
+    editor_language: "Språk",
+    editor_time_format: "Tidsformat",
   },
   bg: {
     now: "Сега",
@@ -1108,6 +1127,8 @@ const STRINGS = {
     weather_position_bottom: "Долу",
     weather_position_top: "Горе вдясно",
     helper_layout: "Стенният панел превръща изгледа тип „Панел“ в живо небе на цял екран с голям часовник и полупрозрачна прогноза.",
+    editor_language: "Език",
+    editor_time_format: "Формат на часа",
   },
   hu: {
     now: "Most",
@@ -1223,6 +1244,8 @@ const STRINGS = {
     weather_position_bottom: "Lent",
     weather_position_top: "Fent jobbra",
     helper_layout: "A fali kijelző a panelnézetet teljes képernyős, animált égbolttá alakítja nagy órával és áttetsző előrejelzési szekcióval.",
+    editor_language: "Nyelv",
+    editor_time_format: "Időformátum",
   },
   pl: {
     now: "Teraz",
@@ -1338,6 +1361,8 @@ const STRINGS = {
     weather_position_bottom: "Na dole",
     weather_position_top: "U góry po prawej",
     helper_layout: "W układzie „Panel ścienny” widok typu „Panel” wyświetla na całym ekranie animowane niebo, duży zegar i prognozę pogody na półprzezroczystym tle.",
+    editor_language: "Język",
+    editor_time_format: "Format czasu",
   },
   nl: {
     now: "Nu",
@@ -1453,6 +1478,8 @@ const STRINGS = {
     weather_position_bottom: "Onderaan",
     weather_position_top: "Rechtsboven",
     helper_layout: "Wandpaneel maakt van een paneelweergave een schermvullend display met levende lucht, grote klok en doorschijnende verwachting.",
+    editor_language: "Taal",
+    editor_time_format: "Tijdnotatie",
   },
   da: {
     now: "Nu",
@@ -1568,6 +1595,8 @@ const STRINGS = {
     weather_position_bottom: "Nederst",
     weather_position_top: "Øverst til højre",
     helper_layout: "Vægpanel gør en panelvisning til en fuldskærm med levende himmel, stort ur og gennemsigtig prognose.",
+    editor_language: "Sprog",
+    editor_time_format: "Tidsformat",
   },
   he: {
     now: "עכשיו",
@@ -1683,6 +1712,8 @@ const STRINGS = {
     weather_position_bottom: "למטה",
     weather_position_top: "למעלה משמאל",
     helper_layout: "פאנל קיר הופך תצוגת פאנל למסך מלא עם שמיים חיים, שעון גדול ותחזית שקופה למחצה.",
+    editor_language: "שפה",
+    editor_time_format: "פורמט זמן"
   },
   pt: {
     now: "Agora",
@@ -1798,6 +1829,8 @@ const STRINGS = {
     weather_position_bottom: "Em baixo",
     weather_position_top: "Em cima à direita",
     helper_layout: "O painel de parede transforma uma vista Painel num céu vivo em ecrã inteiro, com um relógio grande e uma previsão translúcida.",
+    editor_language: "Idioma",
+    editor_time_format: "Formato da hora",
   },
   th: {
     now: "ตอนนี้",
@@ -1913,6 +1946,8 @@ const STRINGS = {
     weather_position_bottom: "ด้านล่าง",
     weather_position_top: "ด้านบนขวา",
     helper_layout: "แผงติดผนังเปลี่ยนมุมมองแบบแผงให้เป็นท้องฟ้ามีชีวิตแบบเต็มจอ พร้อมนาฬิกาขนาดใหญ่และพยากรณ์แบบโปร่งแสง",
+    editor_language: "ภาษา",
+    editor_time_format: "รูปแบบเวลา",
   },
   el: {
     now: "Τώρα",
@@ -2028,6 +2063,8 @@ const STRINGS = {
     weather_position_bottom: "Κάτω",
     weather_position_top: "Πάνω δεξιά",
     helper_layout: "Το πάνελ τοίχου μετατρέπει μια προβολή πάνελ σε προβολή πλήρους οθόνης με ζωντανό ουρανό, μεγάλο ρολόι και ημιδιαφανή πρόβλεψη.",
+    editor_language: "Γλώσσα",
+    editor_time_format: "Μορφή ώρας",
   },
 };
 
@@ -2052,10 +2089,45 @@ const CARDINAL_LETTERS = {
   el: { N: "Β", E: "Α", S: "Ν", W: "Δ" },
 };
 
-function langOf(hass) {
+// Native language names for the editor's language picker; must cover every key of STRINGS.
+const LANGUAGE_NAMES = {
+  en: "English",
+  it: "Italiano",
+  de: "Deutsch",
+  fr: "Français",
+  es: "Español",
+  cs: "Čeština",
+  nb: "Norsk bokmål",
+  sv: "Svenska",
+  bg: "Български",
+  hu: "Magyar",
+  pl: "Polski",
+  nl: "Nederlands",
+  da: "Dansk",
+  he: "עברית",
+  pt: "Português",
+  th: "ไทย",
+  el: "Ελληνικά",
+};
+
+// Languages written right to left.
+const RTL_LANGUAGES = new Set(["he"]);
+
+// Base language code (for example, "en" from "en-GB") of the current Home Assistant object.
+function baseLang(hass) {
   const raw = hass?.locale?.language || hass?.language || "en";
-  const base = String(raw).toLowerCase().split(/[-_]/)[0];
+  return String(raw).toLowerCase().split(/[-_]/)[0];
+}
+
+function langOf(hass) {
+  const base = baseLang(hass);
   return STRINGS[base] ? base : "en";
+}
+
+// Validate the card's language setting: Can be a supported language code, or "auto" to use the Home Assistant language.
+function normalizeLanguage(value) {
+  const base = String(value ?? "auto").trim().toLowerCase().split(/[-_]/)[0];
+  return Object.prototype.hasOwnProperty.call(STRINGS, base) ? base : "auto";
 }
 
 function t(hass, key, vars) {
@@ -2064,6 +2136,21 @@ function t(hass, key, vars) {
   if (s === undefined) return vars === null ? undefined : key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
   return s;
+}
+
+function localizedHass(hass, config) {
+  if (!hass) return hass;
+  const lang = config?.language && config.language !== "auto" ? config.language : null;
+  const tf = config?.time_format === "12h" ? "12" : config?.time_format === "24h" ? "24" : null;
+  if (!lang && !tf) return hass;
+  const locale = { ...hass.locale };
+  if (lang) {
+    locale.language = lang;
+    // "system" would normally format the dates in the browser's language instead of the chosen one.
+    if (!tf && locale.time_format === "system") locale.time_format = "language";
+  }
+  if (tf) locale.time_format = tf;
+  return { ...hass, language: lang || hass.language, locale };
 }
 
 // ---- 20-util.js ----
@@ -6576,6 +6663,8 @@ class CieloWeatherCard extends HTMLElement {
     merged.clock_style = CLOCK_STYLES.includes(merged.clock_style) ? merged.clock_style : DEFAULTS.clock_style;
     merged.clock_size = CLOCK_SIZES.includes(merged.clock_size) ? merged.clock_size : DEFAULTS.clock_size;
     merged.weather_position = WEATHER_POSITIONS.includes(merged.weather_position) ? merged.weather_position : DEFAULTS.weather_position;
+    merged.language = normalizeLanguage(merged.language);
+    merged.time_format = TIME_FORMATS.includes(merged.time_format) ? merged.time_format : DEFAULTS.time_format;
     if (!Array.isArray(merged.metrics)) merged.metrics = DEFAULTS.metrics.slice();
     const sensors = {};
     if (config.sensors && typeof config.sensors === "object") {
@@ -6594,6 +6683,7 @@ class CieloWeatherCard extends HTMLElement {
     // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
     if (merged.quality === "epic") epicCells();
     this._config = merged;
+    this._lh = localizedHass(this._hass, merged);
     if (newQuality) {
       this._cinemaOff = false;
       this._epicOff = false;
@@ -6622,6 +6712,7 @@ class CieloWeatherCard extends HTMLElement {
     const old = this._hass;
     this._hass = hass;
     if (!this._config) return;
+    this._lh = localizedHass(hass, this._config);
     this._maybeSubscribe(old);
     if (!old || this._changed(old, hass)) this._updateAll();
     else if (this._extrasChanged(old, hass)) this._renderExtras();
@@ -7531,7 +7622,7 @@ class CieloWeatherCard extends HTMLElement {
 
   _fmtTemp(v) {
     if (v === undefined) return "-";
-    return this._bidi(`${formatNumber(this._hass, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`);
+    return this._bidi(`${formatNumber(this._lh, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`);
   }
 
   // Isolate numbers and units only in right-to-left layouts, so left-to-right output is unchanged.
@@ -7541,11 +7632,12 @@ class CieloWeatherCard extends HTMLElement {
 
   _condLabel(cond) {
     if (!cond) return "";
-    const hass = this._hass;
+    const hass = this._lh;
     const so = this._model?.so;
-    if (so && typeof hass.formatEntityState === "function") {
+    // Home Assistant's condition names are always in its own language; when the language option differs, use the bundled cond_* strings instead.
+    if (so && baseLang(hass) === baseLang(this._hass) && typeof this._hass.formatEntityState === "function") {
       try {
-        const s = hass.formatEntityState(so, cond);
+        const s = this._hass.formatEntityState(so, cond);
         if (s && s !== cond) return s;
       } catch (err) {
         /* Fall back to bundled condition strings. */
@@ -7556,9 +7648,9 @@ class CieloWeatherCard extends HTMLElement {
 
   _dayName(key, ms, style = "long") {
     const m = this._model;
-    if (key === m.todayKey) return t(this._hass, "today");
-    if (key === m.tomorrowKey && style === "long") return t(this._hass, "tomorrow");
-    return capitalize(formatWeekday(ms, this._hass, style));
+    if (key === m.todayKey) return t(this._lh, "today");
+    if (key === m.tomorrowKey && style === "long") return t(this._lh, "tomorrow");
+    return capitalize(formatWeekday(ms, this._lh, style));
   }
 
   // DOM rendering
@@ -7566,14 +7658,17 @@ class CieloWeatherCard extends HTMLElement {
   _updateAll() {
     if (!this._els || !this._hass || !this._config) return;
     const e = this._els;
-    this._rtl = getComputedStyle(this).direction === "rtl";
+    // Language option must set the layout direction, as it would otherwise follow Home Assistant's language which may differ from the card's language.
+    if (this._config.language !== "auto") e.wrap.setAttribute("dir", RTL_LANGUAGES.has(langOf(this._lh)) ? "rtl" : "ltr");
+    else e.wrap.removeAttribute("dir");
+    this._rtl = getComputedStyle(e.wrap).direction === "rtl";
     e.wrap.classList.toggle("rtl", this._rtl);
     const id = this._config.entity;
     const so = id ? this._hass.states[id] : null;
     if (!so) {
       e.wrap.classList.add("missing");
       e.alert.hidden = false;
-      e.alert.firstElementChild.textContent = id ? t(this._hass, "entity_missing", { entity: id }) : t(this._hass, "no_entity");
+      e.alert.firstElementChild.textContent = id ? t(this._lh, "entity_missing", { entity: id }) : t(this._lh, "no_entity");
       this._model = null;
       return;
     }
@@ -7596,7 +7691,7 @@ class CieloWeatherCard extends HTMLElement {
       this._setSkyTarget(f);
       return;
     }
-    const hass = this._hass;
+    const hass = this._lh;
     const m = this._model;
     const e = this._els;
     const v = f.v;
@@ -7644,7 +7739,7 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   _updateClock(f) {
-    const hass = this._hass;
+    const hass = this._lh;
     const e = this._els;
     const style = this._config.clock_style;
     const kind = f?.kind || "now";
@@ -7761,8 +7856,11 @@ class CieloWeatherCard extends HTMLElement {
 
   _stateText(so) {
     const hass = this._hass;
-    if (so && typeof hass.formatEntityState === "function") return hass.formatEntityState(so);
-    if (!so || NO_VALUE.has(so.state)) return t(hass, so?.state === "unknown" ? "cond_unknown" : "cond_unavailable");
+    const override = this._config.language && this._config.language !== "auto";
+    if (so && typeof hass.formatEntityState === "function" && !(override && NO_VALUE.has(so.state))) 
+      return hass.formatEntityState(so);
+    if (!so || NO_VALUE.has(so.state)) 
+      return t(localizedHass(hass, this._config), so?.state === "unknown" ? "cond_unknown" : "cond_unavailable");
     const unit = so.attributes?.unit_of_measurement;
     return unit ? `${so.state} ${unit}` : so.state;
   }
@@ -7781,7 +7879,7 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   _chip(key, f) {
-    const hass = this._hass;
+    const hass = this._lh;
     const v = f.v;
     const u = this._model.units;
     const n = (x, d = 0) => formatNumber(hass, x, d);
@@ -7906,7 +8004,7 @@ class CieloWeatherCard extends HTMLElement {
     if (win.empty) {
       e.graph.hidden = true;
       e.graphEmpty.hidden = false;
-      e.graphEmpty.textContent = t(this._hass, "hourly_missing");
+      e.graphEmpty.textContent = t(this._lh, "hourly_missing");
       this._graph = null;
       this._win = null;
       this._graphKey = null;
@@ -7916,7 +8014,7 @@ class CieloWeatherCard extends HTMLElement {
     e.graphEmpty.hidden = true;
     const width = Math.round(e.graph.clientWidth || e.card.clientWidth || 360);
     const m = this._model;
-    const hass = this._hass;
+    const hass = this._lh;
     const key = [win.mode, win.t0, win.t1, width, langOf(hass), hass.locale?.time_format, hass.locale?.number_format, Math.floor(m.now / 60000), this._config.decimals, this._dataVersion, m.units.temp].join("|");
     this._win = win;
     if (key === this._graphKey && this._graph) return;
@@ -7959,7 +8057,7 @@ class CieloWeatherCard extends HTMLElement {
     const gr = this._graph;
     const ce = this._cursorEls;
     if (!gr || !ce || !f || !this._win) return;
-    const hass = this._hass;
+    const hass = this._lh;
     const g = this._els.graph;
     let tc = null;
     if (f.kind === "time") tc = f.t;
@@ -7997,7 +8095,7 @@ class CieloWeatherCard extends HTMLElement {
       this._dailyHtml = "";
       return;
     }
-    const hass = this._hass;
+    const hass = this._lh;
     const unit = m.units.temp;
     const highs = m.days.map((d) => d.high).filter((v) => v !== undefined);
     const lows = m.days.map((d) => (d.low !== undefined ? d.low : d.high)).filter((v) => v !== undefined);
@@ -8750,6 +8848,8 @@ function editorSchema(hass, config) {
   const showClock = config?.show_clock !== undefined ? Boolean(config.show_clock) : kiosk;
   const showExtras = kiosk && config?.weather_position !== "top";
   const opt = (prefix, values) => values.map((value) => ({ value, label: t(hass, `${prefix}_${value}`) }));
+  // Reuse the shared "Automatic" label.
+  const autoOption = { value: "auto", label: t(hass, "quality_auto") };
   return [
     { name: "entity", required: true, selector: { entity: { filter: { domain: "weather" } } } },
     {
@@ -8810,6 +8910,30 @@ function editorSchema(hass, config) {
             { name: "hours_to_show", selector: { number: { min: 6, max: 72, step: 1, mode: "box" } } },
             { name: "forecast_days", selector: { number: { min: 1, max: 14, step: 1, mode: "box" } } },
             { name: "decimals", selector: { number: { min: 0, max: 2, step: 1, mode: "box" } } },
+          ],
+        },
+        {
+          type: "grid",
+          name: "",
+          schema: [
+            {
+              name: "language",
+              selector: {
+                select: {
+                  mode: "dropdown",
+                  options: [autoOption, ...Object.keys(STRINGS).map((value) => ({ value, label: LANGUAGE_NAMES[value] || value }))],
+                },
+              },
+            },
+            {
+              name: "time_format",
+              selector: {
+                select: {
+                  mode: "dropdown",
+                  options: [autoOption, { value: "12h", label: "12h" }, { value: "24h", label: "24h" }]
+                }
+              },
+            },
           ],
         },
       ],

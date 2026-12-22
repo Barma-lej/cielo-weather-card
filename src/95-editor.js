@@ -43,6 +43,8 @@ function editorSchema(hass, config) {
   const showClock = config?.show_clock !== undefined ? Boolean(config.show_clock) : kiosk;
   const showExtras = kiosk && config?.weather_position !== "top";
   const opt = (prefix, values) => values.map((value) => ({ value, label: t(hass, `${prefix}_${value}`) }));
+  // Reuse the shared "Automatic" label.
+  const autoOption = { value: "auto", label: t(hass, "quality_auto") };
   return [
     { name: "entity", required: true, selector: { entity: { filter: { domain: "weather" } } } },
     {
@@ -103,6 +105,30 @@ function editorSchema(hass, config) {
             { name: "hours_to_show", selector: { number: { min: 6, max: 72, step: 1, mode: "box" } } },
             { name: "forecast_days", selector: { number: { min: 1, max: 14, step: 1, mode: "box" } } },
             { name: "decimals", selector: { number: { min: 0, max: 2, step: 1, mode: "box" } } },
+          ],
+        },
+        {
+          type: "grid",
+          name: "",
+          schema: [
+            {
+              name: "language",
+              selector: {
+                select: {
+                  mode: "dropdown",
+                  options: [autoOption, ...Object.keys(STRINGS).map((value) => ({ value, label: LANGUAGE_NAMES[value] || value }))],
+                },
+              },
+            },
+            {
+              name: "time_format",
+              selector: {
+                select: {
+                  mode: "dropdown",
+                  options: [autoOption, { value: "12h", label: "12h" }, { value: "24h", label: "24h" }]
+                }
+              },
+            },
           ],
         },
       ],

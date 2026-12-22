@@ -447,6 +447,13 @@ test("the editor offers extra entities only for the wall panel with bottom weath
   assert.deepEqual([kiosk.schema[1].name, kiosk.schema[1].title], ["sensor.a", "Living room"]);
 });
 
+test("the language option wins over Home Assistant's language for missing extra entities", () => {
+  const { card } = setup({ language: "el" });
+  card._hass = { language: "it", formatEntityState: () => "Non disponibile" };
+  assert.equal(card._stateText(undefined), "Μη διαθέσιμο");
+  assert.equal(card._stateText({ state: "unavailable", attributes: {} }), "Μη διαθέσιμο");
+});
+
 test("tap_action runs custom actions on the sky, defaults to more-info, and disables on none", () => {
   const { ctx, card } = setup();
   ctx.CustomEvent = class {

@@ -772,6 +772,8 @@ class CieloWeatherCard extends HTMLElement {
     merged.clock_style = CLOCK_STYLES.includes(merged.clock_style) ? merged.clock_style : DEFAULTS.clock_style;
     merged.clock_size = CLOCK_SIZES.includes(merged.clock_size) ? merged.clock_size : DEFAULTS.clock_size;
     merged.weather_position = WEATHER_POSITIONS.includes(merged.weather_position) ? merged.weather_position : DEFAULTS.weather_position;
+    merged.language = normalizeLanguage(merged.language);
+    merged.time_format = TIME_FORMATS.includes(merged.time_format) ? merged.time_format : DEFAULTS.time_format;
     if (!Array.isArray(merged.metrics)) merged.metrics = DEFAULTS.metrics.slice();
     const sensors = {};
     if (config.sensors && typeof config.sensors === "object") {
@@ -790,6 +792,7 @@ class CieloWeatherCard extends HTMLElement {
     // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
     if (merged.quality === "epic") epicCells();
     this._config = merged;
+    this._lh = localizedHass(this._hass, merged);
     if (newQuality) {
       this._cinemaOff = false;
       this._epicOff = false;
@@ -818,6 +821,7 @@ class CieloWeatherCard extends HTMLElement {
     const old = this._hass;
     this._hass = hass;
     if (!this._config) return;
+    this._lh = localizedHass(hass, this._config);
     this._maybeSubscribe(old);
     if (!old || this._changed(old, hass)) this._updateAll();
     else if (this._extrasChanged(old, hass)) this._renderExtras();
@@ -1727,7 +1731,7 @@ class CieloWeatherCard extends HTMLElement {
 
   _fmtTemp(v) {
     if (v === undefined) return "-";
-    return this._bidi(`${formatNumber(this._hass, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`);
+    return this._bidi(`${formatNumber(this._lh, v, clamp(Number(this._config.decimals) || 0, 0, 2))}°`);
   }
 
   // Isolate numbers and units only in right-to-left layouts, so left-to-right output is unchanged.
@@ -1737,11 +1741,12 @@ class CieloWeatherCard extends HTMLElement {
 
   _condLabel(cond) {
     if (!cond) return "";
-    const hass = this._hass;
+    const hass = this._lh;
     const so = this._model?.so;
-    if (so && typeof hass.formatEntityState === "function") {
+    // Home Assistant's condition names are always in its own language; when the language option differs, use the bundled cond_* strings instead.
+    if (so && baseLang(hass) === baseLang(this._hass) && typeof this._hass.formatEntityState === "function") {
       try {
-        const s = hass.formatEntityState(so, cond);
+        const s = this._hass.formatEntityState(so, cond);
         if (s && s !== cond) return s;
       } catch (err) {
         /* Fall back to bundled condition strings. */
@@ -1752,9 +1757,9 @@ class CieloWeatherCard extends HTMLElement {
 
   _dayName(key, ms, style = "long") {
     const m = this._model;
-    if (key === m.todayKey) return t(this._hass, "today");
-    if (key === m.tomorrowKey && style === "long") return t(this._hass, "tomorrow");
-    return capitalize(formatWeekday(ms, this._hass, style));
+    if (key === m.todayKey) return t(this._lh, "today");
+    if (key === m.tomorrowKey && style === "long") return t(this._lh, "tomorrow");
+    return capitalize(formatWeekday(ms, this._lh, style));
   }
 
   // DOM rendering
@@ -1762,14 +1767,17 @@ class CieloWeatherCard extends HTMLElement {
   _updateAll() {
     if (!this._els || !this._hass || !this._config) return;
     const e = this._els;
-    this._rtl = getComputedStyle(this).direction === "rtl";
+    // Language option must set the layout direction, as it would otherwise follow Home Assistant's language which may differ from the card's language.
+    if (this._config.language !== "auto") e.wrap.setAttribute("dir", RTL_LANGUAGES.has(langOf(this._lh)) ? "rtl" : "ltr");
+    else e.wrap.removeAttribute("dir");
+    this._rtl = getComputedStyle(e.wrap).direction === "rtl";
     e.wrap.classList.toggle("rtl", this._rtl);
     const id = this._config.entity;
     const so = id ? this._hass.states[id] : null;
     if (!so) {
       e.wrap.classList.add("missing");
       e.alert.hidden = false;
-      e.alert.firstElementChild.textContent = id ? t(this._hass, "entity_missing", { entity: id }) : t(this._hass, "no_entity");
+      e.alert.firstElementChild.textContent = id ? t(this._lh, "entity_missing", { entity: id }) : t(this._lh, "no_entity");
       this._model = null;
       return;
     }
@@ -1792,7 +1800,7 @@ class CieloWeatherCard extends HTMLElement {
       this._setSkyTarget(f);
       return;
     }
-    const hass = this._hass;
+    const hass = this._lh;
     const m = this._model;
     const e = this._els;
     const v = f.v;
@@ -1840,7 +1848,7 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   _updateClock(f) {
-    const hass = this._hass;
+    const hass = this._lh;
     const e = this._els;
     const style = this._config.clock_style;
     const kind = f?.kind || "now";
@@ -1957,8 +1965,11 @@ class CieloWeatherCard extends HTMLElement {
 
   _stateText(so) {
     const hass = this._hass;
-    if (so && typeof hass.formatEntityState === "function") return hass.formatEntityState(so);
-    if (!so || NO_VALUE.has(so.state)) return t(hass, so?.state === "unknown" ? "cond_unknown" : "cond_unavailable");
+    const override = this._config.language && this._config.language !== "auto";
+    if (so && typeof hass.formatEntityState === "function" && !(override && NO_VALUE.has(so.state))) 
+      return hass.formatEntityState(so);
+    if (!so || NO_VALUE.has(so.state)) 
+      return t(localizedHass(hass, this._config), so?.state === "unknown" ? "cond_unknown" : "cond_unavailable");
     const unit = so.attributes?.unit_of_measurement;
     return unit ? `${so.state} ${unit}` : so.state;
   }
@@ -1977,7 +1988,7 @@ class CieloWeatherCard extends HTMLElement {
   }
 
   _chip(key, f) {
-    const hass = this._hass;
+    const hass = this._lh;
     const v = f.v;
     const u = this._model.units;
     const n = (x, d = 0) => formatNumber(hass, x, d);
@@ -2102,7 +2113,7 @@ class CieloWeatherCard extends HTMLElement {
     if (win.empty) {
       e.graph.hidden = true;
       e.graphEmpty.hidden = false;
-      e.graphEmpty.textContent = t(this._hass, "hourly_missing");
+      e.graphEmpty.textContent = t(this._lh, "hourly_missing");
       this._graph = null;
       this._win = null;
       this._graphKey = null;
@@ -2112,7 +2123,7 @@ class CieloWeatherCard extends HTMLElement {
     e.graphEmpty.hidden = true;
     const width = Math.round(e.graph.clientWidth || e.card.clientWidth || 360);
     const m = this._model;
-    const hass = this._hass;
+    const hass = this._lh;
     const key = [win.mode, win.t0, win.t1, width, langOf(hass), hass.locale?.time_format, hass.locale?.number_format, Math.floor(m.now / 60000), this._config.decimals, this._dataVersion, m.units.temp].join("|");
     this._win = win;
     if (key === this._graphKey && this._graph) return;
@@ -2155,7 +2166,7 @@ class CieloWeatherCard extends HTMLElement {
     const gr = this._graph;
     const ce = this._cursorEls;
     if (!gr || !ce || !f || !this._win) return;
-    const hass = this._hass;
+    const hass = this._lh;
     const g = this._els.graph;
     let tc = null;
     if (f.kind === "time") tc = f.t;
@@ -2193,7 +2204,7 @@ class CieloWeatherCard extends HTMLElement {
       this._dailyHtml = "";
       return;
     }
-    const hass = this._hass;
+    const hass = this._lh;
     const unit = m.units.temp;
     const highs = m.days.map((d) => d.high).filter((v) => v !== undefined);
     const lows = m.days.map((d) => (d.low !== undefined ? d.low : d.high)).filter((v) => v !== undefined);
