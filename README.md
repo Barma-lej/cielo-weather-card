@@ -232,6 +232,7 @@ Every option below is available in the built-in Home Assistant visual editor as 
 | `clock_style` | `minimal` | Clock face style: `minimal`, `stack`, `flip`, or `analog`. |
 | `clock_size` | `medium` | Clock scale: `small`, `medium`, `large`, or `xlarge`. Scales only the clock; date size stays steady and can be tuned via `--cw-date-scale`. |
 | `swap_clock` | `false` | `card` layout only: puts the clock on the left under the title, as on the wall panel, and the temperature on the right. |
+| `extra_entities` | None | `kiosk` layout only: up to 6 Home Assistant entities shown over the sky. See [Extra entities](#extra-entities-extra_entities). |
 | `weather_position` | `bottom` | `kiosk` layout only: `bottom` keeps temperature, condition, and highs/lows beside the clock; `top` moves them to the top-right corner opposite the title. |
 
 ### Metrics & forecasts
@@ -275,6 +276,29 @@ Override any current ("Now") reading with your own Home Assistant sensor while k
 | `visibility` | Visibility distance |
 | `cloud_coverage` | Cloud cover percentage (also adjusts sky cloud cover) |
 
+### Extra entities (`extra_entities`)
+
+Show up to 6 entities of your home over the sky of the wall panel (`layout: kiosk`), such as room temperatures, the alarm, or energy use. They are separate from the weather: `sensors` replaces weather readings, while `extra_entities` adds to them and keeps showing the current state as you scrub the forecast.
+
+```yaml
+type: custom:cielo-weather-card
+entity: weather.home
+layout: kiosk
+extra_entities:
+  - sensor.living_room_temperature
+  - entity: alarm_control_panel.home
+    name: Alarm
+    icon: mdi:shield-home
+```
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `entity` | **Required** | Any entity id. A plain id in the list works too. |
+| `name` | Entity name | Label above the state. |
+| `icon` | Entity icon | Any `mdi:` icon. |
+
+They sit in the top corner opposite the title, or beside the clock with `weather_position: top`, and scroll sideways when the screen is too narrow for all of them. Tapping one opens its more-info dialog.
+
 ### CSS theme variables
 
 | Variable | Default | Purpose |
@@ -308,7 +332,7 @@ scenery: hills
 
 ### Controls
 
-- **More-info dialog**: tap the sky or any metric badge (badges backed by `sensors:` open that sensor's own history dialog).
+- **More-info dialog**: tap the sky or any metric badge (badges backed by `sensors:` open that sensor's own history dialog). Each of the `extra_entities` opens its own.
 - **Scrub through the hours**: drag across the temperature curve or step with the arrow keys.
 - **Inspect another day**: tap any day in the forecast strip to preview midday conditions, then tap **Now** to return.
 - **Auto-reset**: returns automatically to live conditions after 45 seconds of inactivity.

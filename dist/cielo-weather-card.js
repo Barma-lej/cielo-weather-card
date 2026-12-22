@@ -51,6 +51,9 @@ const METRIC_KEYS = [
   "sunset",
 ];
 
+// Most entities shown by `extra_entities`, so they stay on one line on a landscape tablet.
+const MAX_EXTRAS = 6;
+
 // Supported current-weather sensor overrides under `config.sensors`.
 const SENSOR_KEYS = [
   "temperature",
@@ -121,6 +124,7 @@ const STRINGS = {
     cond_unknown: "Unknown",
     editor_entity: "Weather entity",
     editor_name: "Display name",
+    editor_extra_name: "Display name",
     editor_show_metrics: "Metrics",
     editor_show_hourly: "Hourly graph",
     editor_show_daily: "Daily forecast",
@@ -136,6 +140,10 @@ const STRINGS = {
     section_content: "Forecast & metrics",
     section_sky: "Sky & atmosphere",
     section_sensors: "Custom sensors",
+    section_extra: "Extra entities",
+    editor_extra_ids: "Entities on the wall panel",
+    helper_extra_ids: "Up to 6 entities shown over the sky, in addition to the weather. Tap one to open its details.",
+    editor_extra_icon: "Icon",
     editor_temperature: "Temperature",
     editor_wind_speed: "Wind speed",
     editor_wind_bearing: "Wind direction",
@@ -228,6 +236,7 @@ const STRINGS = {
     cond_unknown: "Sconosciuto",
     editor_entity: "Entità meteo",
     editor_name: "Nome visualizzato",
+    editor_extra_name: "Nome visualizzato",
     editor_show_metrics: "Metriche",
     editor_show_hourly: "Grafico orario",
     editor_show_daily: "Previsione giornaliera",
@@ -243,6 +252,10 @@ const STRINGS = {
     section_content: "Previsioni e metriche",
     section_sky: "Cielo e atmosfera",
     section_sensors: "Sensori personalizzati",
+    section_extra: "Entità extra",
+    editor_extra_ids: "Entità sul pannello a parete",
+    helper_extra_ids: "Fino a 6 entità mostrate sul cielo, in aggiunta al meteo. Toccane una per aprirne i dettagli.",
+    editor_extra_icon: "Icona",
     editor_temperature: "Temperatura",
     editor_wind_speed: "Velocità del vento",
     editor_wind_bearing: "Direzione del vento",
@@ -335,6 +348,7 @@ const STRINGS = {
     cond_unknown: "Unbekannt",
     editor_entity: "Wetter-Entität",
     editor_name: "Anzeigename",
+    editor_extra_name: "Anzeigename",
     editor_show_metrics: "Messwerte",
     editor_show_hourly: "Stundengrafik",
     editor_show_daily: "Tagesvorhersage",
@@ -350,6 +364,10 @@ const STRINGS = {
     section_content: "Vorhersage & Messwerte",
     section_sky: "Himmel & Atmosphäre",
     section_sensors: "Eigene Sensoren",
+    section_extra: "Zusätzliche Entitäten",
+    editor_extra_ids: "Entitäten auf dem Wandpanel",
+    helper_extra_ids: "Bis zu 6 Entitäten über dem Himmel, zusätzlich zum Wetter. Antippen öffnet die Details.",
+    editor_extra_icon: "Symbol",
     editor_temperature: "Temperatur",
     editor_wind_speed: "Windgeschwindigkeit",
     editor_wind_bearing: "Windrichtung",
@@ -442,6 +460,7 @@ const STRINGS = {
     cond_unknown: "Inconnu",
     editor_entity: "Entité météo",
     editor_name: "Nom affiché",
+    editor_extra_name: "Nom affiché",
     editor_show_metrics: "Indicateurs",
     editor_show_hourly: "Graphique horaire",
     editor_show_daily: "Prévision quotidienne",
@@ -457,6 +476,10 @@ const STRINGS = {
     section_content: "Prévisions et indicateurs",
     section_sky: "Ciel et atmosphère",
     section_sensors: "Capteurs personnalisés",
+    section_extra: "Entités supplémentaires",
+    editor_extra_ids: "Entités du panneau mural",
+    helper_extra_ids: "Jusqu'à 6 entités affichées sur le ciel, en plus de la météo. Touchez-en une pour ouvrir ses détails.",
+    editor_extra_icon: "Icône",
     editor_temperature: "Température",
     editor_wind_speed: "Vitesse du vent",
     editor_wind_bearing: "Direction du vent",
@@ -549,6 +572,7 @@ const STRINGS = {
     cond_unknown: "Desconocido",
     editor_entity: "Entidad meteorológica",
     editor_name: "Nombre visible",
+    editor_extra_name: "Nombre visible",
     editor_show_metrics: "Métricas",
     editor_show_hourly: "Gráfico por horas",
     editor_show_daily: "Previsión diaria",
@@ -564,6 +588,10 @@ const STRINGS = {
     section_content: "Previsión y métricas",
     section_sky: "Cielo y atmósfera",
     section_sensors: "Sensores personalizados",
+    section_extra: "Entidades adicionales",
+    editor_extra_ids: "Entidades del panel de pared",
+    helper_extra_ids: "Hasta 6 entidades sobre el cielo, además del tiempo. Toca una para abrir sus detalles.",
+    editor_extra_icon: "Icono",
     editor_temperature: "Temperatura",
     editor_wind_speed: "Velocidad del viento",
     editor_wind_bearing: "Dirección del viento",
@@ -656,6 +684,7 @@ const STRINGS = {
     cond_unknown: "Neznámé",
     editor_entity: "Entita počasí",
     editor_name: "Zobrazovaný název",
+    editor_extra_name: "Zobrazovaný název",
     editor_show_metrics: "Údaje",
     editor_show_hourly: "Hodinový graf",
     editor_show_daily: "Denní předpověď",
@@ -671,6 +700,10 @@ const STRINGS = {
     section_content: "Předpověď a údaje",
     section_sky: "Obloha a atmosféra",
     section_sensors: "Vlastní senzory",
+    section_extra: "Další entity",
+    editor_extra_ids: "Entity na nástěnném panelu",
+    helper_extra_ids: "Až 6 entit zobrazených na obloze spolu s počasím. Klepnutím otevřete jejich podrobnosti.",
+    editor_extra_icon: "Ikona",
     editor_temperature: "Teplota",
     editor_wind_speed: "Rychlost větru",
     editor_wind_bearing: "Směr větru",
@@ -763,6 +796,7 @@ const STRINGS = {
     cond_unknown: "Ukjent",
     editor_entity: "Værentitet",
     editor_name: "Visningsnavn",
+    editor_extra_name: "Visningsnavn",
     editor_show_metrics: "Målinger",
     editor_show_hourly: "Timegraf",
     editor_show_daily: "Dagsprognose",
@@ -778,6 +812,10 @@ const STRINGS = {
     section_content: "Prognose og målinger",
     section_sky: "Himmel og atmosfære",
     section_sensors: "Egendefinerte sensorer",
+    section_extra: "Ekstra entiteter",
+    editor_extra_ids: "Entiteter på veggpanelet",
+    helper_extra_ids: "Opptil 6 entiteter over himmelen, i tillegg til været. Trykk på en for å åpne detaljene.",
+    editor_extra_icon: "Ikon",
     editor_temperature: "Temperatur",
     editor_wind_speed: "Vindhastighet",
     editor_wind_bearing: "Vindretning",
@@ -870,6 +908,7 @@ const STRINGS = {
     cond_unknown: "Okänd",
     editor_entity: "Väderentitet",
     editor_name: "Visningsnamn",
+    editor_extra_name: "Visningsnamn",
     editor_show_metrics: "Mätvärden",
     editor_show_hourly: "Timgraf",
     editor_show_daily: "Dagsprognos",
@@ -885,6 +924,10 @@ const STRINGS = {
     section_content: "Prognos och mätvärden",
     section_sky: "Himmel och atmosfär",
     section_sensors: "Anpassade sensorer",
+    section_extra: "Extra entiteter",
+    editor_extra_ids: "Entiteter på väggpanelen",
+    helper_extra_ids: "Upp till 6 entiteter över himlen, utöver vädret. Tryck på en för att öppna detaljerna.",
+    editor_extra_icon: "Ikon",
     editor_temperature: "Temperatur",
     editor_wind_speed: "Vindhastighet",
     editor_wind_bearing: "Vindriktning",
@@ -977,6 +1020,7 @@ const STRINGS = {
     cond_unknown: "Неизвестно",
     editor_entity: "Обект за времето",
     editor_name: "Име",
+    editor_extra_name: "Име",
     editor_show_metrics: "Показатели",
     editor_show_hourly: "Почасова графика",
     editor_show_daily: "Дневна прогноза",
@@ -992,6 +1036,10 @@ const STRINGS = {
     section_content: "Прогноза и показатели",
     section_sky: "Небе и атмосфера",
     section_sensors: "Потребителски сензори",
+    section_extra: "Допълнителни обекти",
+    editor_extra_ids: "Обекти на стенния панел",
+    helper_extra_ids: "До 6 обекта върху небето, в допълнение към времето. Докоснете обект, за да отворите подробностите.",
+    editor_extra_icon: "Икона",
     editor_temperature: "Температура",
     editor_wind_speed: "Скорост на вятъра",
     editor_wind_bearing: "Посока на вятъра",
@@ -1084,6 +1132,7 @@ const STRINGS = {
     cond_unknown: "Ismeretlen",
     editor_entity: "Időjárás entitás",
     editor_name: "Megjelenített név",
+    editor_extra_name: "Megjelenített név",
     editor_show_metrics: "Meteorológiai adatok",
     editor_show_hourly: "Óránkénti grafikon",
     editor_show_daily: "Napi előrejelzés",
@@ -1099,6 +1148,10 @@ const STRINGS = {
     section_content: "Előrejelzés és meteorológiai adatok",
     section_sky: "Égbolt és légkör",
     section_sensors: "Egyéni szenzorok",
+    section_extra: "További entitások",
+    editor_extra_ids: "Entitások a fali kijelzőn",
+    helper_extra_ids: "Legfeljebb 6 entitás az égbolt felett, az időjárás mellett. Koppintson egyre a részletek megnyitásához.",
+    editor_extra_icon: "Ikon",
     editor_temperature: "Hőmérséklet",
     editor_wind_speed: "Szélsebesség",
     editor_wind_bearing: "Szélirány",
@@ -1191,6 +1244,7 @@ const STRINGS = {
     cond_unknown: "Stan nieznany",
     editor_entity: "Encja pogodowa",
     editor_name: "Wyświetlana nazwa",
+    editor_extra_name: "Wyświetlana nazwa",
     editor_show_metrics: "Parametry pogodowe",
     editor_show_hourly: "Wykres godzinowy",
     editor_show_daily: "Prognoza dzienna",
@@ -1206,6 +1260,10 @@ const STRINGS = {
     section_content: "Prognoza i parametry pogodowe",
     section_sky: "Niebo i atmosfera",
     section_sensors: "Własne sensory",
+    section_extra: "Dodatkowe encje",
+    editor_extra_ids: "Encje na panelu ściennym",
+    helper_extra_ids: "Do 6 encji wyświetlanych na tle nieba, obok pogody. Dotknij encji, aby otworzyć szczegóły.",
+    editor_extra_icon: "Ikona",
     editor_temperature: "Temperatura",
     editor_wind_speed: "Prędkość wiatru",
     editor_wind_bearing: "Kierunek wiatru",
@@ -1298,6 +1356,7 @@ const STRINGS = {
     cond_unknown: "Onbekend",
     editor_entity: "Weerentiteit",
     editor_name: "Weergavenaam",
+    editor_extra_name: "Weergavenaam",
     editor_show_metrics: "Meetwaarden",
     editor_show_hourly: "Uurgrafiek",
     editor_show_daily: "Dagverwachting",
@@ -1313,6 +1372,10 @@ const STRINGS = {
     section_content: "Verwachting & meetwaarden",
     section_sky: "Lucht & atmosfeer",
     section_sensors: "Aangepaste sensoren",
+    section_extra: "Extra entiteiten",
+    editor_extra_ids: "Entiteiten op het wandpaneel",
+    helper_extra_ids: "Tot 6 entiteiten boven de lucht, naast het weer. Tik op een entiteit om de details te openen.",
+    editor_extra_icon: "Pictogram",
     editor_temperature: "Temperatuur",
     editor_wind_speed: "Windsnelheid",
     editor_wind_bearing: "Windrichting",
@@ -1405,6 +1468,7 @@ const STRINGS = {
     cond_unknown: "Ukendt",
     editor_entity: "Vejrentitet",
     editor_name: "Visningsnavn",
+    editor_extra_name: "Visningsnavn",
     editor_show_metrics: "Målinger",
     editor_show_hourly: "Timegraf",
     editor_show_daily: "Dagsprognose",
@@ -1420,6 +1484,10 @@ const STRINGS = {
     section_content: "Prognose og målinger",
     section_sky: "Himmel og atmosfære",
     section_sensors: "Tilpassede sensorer",
+    section_extra: "Ekstra entiteter",
+    editor_extra_ids: "Entiteter på vægpanelet",
+    helper_extra_ids: "Op til 6 entiteter over himlen, ud over vejret. Tryk på en for at åbne detaljerne.",
+    editor_extra_icon: "Ikon",
     editor_temperature: "Temperatur",
     editor_wind_speed: "Vindhastighed",
     editor_wind_bearing: "Vindretning",
@@ -1512,6 +1580,7 @@ const STRINGS = {
     cond_unknown: "לא ידוע",
     editor_entity: "ישות מזג אוויר",
     editor_name: "שם לתצוגה",
+    editor_extra_name: "שם לתצוגה",
     editor_show_metrics: "מדדים",
     editor_show_hourly: "גרף שעתי",
     editor_show_daily: "תחזית יומית",
@@ -1527,6 +1596,10 @@ const STRINGS = {
     section_content: "תחזית ומדדים",
     section_sky: "שמיים ואטמוספרה",
     section_sensors: "חיישנים מותאמים אישית",
+    section_extra: "ישויות נוספות",
+    editor_extra_ids: "ישויות בפאנל הקיר",
+    helper_extra_ids: "עד 6 ישויות מעל השמיים, בנוסף למזג האוויר. הקישו על ישות כדי לפתוח את הפרטים שלה.",
+    editor_extra_icon: "סמל",
     editor_temperature: "טמפרטורה",
     editor_wind_speed: "מהירות רוח",
     editor_wind_bearing: "כיוון רוח",
@@ -1619,6 +1692,7 @@ const STRINGS = {
     cond_unknown: "Desconhecido",
     editor_entity: "Entidade meteorológica",
     editor_name: "Nome apresentado",
+    editor_extra_name: "Nome apresentado",
     editor_show_metrics: "Métricas",
     editor_show_hourly: "Gráfico horário",
     editor_show_daily: "Previsão diária",
@@ -1634,6 +1708,10 @@ const STRINGS = {
     section_content: "Previsão e métricas",
     section_sky: "Céu e atmosfera",
     section_sensors: "Sensores personalizados",
+    section_extra: "Entidades extra",
+    editor_extra_ids: "Entidades no painel de parede",
+    helper_extra_ids: "Até 6 entidades sobre o céu, além do tempo. Toque numa para abrir os detalhes.",
+    editor_extra_icon: "Ícone",
     editor_temperature: "Temperatura",
     editor_wind_speed: "Velocidade do vento",
     editor_wind_bearing: "Direção do vento",
@@ -1726,6 +1804,7 @@ const STRINGS = {
     cond_unknown: "ไม่ทราบ",
     editor_entity: "เอนทิตีสภาพอากาศ",
     editor_name: "ชื่อที่แสดง",
+    editor_extra_name: "ชื่อที่แสดง",
     editor_show_metrics: "ค่าตรวจวัด",
     editor_show_hourly: "กราฟรายชั่วโมง",
     editor_show_daily: "พยากรณ์รายวัน",
@@ -1741,6 +1820,10 @@ const STRINGS = {
     section_content: "พยากรณ์และค่าตรวจวัด",
     section_sky: "ท้องฟ้าและบรรยากาศ",
     section_sensors: "เซ็นเซอร์ที่กำหนดเอง",
+    section_extra: "เอนทิตีเพิ่มเติม",
+    editor_extra_ids: "เอนทิตีบนแผงติดผนัง",
+    helper_extra_ids: "แสดงได้สูงสุด 6 เอนทิตีบนท้องฟ้า เพิ่มเติมจากสภาพอากาศ แตะเพื่อเปิดรายละเอียด",
+    editor_extra_icon: "ไอคอน",
     editor_temperature: "อุณหภูมิ",
     editor_wind_speed: "ความเร็วลม",
     editor_wind_bearing: "ทิศทางลม",
@@ -1833,6 +1916,7 @@ const STRINGS = {
     cond_unknown: "Άγνωστο",
     editor_entity: "Οντότητα καιρού",
     editor_name: "Εμφανιζόμενο όνομα",
+    editor_extra_name: "Εμφανιζόμενο όνομα",
     editor_show_metrics: "Μετρήσεις",
     editor_show_hourly: "Ωριαίο γράφημα",
     editor_show_daily: "Ημερήσια πρόβλεψη",
@@ -1848,6 +1932,10 @@ const STRINGS = {
     section_content: "Πρόβλεψη και μετρήσεις",
     section_sky: "Ουρανός και ατμόσφαιρα",
     section_sensors: "Προσαρμοσμένοι αισθητήρες",
+    section_extra: "Επιπλέον οντότητες",
+    editor_extra_ids: "Οντότητες στο πάνελ τοίχου",
+    helper_extra_ids: "Έως 6 οντότητες πάνω στον ουρανό, επιπλέον του καιρού. Πατήστε μία για να ανοίξετε τις λεπτομέρειες.",
+    editor_extra_icon: "Εικονίδιο",
     editor_temperature: "Θερμοκρασία",
     editor_wind_speed: "Ταχύτητα ανέμου",
     editor_wind_bearing: "Κατεύθυνση ανέμου",
@@ -1940,6 +2028,18 @@ const smooth = (e0, e1, x) => {
   return k * k * (3 - 2 * k);
 };
 const NO_VALUE = new Set(["unavailable", "unknown", ""]);
+
+// Reads `extra_entities`: ids or { entity, name, icon }, each entity once, at most MAX_EXTRAS.
+function normalizeExtras(value) {
+  const seen = new Map();
+  for (const item of [].concat(value || [])) {
+    const raw = typeof item === "string" ? { entity: item } : item || {};
+    const text = (v) => (typeof v === "string" ? v.trim() : "");
+    const entity = text(raw.entity);
+    if (entity && !seen.has(entity)) seen.set(entity, { entity, name: text(raw.name), icon: text(raw.icon) });
+  }
+  return [...seen.values()].slice(0, MAX_EXTRAS);
+}
 
 const num = (v) => {
   if (v === null || v === undefined || v === "") return undefined;
@@ -5720,14 +5820,14 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 .metrics::-webkit-scrollbar { display: none; }
 /* Apply directional edge fade masks only when horizontal overflow remains on that side. */
-.metrics, .daily {
+.metrics, .daily, .extras {
   --fl: 0px; --fr: 0px;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
 }
 .more-l { --fl: 20px; }
 .more-r { --fr: 36px; }
-.metrics.dragging, .daily.dragging { cursor: grabbing; user-select: none; }
+.metrics.dragging, .daily.dragging, .extras.dragging { cursor: grabbing; user-select: none; }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: var(--ha-space-2, 8px);
   height: 36px; padding: 0 12px 0 10px; box-sizing: border-box;
@@ -5742,7 +5842,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
    its masked ancestor, so this mode gives up the strip's edge fade. Shadows are left out on
    purpose: the scroller would clip an outer one into a visible box, and an inset highlight
    would make the top edge heavier than the rest. */
-.wrap.metrics-blur .metrics { -webkit-mask-image: none; mask-image: none; }
+.wrap.metrics-blur .metrics, .wrap.metrics-blur .extras { -webkit-mask-image: none; mask-image: none; }
 .wrap.metrics-blur .chip {
   border-color: rgba(255, 255, 255, 0.22);
   background: rgba(0, 0, 0, 0.24);
@@ -6163,6 +6263,32 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .kiosk[data-weather-pos="top"] .main { flex-direction: column; align-items: flex-end; gap: 2px; }
   .kiosk[data-weather-pos="top"] .desc { align-items: flex-end; text-align: end; }
 }
+/* Extra entities sit in the end corner the weather block leaves free: beside the place name, or
+   beside the clock with weather_position: top. They scroll when they run out of width. */
+.extras {
+  display: flex; gap: var(--ha-space-2, 8px); min-width: 0; max-width: 100%; min-height: 44px; margin-inline-start: auto;
+  overflow-x: auto; scrollbar-width: none; pointer-events: auto; text-shadow: none;
+}
+.extras::-webkit-scrollbar { display: none; }
+.extras .chip { max-width: 220px; }
+.extras .chip.off { opacity: 0.6; }
+.extras .ct { min-width: 0; }
+.extras .cl, .extras .cv { overflow: hidden; text-overflow: ellipsis; }
+.extras ha-state-icon { --mdc-icon-size: 20px; flex: none; width: 20px; height: 20px; }
+.extras ha-state-icon:not(:defined) { display: none; }
+.has-extras .titles { flex: none; max-width: 40%; }
+.has-extras[data-weather-pos="top"] .titles { max-width: 100%; }
+.has-extras[data-weather-pos="top"] .overlay { grid-template-columns: fit-content(50%) minmax(0, 1fr); }
+.has-extras[data-weather-pos="top"] .clock { grid-column: 1; }
+.has-extras[data-weather-pos="top"] .extras { grid-column: 2; grid-row: 2; align-self: end; }
+.has-extras.tall[data-weather-pos="top"] .overlay { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; }
+.has-extras.tall[data-weather-pos="top"] .clock { grid-column: 1 / -1; }
+.has-extras.tall[data-weather-pos="top"] .extras { grid-column: 1 / -1; grid-row: 3; }
+@container (max-width: 640px) {
+  .has-extras .top { flex-wrap: wrap; }
+  .has-extras .top .extras { order: 1; flex: 1 0 100%; }
+  .has-extras .titles { max-width: 60%; }
+}
 
 /* Alert banner and responsive container overrides */
 .alert { position: relative; margin: var(--ha-space-4, 16px); padding: var(--ha-space-3, 12px); border-radius: var(--ha-border-radius-lg, 12px); overflow: hidden; --alert-color: var(--warning-color, #ffa600); }
@@ -6174,7 +6300,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .metrics { gap: 6px; padding: 0 var(--ha-space-3, 12px); }
   .chip { gap: 6px; padding: 0 10px 0 8px; }
   /* Visually hidden on narrow cards while remaining accessible to screen readers. */
-  .chip .cl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .metrics .chip .cl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @container (max-width: 340px) {
   .temp { font-size: 52px; }
@@ -6243,6 +6369,7 @@ const TEMPLATE = `
       <div class="overlay">
         <div class="top">
           <div class="titles"><div class="place"></div><div class="when"></div></div>
+          <div class="extras" role="group" hidden></div>
           <button class="now-btn" type="button" hidden>${'<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">' + METRIC_ICONS.now + "</svg>"}<span class="now-label"></span></button>
         </div>
         <div class="clock" hidden>
@@ -6378,6 +6505,7 @@ class CieloWeatherCard extends HTMLElement {
     this._view = { w: 0, h: 0, hfov: 2, hMin: -0.4, hMax: 0.7, front: -0.1 };
     this._ground = 52;
     this._perf = { ema: 0, slowFor: 0 };
+    this._extras = [];
     this._onVisibility = () => {
       // Timers pause while a device sleeps, so refresh the clock and "now" as soon as it wakes.
       if (!document.hidden && this._connected) {
@@ -6413,6 +6541,7 @@ class CieloWeatherCard extends HTMLElement {
     }
     merged.sensors = sensors;
     this._sensorIds = Object.values(sensors);
+    this._extras = merged.layout === "kiosk" ? normalizeExtras(merged.extra_entities) : [];
     // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
     if (merged.quality === "epic") epicCells();
     this._config = merged;
@@ -6446,6 +6575,7 @@ class CieloWeatherCard extends HTMLElement {
     if (!this._config) return;
     this._maybeSubscribe(old);
     if (!old || this._changed(old, hass)) this._updateAll();
+    else if (this._extrasChanged(old, hass)) this._renderExtras();
   }
 
   get hass() {
@@ -6595,6 +6725,8 @@ class CieloWeatherCard extends HTMLElement {
         canvas: $("canvas"),
         place: $(".place"),
         when: $(".when"),
+        top: $(".top"),
+        extras: $(".extras"),
         nowBtn: $(".now-btn"),
         nowLabel: $(".now-label"),
         temp: $(".tv"),
@@ -6644,6 +6776,7 @@ class CieloWeatherCard extends HTMLElement {
     this._els.wrap.dataset.weatherPos = c.weather_position;
     this._els.wrap.classList.toggle("veil", c.veil === true);
     this._els.wrap.classList.toggle("metrics-blur", c.metrics_blur === true);
+    this._buildExtras();
     this._els.clock.hidden = !this._showClock;
     this._els.ctime.hidden = c.clock_style !== "minimal";
     this._els.cstack.hidden = c.clock_style !== "stack";
@@ -6711,6 +6844,12 @@ class CieloWeatherCard extends HTMLElement {
       const chip = ev.target.closest(".chip");
       moreInfo(chip?.dataset?.entity);
     });
+    e.extras.addEventListener("click", (ev) => {
+      // The sky behind opens the weather entity.
+      ev.stopPropagation();
+      const chip = ev.target.closest(".chip");
+      if (chip) moreInfo(chip.dataset.entity);
+    });
 
     const g = e.graph;
     g.addEventListener("pointerdown", (ev) => {
@@ -6762,7 +6901,7 @@ class CieloWeatherCard extends HTMLElement {
       const b = ev.target.closest(".day");
       if (b) this._selectDay(b.dataset.key);
     });
-    this._scrollers = [e.metrics, e.daily];
+    this._scrollers = [e.metrics, e.daily, e.extras];
     for (const el of this._scrollers) this._bindScroller(el);
   }
 
@@ -6991,6 +7130,12 @@ class CieloWeatherCard extends HTMLElement {
       if (old.states[sid] !== hass.states[sid]) return true;
     }
     return false;
+  }
+
+  // Checked apart from the weather, so a busy power sensor does not redraw the whole card.
+  _extrasChanged(old, hass) {
+    if (!this._extras.length) return false;
+    return old.formatEntityState !== hass.formatEntityState || this._extras.some((x) => old.states[x.entity] !== hass.states[x.entity]);
   }
 
   // Reads an optional override sensor from `config.sensors`, converting its unit into the
@@ -7364,6 +7509,7 @@ class CieloWeatherCard extends HTMLElement {
     e.wrap.classList.toggle("loading-forecast", this._awaitingForecast());
     this._renderGraph();
     this._renderDaily();
+    this._renderExtras();
     this._updateFocus();
   }
 
@@ -7499,6 +7645,54 @@ class CieloWeatherCard extends HTMLElement {
     e.cfP.textContent = period;
     e.cfP.hidden = !period;
   }
+
+  // One chip per extra entity; _renderExtras() fills them in place, which keeps the keyboard focus
+  // and the icons while the states change.
+  _buildExtras() {
+    const e = this._els;
+    const shown = this._extras.length > 0;
+    e.extras.hidden = !shown;
+    e.wrap.classList.toggle("has-extras", shown);
+    if (this._config.weather_position === "top") e.overlay.append(e.extras);
+    else e.top.insertBefore(e.extras, e.nowBtn);
+    e.extras.innerHTML = this._extras
+      .map(
+        (x) =>
+          `<button class="chip" type="button" data-entity="${escapeHtml(x.entity)}"><ha-state-icon></ha-state-icon><span class="ct"><span class="cl"></span><span class="cv"></span></span></button>`
+      )
+      .join("");
+  }
+
+  _renderExtras() {
+    const hass = this._hass;
+    const box = this._els.extras;
+    this._extras.forEach((x, i) => {
+      const so = hass.states[x.entity];
+      const chip = box.children[i];
+      const icon = chip.firstElementChild;
+      const name = x.name || so?.attributes?.friendly_name || x.entity;
+      const value = this._stateText(so);
+      chip.querySelector(".cl").textContent = name;
+      chip.querySelector(".cv").textContent = this._bidi(value);
+      chip.title = `${name}: ${value}`;
+      chip.classList.toggle("off", !so || NO_VALUE.has(so.state));
+      icon.hass = hass;
+      // Home Assistant 2024.1 names this property "state", later versions "stateObj".
+      icon.state = icon.stateObj = so;
+      icon.icon = x.icon || (so ? undefined : "mdi:alert-circle-outline");
+      icon.style.color = so?.state === "on" ? `var(--state-${x.entity.split(".")[0]}-active-color, var(--state-active-color, #ffc107))` : "";
+    });
+    this._edges(box);
+  }
+
+  _stateText(so) {
+    const hass = this._hass;
+    if (so && typeof hass.formatEntityState === "function") return hass.formatEntityState(so);
+    if (!so || NO_VALUE.has(so.state)) return t(hass, so?.state === "unknown" ? "cond_unknown" : "cond_unavailable");
+    const unit = so.attributes?.unit_of_measurement;
+    return unit ? `${so.state} ${unit}` : so.state;
+  }
+
   _renderMetrics(f) {
     if (!this._config.show_metrics) return;
     const html = this._config.metrics.map((k) => this._chip(k, f)).join("");
@@ -8450,6 +8644,33 @@ async function loadHaForm() {
   }
 }
 
+// The form keeps `extra_entities` as { extra_ids, [id]: { extra_name, extra_icon } }, so each picked
+// entity gets its own name and icon fields.
+function extrasToForm(value) {
+  const list = normalizeExtras(value);
+  const form = { extra_ids: list.map((x) => x.entity) };
+  const raw = [].concat(value || []);
+  for (const { entity } of list) {
+    const item = raw.find((x) => x && typeof x === "object" && x.entity === entity) || {};
+    form[entity] = { extra_name: item.name || "", extra_icon: item.icon || "" };
+  }
+  return form;
+}
+
+// Entities without a name and an icon go back to plain ids. Other keys written by hand are kept.
+function extrasFromForm(form, previous) {
+  const raw = [].concat(previous || []);
+  return [...new Set([].concat(form?.extra_ids || []))].filter(Boolean).slice(0, MAX_EXTRAS).map((entity) => {
+    const item = { ...raw.find((x) => x && typeof x === "object" && x.entity === entity), entity };
+    const { extra_name: name, extra_icon: icon } = form[entity] || {};
+    delete item.name;
+    delete item.icon;
+    if (name) item.name = name;
+    if (icon) item.icon = icon;
+    return Object.keys(item).length > 1 ? item : entity;
+  });
+}
+
 function editorSchema(hass, config) {
   const kiosk = config?.layout === "kiosk";
   const showClock = config?.show_clock !== undefined ? Boolean(config.show_clock) : kiosk;
@@ -8545,6 +8766,33 @@ function editorSchema(hass, config) {
         },
       ],
     },
+    ...(kiosk
+      ? [
+          {
+            name: "extra_entities",
+            type: "expandable",
+            title: t(hass, "section_extra"),
+            schema: [
+              { name: "extra_ids", selector: { entity: { multiple: true, reorder: true } } },
+              ...normalizeExtras(config.extra_entities).map(({ entity }) => ({
+                name: entity,
+                type: "expandable",
+                title: hass.states?.[entity]?.attributes?.friendly_name || entity,
+                schema: [
+                  {
+                    type: "grid",
+                    name: "",
+                    schema: [
+                      { name: "extra_name", selector: { text: {} } },
+                      { name: "extra_icon", selector: { icon: {} } },
+                    ],
+                  },
+                ],
+              })),
+            ],
+          },
+        ]
+      : []),
     {
       name: "sensors",
       type: "expandable",
@@ -8607,22 +8855,25 @@ class CieloWeatherCardEditor extends HTMLElement {
         } else {
           delete config.sensors;
         }
+        config.extra_entities = extrasFromForm(config.extra_entities, this._config.extra_entities);
+        if (!config.extra_entities.length) delete config.extra_entities;
         for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined) delete config[key];
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
-    // Rebuild the ha-form schema whenever the active language, layout, or clock visibility changes.
+    // Rebuild the ha-form schema whenever the language, layout, clock visibility, or extra entities change.
     const kiosk = this._config.layout === "kiosk";
     const showClock = this._config.show_clock !== undefined ? Boolean(this._config.show_clock) : kiosk;
-    const key = `${langOf(this._hass)}|${kiosk}|${showClock}`;
+    const extras = extrasToForm(this._config.extra_entities);
+    const key = `${langOf(this._hass)}|${kiosk}|${showClock}|${extras.extra_ids}`;
     if (this._schemaKey !== key) {
       this._schema = editorSchema(this._hass, this._config);
       this._schemaKey = key;
     }
     this._form.hass = this._hass;
-    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config, sensors: { ...(this._config.sensors || {}) } };
+    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config, sensors: { ...(this._config.sensors || {}) }, extra_entities: extras };
     this._form.schema = this._schema;
     this._form.computeLabel = (s) => t(this._hass, `editor_${s.name}`, null) ?? t(this._hass, s.name, null) ?? s.name;
     this._form.computeHelper = (s) => t(this._hass, `helper_${s.name}`, null);

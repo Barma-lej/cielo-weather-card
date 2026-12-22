@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const HOUR = 3600000;
-const SOURCES = ["00-header", "10-i18n", "20-util", "30-astro", "40-sky-model", "70-icons", "80-graph", "90-card"];
+const SOURCES = ["00-header", "10-i18n", "20-util", "30-astro", "40-sky-model", "70-icons", "80-graph", "90-card", "95-editor"];
 
 function classList() {
   const set = new Set();
@@ -51,7 +51,7 @@ function setup(config = {}) {
   vm.runInContext(SOURCES.map((f) => readFileSync(new URL(`../src/${f}.js`, import.meta.url), "utf8")).join("\n"), ctx);
   const card = vm.runInContext("new CieloWeatherCard()", ctx);
   card._config = { ...vm.runInContext("DEFAULTS", ctx), entity: "weather.home", sensors: {}, ...config };
-  card._els = { wrap: fakeElement(), hero: fakeElement(), nowBtn: fakeElement(), metrics: fakeElement(), graph: fakeElement(), daily: fakeElement() };
+  card._els = { wrap: fakeElement(), hero: fakeElement(), nowBtn: fakeElement(), metrics: fakeElement(), extras: fakeElement(), graph: fakeElement(), daily: fakeElement() };
   card._connected = true;
   card._visible = true;
   card.updates = 0;
@@ -337,4 +337,105 @@ test("metric chips are buttons, so the keyboard reaches them", () => {
   card._hass = { language: "en", states: {} };
   card._model = { units: { wind: "km/h" } };
   assert.match(card._chip("humidity", { kind: "now", v: { humidity: 60 } }), /^<button class="chip" type="button" data-metric="humidity"/);
+});
+
+// Extra entities on the wall panel
+
+const plain = (v) => JSON.parse(JSON.stringify(v));
+
+test("extra_entities accepts ids and objects, once each, up to six", () => {
+  const { ctx } = setup();
+  const read = (v) => plain(ctx.normalizeExtras(v));
+  assert.deepEqual(read(["sensor.a", { entity: " lock.b ", name: " Door ", icon: "mdi:door" }]), [
+    { entity: "sensor.a", name: "", icon: "" },
+    { entity: "lock.b", name: "Door", icon: "mdi:door" },
+  ]);
+  assert.deepEqual(read(undefined), []);
+  assert.deepEqual(read("sensor.a").map((x) => x.entity), ["sensor.a"]);
+  assert.deepEqual(read([null, 3, {}, "", "sensor.a", "sensor.a"]).map((x) => x.entity), ["sensor.a"]);
+  assert.equal(read(Array.from({ length: 9 }, (_, i) => `sensor.n${i}`)).length, 6);
+});
+
+test("extra_entities show only on the wall panel", () => {
+  const { card } = setup();
+  card._build = () => {};
+  const config = { entity: "weather.home", extra_entities: ["sensor.a"] };
+  card.setConfig(config);
+  assert.equal(card._extras.length, 0);
+  card.setConfig({ ...config, layout: "kiosk" });
+  assert.equal(card._extras.length, 1);
+});
+
+test("a change in an extra entity redraws only the extra entities", () => {
+  const { card } = setup();
+  card._maybeSubscribe = () => {};
+  card._extras = [{ entity: "sensor.power" }];
+  let drawn = 0;
+  card._renderExtras = () => drawn++;
+  const weather = { entity_id: "weather.home" };
+  const base = { language: "en" };
+  card.hass = { ...base, states: { "weather.home": weather, "sensor.power": { state: "1" }, "sensor.other": { state: "1" } } };
+  assert.deepEqual([card.updates, drawn], [1, 0]);
+  const states = { ...card.hass.states };
+  card.hass = { ...base, states: { ...states, "sensor.other": { state: "2" } } };
+  assert.deepEqual([card.updates, drawn], [1, 0], "other entities are ignored");
+  card.hass = { ...base, states: { ...states, "sensor.power": { state: "2" } } };
+  assert.deepEqual([card.updates, drawn], [1, 1]);
+  card.hass = { ...base, states: { ...card.hass.states, "weather.home": { ...weather } } };
+  assert.equal(card.updates, 2, "the weather still redraws the card");
+});
+
+test("tapping an extra entity opens it, not the weather", () => {
+  const { ctx, card } = setup();
+  ctx.CustomEvent = class {
+    constructor(type, init) {
+      Object.assign(this, { type }, init);
+    }
+  };
+  const opened = [];
+  card.dispatchEvent = (ev) => opened.push(ev.detail.entityId);
+  card._bindScroller = () => {};
+  card._bindEvents();
+  let stopped = 0;
+  const tap = (chip) => card._els.extras.fire("click", { stopPropagation: () => stopped++, target: { closest: () => chip } });
+  tap({ dataset: { entity: "lock.door" } });
+  tap(null);
+  assert.deepEqual(opened, ["lock.door"]);
+  assert.equal(stopped, 2, "the sky behind never gets the tap");
+});
+
+test("extra entities read like Home Assistant, with a fallback", () => {
+  const { card } = setup();
+  const so = { state: "21.4", attributes: { unit_of_measurement: "°C" } };
+  card._hass = { language: "it", formatEntityState: () => "21,4 °C" };
+  assert.equal(card._stateText(so), "21,4 °C");
+  assert.equal(card._stateText(undefined), "Non disponibile");
+  card._hass = { language: "it" };
+  assert.equal(card._stateText(so), "21.4 °C");
+  assert.equal(card._stateText({ state: "unknown", attributes: {} }), "Sconosciuto");
+});
+
+test("the editor keeps extra entities as short as possible and loses nothing", () => {
+  const { ctx } = setup();
+  const yaml = ["sensor.a", { entity: "lock.b", name: "Front door", icon: "mdi:door", note: "kept" }];
+  const form = plain(ctx.extrasToForm(yaml));
+  assert.deepEqual(form.extra_ids, ["sensor.a", "lock.b"]);
+  assert.deepEqual(plain(ctx.extrasFromForm(form, yaml)), yaml);
+
+  // Reordering keeps each name with its entity; clearing a name goes back to the short form.
+  assert.deepEqual(plain(ctx.extrasFromForm({ ...form, extra_ids: ["lock.b", "sensor.a"] }, yaml)), [yaml[1], yaml[0]]);
+  const named = { ...form, "sensor.a": { extra_name: "Living ", extra_icon: "" } };
+  assert.deepEqual(plain(ctx.extrasFromForm(named, yaml))[0], { entity: "sensor.a", name: "Living " }, "a space can be typed");
+  assert.deepEqual(plain(ctx.extrasFromForm({ extra_ids: ["lock.c"] }, [{ entity: "lock.c", name: "Old" }])), ["lock.c"]);
+  assert.deepEqual(plain(ctx.extrasFromForm({ extra_ids: ["sensor.b"] }, yaml)), ["sensor.b"], "removed entities go away");
+});
+
+test("the editor offers extra entities only for the wall panel", () => {
+  const { ctx } = setup();
+  const hass = { language: "en", states: { "sensor.a": { attributes: { friendly_name: "Living room" } } } };
+  const section = (config) => plain(ctx.editorSchema(hass, config)).find((s) => s.name === "extra_entities");
+  assert.equal(section({ extra_entities: ["sensor.a"] }), undefined);
+  const kiosk = section({ layout: "kiosk", extra_entities: ["sensor.a"] });
+  assert.equal(kiosk.schema[0].name, "extra_ids");
+  assert.deepEqual([kiosk.schema[1].name, kiosk.schema[1].title], ["sensor.a", "Living room"]);
 });

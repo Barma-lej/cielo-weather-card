@@ -11,6 +11,33 @@ async function loadHaForm() {
   }
 }
 
+// The form keeps `extra_entities` as { extra_ids, [id]: { extra_name, extra_icon } }, so each picked
+// entity gets its own name and icon fields.
+function extrasToForm(value) {
+  const list = normalizeExtras(value);
+  const form = { extra_ids: list.map((x) => x.entity) };
+  const raw = [].concat(value || []);
+  for (const { entity } of list) {
+    const item = raw.find((x) => x && typeof x === "object" && x.entity === entity) || {};
+    form[entity] = { extra_name: item.name || "", extra_icon: item.icon || "" };
+  }
+  return form;
+}
+
+// Entities without a name and an icon go back to plain ids. Other keys written by hand are kept.
+function extrasFromForm(form, previous) {
+  const raw = [].concat(previous || []);
+  return [...new Set([].concat(form?.extra_ids || []))].filter(Boolean).slice(0, MAX_EXTRAS).map((entity) => {
+    const item = { ...raw.find((x) => x && typeof x === "object" && x.entity === entity), entity };
+    const { extra_name: name, extra_icon: icon } = form[entity] || {};
+    delete item.name;
+    delete item.icon;
+    if (name) item.name = name;
+    if (icon) item.icon = icon;
+    return Object.keys(item).length > 1 ? item : entity;
+  });
+}
+
 function editorSchema(hass, config) {
   const kiosk = config?.layout === "kiosk";
   const showClock = config?.show_clock !== undefined ? Boolean(config.show_clock) : kiosk;
@@ -106,6 +133,33 @@ function editorSchema(hass, config) {
         },
       ],
     },
+    ...(kiosk
+      ? [
+          {
+            name: "extra_entities",
+            type: "expandable",
+            title: t(hass, "section_extra"),
+            schema: [
+              { name: "extra_ids", selector: { entity: { multiple: true, reorder: true } } },
+              ...normalizeExtras(config.extra_entities).map(({ entity }) => ({
+                name: entity,
+                type: "expandable",
+                title: hass.states?.[entity]?.attributes?.friendly_name || entity,
+                schema: [
+                  {
+                    type: "grid",
+                    name: "",
+                    schema: [
+                      { name: "extra_name", selector: { text: {} } },
+                      { name: "extra_icon", selector: { icon: {} } },
+                    ],
+                  },
+                ],
+              })),
+            ],
+          },
+        ]
+      : []),
     {
       name: "sensors",
       type: "expandable",
@@ -168,22 +222,25 @@ class CieloWeatherCardEditor extends HTMLElement {
         } else {
           delete config.sensors;
         }
+        config.extra_entities = extrasFromForm(config.extra_entities, this._config.extra_entities);
+        if (!config.extra_entities.length) delete config.extra_entities;
         for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined) delete config[key];
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
-    // Rebuild the ha-form schema whenever the active language, layout, or clock visibility changes.
+    // Rebuild the ha-form schema whenever the language, layout, clock visibility, or extra entities change.
     const kiosk = this._config.layout === "kiosk";
     const showClock = this._config.show_clock !== undefined ? Boolean(this._config.show_clock) : kiosk;
-    const key = `${langOf(this._hass)}|${kiosk}|${showClock}`;
+    const extras = extrasToForm(this._config.extra_entities);
+    const key = `${langOf(this._hass)}|${kiosk}|${showClock}|${extras.extra_ids}`;
     if (this._schemaKey !== key) {
       this._schema = editorSchema(this._hass, this._config);
       this._schemaKey = key;
     }
     this._form.hass = this._hass;
-    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config, sensors: { ...(this._config.sensors || {}) } };
+    this._form.data = { ...DEFAULTS, show_clock: kiosk, ...this._config, sensors: { ...(this._config.sensors || {}) }, extra_entities: extras };
     this._form.schema = this._schema;
     this._form.computeLabel = (s) => t(this._hass, `editor_${s.name}`, null) ?? t(this._hass, s.name, null) ?? s.name;
     this._form.computeHelper = (s) => t(this._hass, `helper_${s.name}`, null);

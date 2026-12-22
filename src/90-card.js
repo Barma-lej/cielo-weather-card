@@ -67,14 +67,14 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 }
 .metrics::-webkit-scrollbar { display: none; }
 /* Apply directional edge fade masks only when horizontal overflow remains on that side. */
-.metrics, .daily {
+.metrics, .daily, .extras {
   --fl: 0px; --fr: 0px;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
 }
 .more-l { --fl: 20px; }
 .more-r { --fr: 36px; }
-.metrics.dragging, .daily.dragging { cursor: grabbing; user-select: none; }
+.metrics.dragging, .daily.dragging, .extras.dragging { cursor: grabbing; user-select: none; }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: var(--ha-space-2, 8px);
   height: 36px; padding: 0 12px 0 10px; box-sizing: border-box;
@@ -89,7 +89,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
    its masked ancestor, so this mode gives up the strip's edge fade. Shadows are left out on
    purpose: the scroller would clip an outer one into a visible box, and an inset highlight
    would make the top edge heavier than the rest. */
-.wrap.metrics-blur .metrics { -webkit-mask-image: none; mask-image: none; }
+.wrap.metrics-blur .metrics, .wrap.metrics-blur .extras { -webkit-mask-image: none; mask-image: none; }
 .wrap.metrics-blur .chip {
   border-color: rgba(255, 255, 255, 0.22);
   background: rgba(0, 0, 0, 0.24);
@@ -510,6 +510,32 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .kiosk[data-weather-pos="top"] .main { flex-direction: column; align-items: flex-end; gap: 2px; }
   .kiosk[data-weather-pos="top"] .desc { align-items: flex-end; text-align: end; }
 }
+/* Extra entities sit in the end corner the weather block leaves free: beside the place name, or
+   beside the clock with weather_position: top. They scroll when they run out of width. */
+.extras {
+  display: flex; gap: var(--ha-space-2, 8px); min-width: 0; max-width: 100%; min-height: 44px; margin-inline-start: auto;
+  overflow-x: auto; scrollbar-width: none; pointer-events: auto; text-shadow: none;
+}
+.extras::-webkit-scrollbar { display: none; }
+.extras .chip { max-width: 220px; }
+.extras .chip.off { opacity: 0.6; }
+.extras .ct { min-width: 0; }
+.extras .cl, .extras .cv { overflow: hidden; text-overflow: ellipsis; }
+.extras ha-state-icon { --mdc-icon-size: 20px; flex: none; width: 20px; height: 20px; }
+.extras ha-state-icon:not(:defined) { display: none; }
+.has-extras .titles { flex: none; max-width: 40%; }
+.has-extras[data-weather-pos="top"] .titles { max-width: 100%; }
+.has-extras[data-weather-pos="top"] .overlay { grid-template-columns: fit-content(50%) minmax(0, 1fr); }
+.has-extras[data-weather-pos="top"] .clock { grid-column: 1; }
+.has-extras[data-weather-pos="top"] .extras { grid-column: 2; grid-row: 2; align-self: end; }
+.has-extras.tall[data-weather-pos="top"] .overlay { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; }
+.has-extras.tall[data-weather-pos="top"] .clock { grid-column: 1 / -1; }
+.has-extras.tall[data-weather-pos="top"] .extras { grid-column: 1 / -1; grid-row: 3; }
+@container (max-width: 640px) {
+  .has-extras .top { flex-wrap: wrap; }
+  .has-extras .top .extras { order: 1; flex: 1 0 100%; }
+  .has-extras .titles { max-width: 60%; }
+}
 
 /* Alert banner and responsive container overrides */
 .alert { position: relative; margin: var(--ha-space-4, 16px); padding: var(--ha-space-3, 12px); border-radius: var(--ha-border-radius-lg, 12px); overflow: hidden; --alert-color: var(--warning-color, #ffa600); }
@@ -521,7 +547,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .metrics { gap: 6px; padding: 0 var(--ha-space-3, 12px); }
   .chip { gap: 6px; padding: 0 10px 0 8px; }
   /* Visually hidden on narrow cards while remaining accessible to screen readers. */
-  .chip .cl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .metrics .chip .cl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @container (max-width: 340px) {
   .temp { font-size: 52px; }
@@ -590,6 +616,7 @@ const TEMPLATE = `
       <div class="overlay">
         <div class="top">
           <div class="titles"><div class="place"></div><div class="when"></div></div>
+          <div class="extras" role="group" hidden></div>
           <button class="now-btn" type="button" hidden>${'<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">' + METRIC_ICONS.now + "</svg>"}<span class="now-label"></span></button>
         </div>
         <div class="clock" hidden>
@@ -725,6 +752,7 @@ class CieloWeatherCard extends HTMLElement {
     this._view = { w: 0, h: 0, hfov: 2, hMin: -0.4, hMax: 0.7, front: -0.1 };
     this._ground = 52;
     this._perf = { ema: 0, slowFor: 0 };
+    this._extras = [];
     this._onVisibility = () => {
       // Timers pause while a device sleeps, so refresh the clock and "now" as soon as it wakes.
       if (!document.hidden && this._connected) {
@@ -760,6 +788,7 @@ class CieloWeatherCard extends HTMLElement {
     }
     merged.sensors = sensors;
     this._sensorIds = Object.values(sensors);
+    this._extras = merged.layout === "kiosk" ? normalizeExtras(merged.extra_entities) : [];
     // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
     if (merged.quality === "epic") epicCells();
     this._config = merged;
@@ -793,6 +822,7 @@ class CieloWeatherCard extends HTMLElement {
     if (!this._config) return;
     this._maybeSubscribe(old);
     if (!old || this._changed(old, hass)) this._updateAll();
+    else if (this._extrasChanged(old, hass)) this._renderExtras();
   }
 
   get hass() {
@@ -942,6 +972,8 @@ class CieloWeatherCard extends HTMLElement {
         canvas: $("canvas"),
         place: $(".place"),
         when: $(".when"),
+        top: $(".top"),
+        extras: $(".extras"),
         nowBtn: $(".now-btn"),
         nowLabel: $(".now-label"),
         temp: $(".tv"),
@@ -991,6 +1023,7 @@ class CieloWeatherCard extends HTMLElement {
     this._els.wrap.dataset.weatherPos = c.weather_position;
     this._els.wrap.classList.toggle("veil", c.veil === true);
     this._els.wrap.classList.toggle("metrics-blur", c.metrics_blur === true);
+    this._buildExtras();
     this._els.clock.hidden = !this._showClock;
     this._els.ctime.hidden = c.clock_style !== "minimal";
     this._els.cstack.hidden = c.clock_style !== "stack";
@@ -1058,6 +1091,12 @@ class CieloWeatherCard extends HTMLElement {
       const chip = ev.target.closest(".chip");
       moreInfo(chip?.dataset?.entity);
     });
+    e.extras.addEventListener("click", (ev) => {
+      // The sky behind opens the weather entity.
+      ev.stopPropagation();
+      const chip = ev.target.closest(".chip");
+      if (chip) moreInfo(chip.dataset.entity);
+    });
 
     const g = e.graph;
     g.addEventListener("pointerdown", (ev) => {
@@ -1109,7 +1148,7 @@ class CieloWeatherCard extends HTMLElement {
       const b = ev.target.closest(".day");
       if (b) this._selectDay(b.dataset.key);
     });
-    this._scrollers = [e.metrics, e.daily];
+    this._scrollers = [e.metrics, e.daily, e.extras];
     for (const el of this._scrollers) this._bindScroller(el);
   }
 
@@ -1338,6 +1377,12 @@ class CieloWeatherCard extends HTMLElement {
       if (old.states[sid] !== hass.states[sid]) return true;
     }
     return false;
+  }
+
+  // Checked apart from the weather, so a busy power sensor does not redraw the whole card.
+  _extrasChanged(old, hass) {
+    if (!this._extras.length) return false;
+    return old.formatEntityState !== hass.formatEntityState || this._extras.some((x) => old.states[x.entity] !== hass.states[x.entity]);
   }
 
   // Reads an optional override sensor from `config.sensors`, converting its unit into the
@@ -1711,6 +1756,7 @@ class CieloWeatherCard extends HTMLElement {
     e.wrap.classList.toggle("loading-forecast", this._awaitingForecast());
     this._renderGraph();
     this._renderDaily();
+    this._renderExtras();
     this._updateFocus();
   }
 
@@ -1846,6 +1892,54 @@ class CieloWeatherCard extends HTMLElement {
     e.cfP.textContent = period;
     e.cfP.hidden = !period;
   }
+
+  // One chip per extra entity; _renderExtras() fills them in place, which keeps the keyboard focus
+  // and the icons while the states change.
+  _buildExtras() {
+    const e = this._els;
+    const shown = this._extras.length > 0;
+    e.extras.hidden = !shown;
+    e.wrap.classList.toggle("has-extras", shown);
+    if (this._config.weather_position === "top") e.overlay.append(e.extras);
+    else e.top.insertBefore(e.extras, e.nowBtn);
+    e.extras.innerHTML = this._extras
+      .map(
+        (x) =>
+          `<button class="chip" type="button" data-entity="${escapeHtml(x.entity)}"><ha-state-icon></ha-state-icon><span class="ct"><span class="cl"></span><span class="cv"></span></span></button>`
+      )
+      .join("");
+  }
+
+  _renderExtras() {
+    const hass = this._hass;
+    const box = this._els.extras;
+    this._extras.forEach((x, i) => {
+      const so = hass.states[x.entity];
+      const chip = box.children[i];
+      const icon = chip.firstElementChild;
+      const name = x.name || so?.attributes?.friendly_name || x.entity;
+      const value = this._stateText(so);
+      chip.querySelector(".cl").textContent = name;
+      chip.querySelector(".cv").textContent = this._bidi(value);
+      chip.title = `${name}: ${value}`;
+      chip.classList.toggle("off", !so || NO_VALUE.has(so.state));
+      icon.hass = hass;
+      // Home Assistant 2024.1 names this property "state", later versions "stateObj".
+      icon.state = icon.stateObj = so;
+      icon.icon = x.icon || (so ? undefined : "mdi:alert-circle-outline");
+      icon.style.color = so?.state === "on" ? `var(--state-${x.entity.split(".")[0]}-active-color, var(--state-active-color, #ffc107))` : "";
+    });
+    this._edges(box);
+  }
+
+  _stateText(so) {
+    const hass = this._hass;
+    if (so && typeof hass.formatEntityState === "function") return hass.formatEntityState(so);
+    if (!so || NO_VALUE.has(so.state)) return t(hass, so?.state === "unknown" ? "cond_unknown" : "cond_unavailable");
+    const unit = so.attributes?.unit_of_measurement;
+    return unit ? `${so.state} ${unit}` : so.state;
+  }
+
   _renderMetrics(f) {
     if (!this._config.show_metrics) return;
     const html = this._config.metrics.map((k) => this._chip(k, f)).join("");

@@ -50,6 +50,9 @@ const METRIC_KEYS = [
   "sunset",
 ];
 
+// Most entities shown by `extra_entities`, so they stay on one line on a landscape tablet.
+const MAX_EXTRAS = 6;
+
 // Supported current-weather sensor overrides under `config.sensors`.
 const SENSOR_KEYS = [
   "temperature",

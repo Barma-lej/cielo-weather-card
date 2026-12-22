@@ -11,6 +11,18 @@ const smooth = (e0, e1, x) => {
 };
 const NO_VALUE = new Set(["unavailable", "unknown", ""]);
 
+// Reads `extra_entities`: ids or { entity, name, icon }, each entity once, at most MAX_EXTRAS.
+function normalizeExtras(value) {
+  const seen = new Map();
+  for (const item of [].concat(value || [])) {
+    const raw = typeof item === "string" ? { entity: item } : item || {};
+    const text = (v) => (typeof v === "string" ? v.trim() : "");
+    const entity = text(raw.entity);
+    if (entity && !seen.has(entity)) seen.set(entity, { entity, name: text(raw.name), icon: text(raw.icon) });
+  }
+  return [...seen.values()].slice(0, MAX_EXTRAS);
+}
+
 const num = (v) => {
   if (v === null || v === undefined || v === "") return undefined;
   const n = Number(v);
