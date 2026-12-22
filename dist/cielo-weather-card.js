@@ -6263,8 +6263,8 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
   .kiosk[data-weather-pos="top"] .main { flex-direction: column; align-items: flex-end; gap: 2px; }
   .kiosk[data-weather-pos="top"] .desc { align-items: flex-end; text-align: end; }
 }
-/* Extra entities sit in the end corner the weather block leaves free: beside the place name, or
-   beside the clock with weather_position: top. They scroll when they run out of width. */
+/* Extra entities sit in the top corner opposite the place name (kiosk layout with
+   weather_position: bottom). They scroll when they run out of width. */
 .extras {
   display: flex; gap: var(--ha-space-2, 8px); min-width: 0; max-width: 100%; min-height: 44px; margin-inline-start: auto;
   overflow-x: auto; scrollbar-width: none; pointer-events: auto; text-shadow: none;
@@ -6277,13 +6277,6 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 .extras ha-state-icon { --mdc-icon-size: 20px; flex: none; width: 20px; height: 20px; }
 .extras ha-state-icon:not(:defined) { display: none; }
 .has-extras .titles { flex: none; max-width: 40%; }
-.has-extras[data-weather-pos="top"] .titles { max-width: 100%; }
-.has-extras[data-weather-pos="top"] .overlay { grid-template-columns: fit-content(50%) minmax(0, 1fr); }
-.has-extras[data-weather-pos="top"] .clock { grid-column: 1; }
-.has-extras[data-weather-pos="top"] .extras { grid-column: 2; grid-row: 2; align-self: end; }
-.has-extras.tall[data-weather-pos="top"] .overlay { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; }
-.has-extras.tall[data-weather-pos="top"] .clock { grid-column: 1 / -1; }
-.has-extras.tall[data-weather-pos="top"] .extras { grid-column: 1 / -1; grid-row: 3; }
 @container (max-width: 640px) {
   .has-extras .top { flex-wrap: wrap; }
   .has-extras .top .extras { order: 1; flex: 1 0 100%; }
@@ -6541,7 +6534,7 @@ class CieloWeatherCard extends HTMLElement {
     }
     merged.sensors = sensors;
     this._sensorIds = Object.values(sensors);
-    this._extras = merged.layout === "kiosk" ? normalizeExtras(merged.extra_entities) : [];
+    this._extras = merged.layout === "kiosk" && merged.weather_position !== "top" ? normalizeExtras(merged.extra_entities) : [];
     // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
     if (merged.quality === "epic") epicCells();
     this._config = merged;
@@ -7653,8 +7646,6 @@ class CieloWeatherCard extends HTMLElement {
     const shown = this._extras.length > 0;
     e.extras.hidden = !shown;
     e.wrap.classList.toggle("has-extras", shown);
-    if (this._config.weather_position === "top") e.overlay.append(e.extras);
-    else e.top.insertBefore(e.extras, e.nowBtn);
     e.extras.innerHTML = this._extras
       .map(
         (x) =>
@@ -8674,6 +8665,7 @@ function extrasFromForm(form, previous) {
 function editorSchema(hass, config) {
   const kiosk = config?.layout === "kiosk";
   const showClock = config?.show_clock !== undefined ? Boolean(config.show_clock) : kiosk;
+  const showExtras = kiosk && config?.weather_position !== "top";
   const opt = (prefix, values) => values.map((value) => ({ value, label: t(hass, `${prefix}_${value}`) }));
   return [
     { name: "entity", required: true, selector: { entity: { filter: { domain: "weather" } } } },
@@ -8766,7 +8758,7 @@ function editorSchema(hass, config) {
         },
       ],
     },
-    ...(kiosk
+    ...(showExtras
       ? [
           {
             name: "extra_entities",
@@ -8863,11 +8855,12 @@ class CieloWeatherCardEditor extends HTMLElement {
       });
       this.appendChild(this._form);
     }
-    // Rebuild the ha-form schema whenever the language, layout, clock visibility, or extra entities change.
+    // Rebuild the ha-form schema whenever the language, layout, clock/extra visibility, or extra entities change.
     const kiosk = this._config.layout === "kiosk";
     const showClock = this._config.show_clock !== undefined ? Boolean(this._config.show_clock) : kiosk;
+    const showExtras = kiosk && this._config.weather_position !== "top";
     const extras = extrasToForm(this._config.extra_entities);
-    const key = `${langOf(this._hass)}|${kiosk}|${showClock}|${extras.extra_ids}`;
+    const key = `${langOf(this._hass)}|${kiosk}|${showClock}|${showExtras}|${extras.extra_ids}`;
     if (this._schemaKey !== key) {
       this._schema = editorSchema(this._hass, this._config);
       this._schemaKey = key;

@@ -335,6 +335,8 @@ function paintDay() {
 
 // Card configurations
 
+const extrasActive = () => state.extra_entities && state.weather_position !== "top";
+
 function heroConfig() {
   return {
     type: "custom:cielo-weather-card",
@@ -352,7 +354,7 @@ function heroConfig() {
     animations: state.animations,
     veil: state.veil,
     metrics_blur: state.metrics_blur,
-    ...(state.extra_entities ? { extra_entities: DEMO_EXTRAS } : {}),
+    ...(extrasActive() ? { extra_entities: DEMO_EXTRAS } : {}),
   };
 }
 function dashConfig() {
@@ -391,7 +393,7 @@ function yamlLines(kind) {
   if (!state.animations) lines.push(["animations", "false"]);
   if (state.veil) lines.push(["veil", "true"]);
   if (state.metrics_blur) lines.push(["metrics_blur", "true"]);
-  if (kind === "kiosk" && state.extra_entities) lines.push(["extra_entities", DEMO_EXTRAS]);
+  if (kind === "kiosk" && extrasActive()) lines.push(["extra_entities", DEMO_EXTRAS]);
   return lines;
 }
 const yamlText = (kind) =>
@@ -536,6 +538,7 @@ function switches(el) {
     track.append(document.createElement("i"));
     b.append(text, track);
     b.addEventListener("click", () => {
+      if (b.disabled) return;
       state[key] = !state[key];
       reconfigure();
     });
@@ -544,7 +547,12 @@ function switches(el) {
   el.replaceChildren(...cells.map(([, b]) => b));
   return {
     update() {
-      for (const [key, b] of cells) b.setAttribute("aria-checked", String(state[key]));
+      for (const [key, b] of cells) {
+        const off = key === "extra_entities" && state.weather_position === "top";
+        b.disabled = off;
+        b.title = off ? "Available when Temperature is set to Bottom" : "";
+        b.setAttribute("aria-checked", String(off ? false : state[key]));
+      }
     },
   };
 }
@@ -1004,7 +1012,10 @@ function updateUI() {
 function syncUrl() {
   const q = new URLSearchParams();
   for (const [key, value] of Object.entries(DEFAULTS)) if (state[key] !== value) q.set(key, state[key]);
-  for (const [key] of TOGGLES) if (state[key] === OFF_BY_DEFAULT.has(key)) q.set(key, state[key] ? "1" : "0");
+  for (const [key] of TOGGLES) {
+    if (key === "extra_entities" && state.weather_position === "top") continue;
+    if (state[key] === OFF_BY_DEFAULT.has(key)) q.set(key, state[key] ? "1" : "0");
+  }
   if (Math.abs(clock.offset) >= 60000 && !playTimer) {
     const m = localMinutes(state.city);
     q.set("time", `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);

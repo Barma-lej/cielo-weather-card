@@ -232,8 +232,8 @@ Every option below is available in the built-in Home Assistant visual editor as 
 | `clock_style` | `minimal` | Clock face style: `minimal`, `stack`, `flip`, or `analog`. |
 | `clock_size` | `medium` | Clock scale: `small`, `medium`, `large`, or `xlarge`. Scales only the clock; date size stays steady and can be tuned via `--cw-date-scale`. |
 | `swap_clock` | `false` | `card` layout only: puts the clock on the left under the title, as on the wall panel, and the temperature on the right. |
-| `extra_entities` | None | `kiosk` layout only: up to 6 Home Assistant entities shown over the sky. See [Extra entities](#extra-entities-extra_entities). |
-| `weather_position` | `bottom` | `kiosk` layout only: `bottom` keeps temperature, condition, and highs/lows beside the clock; `top` moves them to the top-right corner opposite the title. |
+| `extra_entities` | None | `kiosk` layout only (with `weather_position: bottom`): up to 6 Home Assistant entities shown over the sky. See [Extra entities](#extra-entities-extra_entities). |
+| `weather_position` | `bottom` | `kiosk` layout only: `bottom` keeps temperature, condition, and highs/lows beside the clock; `top` moves them to the top-right corner opposite the title (disabling `extra_entities`). |
 
 ### Metrics & forecasts
 
@@ -278,7 +278,7 @@ Override any current ("Now") reading with your own Home Assistant sensor while k
 
 ### Extra entities (`extra_entities`)
 
-Show up to 6 entities of your home over the sky of the wall panel (`layout: kiosk`), such as room temperatures, the alarm, or energy use. They are separate from the weather: `sensors` replaces weather readings, while `extra_entities` adds to them and keeps showing the current state as you scrub the forecast.
+Show up to 6 entities of your home over the sky of the wall panel (`layout: kiosk` with `weather_position: bottom`), such as room temperatures, the alarm, or energy use. You can configure them in YAML or in the **Extra entities** section of the visual editor. They are separate from the weather: `sensors` replaces weather readings, while `extra_entities` adds to them and keeps showing the current state as you scrub the forecast.
 
 ```yaml
 type: custom:cielo-weather-card
@@ -297,7 +297,7 @@ extra_entities:
 | `name` | Entity name | Label above the state. |
 | `icon` | Entity icon | Any `mdi:` icon. |
 
-They sit in the top corner opposite the title, or beside the clock with `weather_position: top`, and scroll sideways when the screen is too narrow for all of them. Tapping one opens its more-info dialog.
+They sit in the top corner opposite the title and scroll sideways when the screen is too narrow for all of them. When `weather_position: top` is active, `extra_entities` are disabled so the top-right corner stays clear for the temperature block. Tapping one opens its more-info dialog.
 
 ### CSS theme variables
 

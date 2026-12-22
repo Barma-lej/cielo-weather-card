@@ -384,6 +384,10 @@ svg {
 .switch[aria-checked="true"] .switch-track i {
   transform: translateX(12px);
 }
+.switch:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
 
 /* Bar slider: label inside, value on the right, ticks and grip only while adjusting. */
 .bar {

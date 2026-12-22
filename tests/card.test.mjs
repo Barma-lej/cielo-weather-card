@@ -356,7 +356,7 @@ test("extra_entities accepts ids and objects, once each, up to six", () => {
   assert.equal(read(Array.from({ length: 9 }, (_, i) => `sensor.n${i}`)).length, 6);
 });
 
-test("extra_entities show only on the wall panel", () => {
+test("extra_entities show only on the wall panel with bottom weather", () => {
   const { card } = setup();
   card._build = () => {};
   const config = { entity: "weather.home", extra_entities: ["sensor.a"] };
@@ -364,6 +364,8 @@ test("extra_entities show only on the wall panel", () => {
   assert.equal(card._extras.length, 0);
   card.setConfig({ ...config, layout: "kiosk" });
   assert.equal(card._extras.length, 1);
+  card.setConfig({ ...config, layout: "kiosk", weather_position: "top" });
+  assert.equal(card._extras.length, 0);
 });
 
 test("a change in an extra entity redraws only the extra entities", () => {
@@ -430,11 +432,12 @@ test("the editor keeps extra entities as short as possible and loses nothing", (
   assert.deepEqual(plain(ctx.extrasFromForm({ extra_ids: ["sensor.b"] }, yaml)), ["sensor.b"], "removed entities go away");
 });
 
-test("the editor offers extra entities only for the wall panel", () => {
+test("the editor offers extra entities only for the wall panel with bottom weather", () => {
   const { ctx } = setup();
   const hass = { language: "en", states: { "sensor.a": { attributes: { friendly_name: "Living room" } } } };
   const section = (config) => plain(ctx.editorSchema(hass, config)).find((s) => s.name === "extra_entities");
   assert.equal(section({ extra_entities: ["sensor.a"] }), undefined);
+  assert.equal(section({ layout: "kiosk", weather_position: "top", extra_entities: ["sensor.a"] }), undefined);
   const kiosk = section({ layout: "kiosk", extra_entities: ["sensor.a"] });
   assert.equal(kiosk.schema[0].name, "extra_ids");
   assert.deepEqual([kiosk.schema[1].name, kiosk.schema[1].title], ["sensor.a", "Living room"]);
