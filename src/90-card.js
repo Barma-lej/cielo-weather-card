@@ -17,6 +17,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 
 /* Sky hero */
 .hero { position: relative; height: var(--cw-sky-height, 220px); cursor: pointer; outline: none; overflow: hidden; }
+.hero.no-tap { cursor: default; }
 .hero canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
 .hero.nogl canvas, .hero.canvas-off canvas { display: none; }
 /* Optional daytime readability veil behind sky text; --cw-veil tracks solar altitude and fades to 0 at night. */
@@ -782,6 +783,10 @@ class CieloWeatherCard extends HTMLElement {
     merged.sensors = sensors;
     this._sensorIds = Object.values(sensors);
     this._extras = merged.layout === "kiosk" && merged.weather_position !== "top" ? normalizeExtras(merged.extra_entities) : [];
+    merged.tap_action =
+      config.tap_action && typeof config.tap_action === "object" && typeof config.tap_action.action === "string" && config.tap_action.action.trim()
+        ? { ...config.tap_action, action: config.tap_action.action.trim() }
+        : undefined;
     // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
     if (merged.quality === "epic") epicCells();
     this._config = merged;
@@ -1016,6 +1021,15 @@ class CieloWeatherCard extends HTMLElement {
     this._els.wrap.dataset.weatherPos = c.weather_position;
     this._els.wrap.classList.toggle("veil", c.veil === true);
     this._els.wrap.classList.toggle("metrics-blur", c.metrics_blur === true);
+    const hasTap = c.tap_action?.action !== "none";
+    this._els.hero.classList.toggle("no-tap", !hasTap);
+    if (hasTap) {
+      this._els.hero.setAttribute("role", "button");
+      this._els.hero.setAttribute("tabindex", "0");
+    } else {
+      this._els.hero.removeAttribute("role");
+      this._els.hero.removeAttribute("tabindex");
+    }
     this._buildExtras();
     this._els.clock.hidden = !this._showClock;
     this._els.ctime.hidden = c.clock_style !== "minimal";
@@ -1057,15 +1071,31 @@ class CieloWeatherCard extends HTMLElement {
       const id = typeof entityId === "string" && entityId ? entityId : this._config?.entity;
       if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
     };
+    const runTap = () => {
+      const tap = this._config?.tap_action;
+      if (tap?.action === "none") return;
+      if (tap) {
+        this.dispatchEvent(
+          new CustomEvent("hass-action", {
+            detail: { config: { entity: this._config.entity, tap_action: tap }, action: "tap" },
+            bubbles: true,
+            composed: true,
+          })
+        );
+        return;
+      }
+      moreInfo();
+    };
     e.hero.addEventListener("click", (ev) => {
       if (ev.target.closest(".now-btn")) return;
-      moreInfo();
+      runTap();
     });
     e.hero.addEventListener("keydown", (ev) => {
       if (ev.target !== e.hero) return;
       if (ev.key === "Enter" || ev.key === " ") {
+        if (this._config?.tap_action?.action === "none") return;
         ev.preventDefault();
-        moreInfo();
+        runTap();
       }
     });
     e.hero.addEventListener("pointermove", (ev) => {
@@ -1793,7 +1823,9 @@ class CieloWeatherCard extends HTMLElement {
     let hilo = parts.join("  ");
     if (v.apparent !== undefined) hilo += `${hilo ? " · " : ""}${t(hass, "feels_like")} ${this._fmtTemp(v.apparent)}`;
     e.hilo.textContent = hilo;
-    e.hero.setAttribute("aria-label", `${place}: ${condText}, ${temp === undefined ? "" : formatNumber(hass, temp, 0)}${m.units.temp}. ${t(hass, "open_details")}`);
+    const tapType = this._config.tap_action?.action || "more-info";
+    const heroHint = tapType === "more-info" ? `. ${t(hass, "open_details")}` : "";
+    e.hero.setAttribute("aria-label", `${place}: ${condText}, ${temp === undefined ? "" : formatNumber(hass, temp, 0)}${m.units.temp}${heroHint}`);
 
     e.nowBtn.hidden = f.kind === "now";
     e.nowLabel.textContent = t(hass, "now");

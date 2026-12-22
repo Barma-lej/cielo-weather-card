@@ -162,6 +162,19 @@ function editorSchema(hass, config) {
         ]
       : []),
     {
+      name: "interactions",
+      type: "expandable",
+      flatten: true,
+      title: t(hass, "section_interactions"),
+      schema: [
+        {
+          name: "tap_action",
+          selector: { ui_action: { default_action: "more-info" } },
+          context: { entity_id: "entity" },
+        },
+      ],
+    },
+    {
       name: "sensors",
       type: "expandable",
       title: t(hass, "section_sensors"),
@@ -225,7 +238,7 @@ class CieloWeatherCardEditor extends HTMLElement {
         }
         config.extra_entities = extrasFromForm(config.extra_entities, this._config.extra_entities);
         if (!config.extra_entities.length) delete config.extra_entities;
-        for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined) delete config[key];
+        for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined || config[key] === null) delete config[key];
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
       });

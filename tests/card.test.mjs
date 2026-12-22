@@ -20,10 +20,14 @@ function classList() {
 
 function fakeElement() {
   const handlers = {};
+  const attrs = new Map();
   return {
     classList: classList(),
     addEventListener: (type, fn) => (handlers[type] ||= []).push(fn),
     fire: (type, ev) => (handlers[type] || []).forEach((fn) => fn({ type, button: 0, ...ev })),
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+    removeAttribute: (k) => attrs.delete(k),
     setPointerCapture() {},
   };
 }
@@ -441,4 +445,61 @@ test("the editor offers extra entities only for the wall panel with bottom weath
   const kiosk = section({ layout: "kiosk", extra_entities: ["sensor.a"] });
   assert.equal(kiosk.schema[0].name, "extra_ids");
   assert.deepEqual([kiosk.schema[1].name, kiosk.schema[1].title], ["sensor.a", "Living room"]);
+});
+
+test("tap_action runs custom actions on the sky, defaults to more-info, and disables on none", () => {
+  const { ctx, card } = setup();
+  ctx.CustomEvent = class {
+    constructor(type, init) {
+      Object.assign(this, { type }, init);
+    }
+  };
+  const events = [];
+  card.dispatchEvent = (ev) => events.push({ type: ev.type, detail: plain(ev.detail) });
+  card._bindScroller = () => {};
+  card._bindEvents();
+  const tapHero = () => card._els.hero.fire("click", { target: { closest: () => null } });
+
+  // Default: hass-more-info for the weather entity.
+  tapHero();
+  assert.deepEqual(events.pop(), { type: "hass-more-info", detail: { entityId: "weather.home" } });
+
+  // Custom navigate action: dispatches hass-action on click and Enter key.
+  card._build = () => {};
+  card.setConfig({ entity: "weather.home", tap_action: { action: "navigate", navigation_path: "/lovelace/weather" } });
+  tapHero();
+  assert.deepEqual(events.pop(), {
+    type: "hass-action",
+    detail: {
+      config: { entity: "weather.home", tap_action: { action: "navigate", navigation_path: "/lovelace/weather" } },
+      action: "tap",
+    },
+  });
+  let prevented = 0;
+  card._els.hero.fire("keydown", { target: card._els.hero, key: "Enter", preventDefault: () => prevented++ });
+  assert.equal(prevented, 1);
+  assert.equal(events.pop().type, "hass-action");
+
+  // action: none suppresses both click and Enter without calling preventDefault.
+  card.setConfig({ entity: "weather.home", tap_action: { action: "none" } });
+  tapHero();
+  card._els.hero.fire("keydown", { target: card._els.hero, key: "Enter", preventDefault: () => prevented++ });
+  assert.equal(events.length, 0);
+  assert.equal(prevented, 1);
+});
+
+test("the editor exposes tap_action in Interactions without hold or double tap actions", () => {
+  const { ctx } = setup();
+  const hass = { language: "en", states: {} };
+  for (const config of [{ layout: "card" }, { layout: "kiosk" }]) {
+    const section = plain(ctx.editorSchema(hass, config)).find((s) => s.name === "interactions");
+    assert.ok(section, "interactions section should exist on both layouts");
+    assert.equal(section.flatten, true);
+    assert.deepEqual(
+      section.schema.map((f) => f.name),
+      ["tap_action"]
+    );
+    assert.deepEqual(section.schema[0].selector, { ui_action: { default_action: "more-info" } });
+    assert.deepEqual(section.schema[0].context, { entity_id: "entity" });
+  }
 });

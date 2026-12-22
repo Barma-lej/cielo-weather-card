@@ -142,6 +142,9 @@ const STRINGS = {
     section_sensors: "Custom sensors",
     section_extra: "Extra entities",
     editor_extra_ids: "Entities on the wall panel",
+    section_interactions: "Interactions",
+    editor_tap_action: "Tap behavior",
+    helper_tap_action: "Runs when tapping the sky. Metric badges, extra entities, and the forecast keep their own interactions.",
     helper_extra_ids: "Up to 6 entities shown over the sky, in addition to the weather. Tap one to open its details.",
     editor_extra_icon: "Icon",
     editor_temperature: "Temperature",
@@ -254,6 +257,9 @@ const STRINGS = {
     section_sensors: "Sensori personalizzati",
     section_extra: "Entità extra",
     editor_extra_ids: "Entità sul pannello a parete",
+    section_interactions: "Interazioni",
+    editor_tap_action: "Azione al tocco",
+    helper_tap_action: "Si attiva toccando il cielo. Metriche, entità extra e previsioni mantengono le proprie interazioni.",
     helper_extra_ids: "Fino a 6 entità mostrate sul cielo, in aggiunta al meteo. Toccane una per aprirne i dettagli.",
     editor_extra_icon: "Icona",
     editor_temperature: "Temperatura",
@@ -366,6 +372,9 @@ const STRINGS = {
     section_sensors: "Eigene Sensoren",
     section_extra: "Zusätzliche Entitäten",
     editor_extra_ids: "Entitäten auf dem Wandpanel",
+    section_interactions: "Interaktionen",
+    editor_tap_action: "Tippverhalten",
+    helper_tap_action: "Wird beim Tippen auf den Himmel ausgeführt. Messwerte, zusätzliche Entitäten und die Vorhersage behalten ihre eigenen Interaktionen.",
     helper_extra_ids: "Bis zu 6 Entitäten über dem Himmel, zusätzlich zum Wetter. Antippen öffnet die Details.",
     editor_extra_icon: "Symbol",
     editor_temperature: "Temperatur",
@@ -478,6 +487,9 @@ const STRINGS = {
     section_sensors: "Capteurs personnalisés",
     section_extra: "Entités supplémentaires",
     editor_extra_ids: "Entités du panneau mural",
+    section_interactions: "Interactions",
+    editor_tap_action: "Comportement à l'appui",
+    helper_tap_action: "S'exécute en appuyant sur le ciel. Les indicateurs, les entités supplémentaires et les prévisions conservent leurs propres interactions.",
     helper_extra_ids: "Jusqu'à 6 entités affichées sur le ciel, en plus de la météo. Touchez-en une pour ouvrir ses détails.",
     editor_extra_icon: "Icône",
     editor_temperature: "Température",
@@ -590,6 +602,9 @@ const STRINGS = {
     section_sensors: "Sensores personalizados",
     section_extra: "Entidades adicionales",
     editor_extra_ids: "Entidades del panel de pared",
+    section_interactions: "Interacciones",
+    editor_tap_action: "Comportamiento al tocar",
+    helper_tap_action: "Se ejecuta al tocar el cielo. Las métricas, las entidades adicionales y la previsión mantienen sus propias interacciones.",
     helper_extra_ids: "Hasta 6 entidades sobre el cielo, además del tiempo. Toca una para abrir sus detalles.",
     editor_extra_icon: "Icono",
     editor_temperature: "Temperatura",
@@ -702,6 +717,9 @@ const STRINGS = {
     section_sensors: "Vlastní senzory",
     section_extra: "Další entity",
     editor_extra_ids: "Entity na nástěnném panelu",
+    section_interactions: "Interakce",
+    editor_tap_action: "Akce při klepnutí",
+    helper_tap_action: "Spustí se klepnutím na oblohu. Údaje, další entity a předpověď si zachovávají vlastní interakce.",
     helper_extra_ids: "Až 6 entit zobrazených na obloze spolu s počasím. Klepnutím otevřete jejich podrobnosti.",
     editor_extra_icon: "Ikona",
     editor_temperature: "Teplota",
@@ -814,6 +832,9 @@ const STRINGS = {
     section_sensors: "Egendefinerte sensorer",
     section_extra: "Ekstra entiteter",
     editor_extra_ids: "Entiteter på veggpanelet",
+    section_interactions: "Interaksjoner",
+    editor_tap_action: "Trykkhandling",
+    helper_tap_action: "Kjøres når du trykker på himmelen. Målinger, ekstra entiteter og prognosen beholder sine egne interaksjoner.",
     helper_extra_ids: "Opptil 6 entiteter over himmelen, i tillegg til været. Trykk på en for å åpne detaljene.",
     editor_extra_icon: "Ikon",
     editor_temperature: "Temperatur",
@@ -926,6 +947,9 @@ const STRINGS = {
     section_sensors: "Anpassade sensorer",
     section_extra: "Extra entiteter",
     editor_extra_ids: "Entiteter på väggpanelen",
+    section_interactions: "Interaktioner",
+    editor_tap_action: "Tryckbeteende",
+    helper_tap_action: "Körs när du trycker på himlen. Mätvärden, extra entiteter och prognosen behåller sina egna interaktioner.",
     helper_extra_ids: "Upp till 6 entiteter över himlen, utöver vädret. Tryck på en för att öppna detaljerna.",
     editor_extra_icon: "Ikon",
     editor_temperature: "Temperatur",
@@ -1038,6 +1062,9 @@ const STRINGS = {
     section_sensors: "Потребителски сензори",
     section_extra: "Допълнителни обекти",
     editor_extra_ids: "Обекти на стенния панел",
+    section_interactions: "Взаимодействия",
+    editor_tap_action: "Действие при докосване",
+    helper_tap_action: "Изпълнява се при докосване на небето. Показателите, допълнителните обекти и прогнозата запазват своите взаимодействия.",
     helper_extra_ids: "До 6 обекта върху небето, в допълнение към времето. Докоснете обект, за да отворите подробностите.",
     editor_extra_icon: "Икона",
     editor_temperature: "Температура",
@@ -1150,6 +1177,9 @@ const STRINGS = {
     section_sensors: "Egyéni szenzorok",
     section_extra: "További entitások",
     editor_extra_ids: "Entitások a fali kijelzőn",
+    section_interactions: "Interakciók",
+    editor_tap_action: "Koppintási művelet",
+    helper_tap_action: "Az égboltra koppintva fut le. A meteorológiai adatok, a további entitások és az előrejelzés megőrzik saját interakcióikat.",
     helper_extra_ids: "Legfeljebb 6 entitás az égbolt felett, az időjárás mellett. Koppintson egyre a részletek megnyitásához.",
     editor_extra_icon: "Ikon",
     editor_temperature: "Hőmérséklet",
@@ -1262,6 +1292,9 @@ const STRINGS = {
     section_sensors: "Własne sensory",
     section_extra: "Dodatkowe encje",
     editor_extra_ids: "Encje na panelu ściennym",
+    section_interactions: "Interakcje",
+    editor_tap_action: "Akcja po dotknięciu",
+    helper_tap_action: "Uruchamiana po dotknięciu nieba. Parametry, dodatkowe encje i prognoza zachowują własne interakcje.",
     helper_extra_ids: "Do 6 encji wyświetlanych na tle nieba, obok pogody. Dotknij encji, aby otworzyć szczegóły.",
     editor_extra_icon: "Ikona",
     editor_temperature: "Temperatura",
@@ -1374,6 +1407,9 @@ const STRINGS = {
     section_sensors: "Aangepaste sensoren",
     section_extra: "Extra entiteiten",
     editor_extra_ids: "Entiteiten op het wandpaneel",
+    section_interactions: "Interacties",
+    editor_tap_action: "Tikgedrag",
+    helper_tap_action: "Wordt uitgevoerd wanneer je op de lucht tikt. Meetwaarden, extra entiteiten en de verwachting behouden hun eigen interacties.",
     helper_extra_ids: "Tot 6 entiteiten boven de lucht, naast het weer. Tik op een entiteit om de details te openen.",
     editor_extra_icon: "Pictogram",
     editor_temperature: "Temperatuur",
@@ -1486,6 +1522,9 @@ const STRINGS = {
     section_sensors: "Tilpassede sensorer",
     section_extra: "Ekstra entiteter",
     editor_extra_ids: "Entiteter på vægpanelet",
+    section_interactions: "Interaktioner",
+    editor_tap_action: "Trykhandling",
+    helper_tap_action: "Køres, når du trykker på himlen. Målinger, ekstra entiteter og prognosen bevarer deres egne interaktioner.",
     helper_extra_ids: "Op til 6 entiteter over himlen, ud over vejret. Tryk på en for at åbne detaljerne.",
     editor_extra_icon: "Ikon",
     editor_temperature: "Temperatur",
@@ -1598,6 +1637,9 @@ const STRINGS = {
     section_sensors: "חיישנים מותאמים אישית",
     section_extra: "ישויות נוספות",
     editor_extra_ids: "ישויות בפאנל הקיר",
+    section_interactions: "אינטראקציות",
+    editor_tap_action: "פעולה בהקשה",
+    helper_tap_action: "מופעלת בהקשה על השמיים. מדדים, ישויות נוספות והתחזית שומרים על האינטראקציות שלהם.",
     helper_extra_ids: "עד 6 ישויות מעל השמיים, בנוסף למזג האוויר. הקישו על ישות כדי לפתוח את הפרטים שלה.",
     editor_extra_icon: "סמל",
     editor_temperature: "טמפרטורה",
@@ -1710,6 +1752,9 @@ const STRINGS = {
     section_sensors: "Sensores personalizados",
     section_extra: "Entidades extra",
     editor_extra_ids: "Entidades no painel de parede",
+    section_interactions: "Interações",
+    editor_tap_action: "Comportamento ao tocar",
+    helper_tap_action: "É executada ao tocar no céu. As métricas, as entidades extra e a previsão mantêm as suas próprias interações.",
     helper_extra_ids: "Até 6 entidades sobre o céu, além do tempo. Toque numa para abrir os detalhes.",
     editor_extra_icon: "Ícone",
     editor_temperature: "Temperatura",
@@ -1822,6 +1867,9 @@ const STRINGS = {
     section_sensors: "เซ็นเซอร์ที่กำหนดเอง",
     section_extra: "เอนทิตีเพิ่มเติม",
     editor_extra_ids: "เอนทิตีบนแผงติดผนัง",
+    section_interactions: "การโต้ตอบ",
+    editor_tap_action: "การทำงานเมื่อแตะ",
+    helper_tap_action: "ทำงานเมื่อแตะที่ท้องฟ้า ค่าตรวจวัด เอนทิตีเพิ่มเติม และการพยากรณ์ยังคงมีการโต้ตอบตามเดิม",
     helper_extra_ids: "แสดงได้สูงสุด 6 เอนทิตีบนท้องฟ้า เพิ่มเติมจากสภาพอากาศ แตะเพื่อเปิดรายละเอียด",
     editor_extra_icon: "ไอคอน",
     editor_temperature: "อุณหภูมิ",
@@ -1934,6 +1982,9 @@ const STRINGS = {
     section_sensors: "Προσαρμοσμένοι αισθητήρες",
     section_extra: "Επιπλέον οντότητες",
     editor_extra_ids: "Οντότητες στο πάνελ τοίχου",
+    section_interactions: "Αλληλεπιδράσεις",
+    editor_tap_action: "Ενέργεια πατήματος",
+    helper_tap_action: "Εκτελείται όταν πατάτε στον ουρανό. Οι μετρήσεις, οι επιπλέον οντότητες και η πρόγνωση διατηρούν τις δικές τους αλληλεπιδράσεις.",
     helper_extra_ids: "Έως 6 οντότητες πάνω στον ουρανό, επιπλέον του καιρού. Πατήστε μία για να ανοίξετε τις λεπτομέρειες.",
     editor_extra_icon: "Εικονίδιο",
     editor_temperature: "Θερμοκρασία",
@@ -5770,6 +5821,7 @@ button { font: inherit; color: inherit; background: none; border: none; margin: 
 
 /* Sky hero */
 .hero { position: relative; height: var(--cw-sky-height, 220px); cursor: pointer; outline: none; overflow: hidden; }
+.hero.no-tap { cursor: default; }
 .hero canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
 .hero.nogl canvas, .hero.canvas-off canvas { display: none; }
 /* Optional daytime readability veil behind sky text; --cw-veil tracks solar altitude and fades to 0 at night. */
@@ -6535,6 +6587,10 @@ class CieloWeatherCard extends HTMLElement {
     merged.sensors = sensors;
     this._sensorIds = Object.values(sensors);
     this._extras = merged.layout === "kiosk" && merged.weather_position !== "top" ? normalizeExtras(merged.extra_entities) : [];
+    merged.tap_action =
+      config.tap_action && typeof config.tap_action === "object" && typeof config.tap_action.action === "string" && config.tap_action.action.trim()
+        ? { ...config.tap_action, action: config.tap_action.action.trim() }
+        : undefined;
     // Start loading the cached/baked epic noise volume immediately so Epic is ready at mount.
     if (merged.quality === "epic") epicCells();
     this._config = merged;
@@ -6769,6 +6825,15 @@ class CieloWeatherCard extends HTMLElement {
     this._els.wrap.dataset.weatherPos = c.weather_position;
     this._els.wrap.classList.toggle("veil", c.veil === true);
     this._els.wrap.classList.toggle("metrics-blur", c.metrics_blur === true);
+    const hasTap = c.tap_action?.action !== "none";
+    this._els.hero.classList.toggle("no-tap", !hasTap);
+    if (hasTap) {
+      this._els.hero.setAttribute("role", "button");
+      this._els.hero.setAttribute("tabindex", "0");
+    } else {
+      this._els.hero.removeAttribute("role");
+      this._els.hero.removeAttribute("tabindex");
+    }
     this._buildExtras();
     this._els.clock.hidden = !this._showClock;
     this._els.ctime.hidden = c.clock_style !== "minimal";
@@ -6810,15 +6875,31 @@ class CieloWeatherCard extends HTMLElement {
       const id = typeof entityId === "string" && entityId ? entityId : this._config?.entity;
       if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
     };
+    const runTap = () => {
+      const tap = this._config?.tap_action;
+      if (tap?.action === "none") return;
+      if (tap) {
+        this.dispatchEvent(
+          new CustomEvent("hass-action", {
+            detail: { config: { entity: this._config.entity, tap_action: tap }, action: "tap" },
+            bubbles: true,
+            composed: true,
+          })
+        );
+        return;
+      }
+      moreInfo();
+    };
     e.hero.addEventListener("click", (ev) => {
       if (ev.target.closest(".now-btn")) return;
-      moreInfo();
+      runTap();
     });
     e.hero.addEventListener("keydown", (ev) => {
       if (ev.target !== e.hero) return;
       if (ev.key === "Enter" || ev.key === " ") {
+        if (this._config?.tap_action?.action === "none") return;
         ev.preventDefault();
-        moreInfo();
+        runTap();
       }
     });
     e.hero.addEventListener("pointermove", (ev) => {
@@ -7546,7 +7627,9 @@ class CieloWeatherCard extends HTMLElement {
     let hilo = parts.join("  ");
     if (v.apparent !== undefined) hilo += `${hilo ? " · " : ""}${t(hass, "feels_like")} ${this._fmtTemp(v.apparent)}`;
     e.hilo.textContent = hilo;
-    e.hero.setAttribute("aria-label", `${place}: ${condText}, ${temp === undefined ? "" : formatNumber(hass, temp, 0)}${m.units.temp}. ${t(hass, "open_details")}`);
+    const tapType = this._config.tap_action?.action || "more-info";
+    const heroHint = tapType === "more-info" ? `. ${t(hass, "open_details")}` : "";
+    e.hero.setAttribute("aria-label", `${place}: ${condText}, ${temp === undefined ? "" : formatNumber(hass, temp, 0)}${m.units.temp}${heroHint}`);
 
     e.nowBtn.hidden = f.kind === "now";
     e.nowLabel.textContent = t(hass, "now");
@@ -8786,6 +8869,19 @@ function editorSchema(hass, config) {
         ]
       : []),
     {
+      name: "interactions",
+      type: "expandable",
+      flatten: true,
+      title: t(hass, "section_interactions"),
+      schema: [
+        {
+          name: "tap_action",
+          selector: { ui_action: { default_action: "more-info" } },
+          context: { entity_id: "entity" },
+        },
+      ],
+    },
+    {
       name: "sensors",
       type: "expandable",
       title: t(hass, "section_sensors"),
@@ -8849,7 +8945,7 @@ class CieloWeatherCardEditor extends HTMLElement {
         }
         config.extra_entities = extrasFromForm(config.extra_entities, this._config.extra_entities);
         if (!config.extra_entities.length) delete config.extra_entities;
-        for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined) delete config[key];
+        for (const key of Object.keys(config)) if (config[key] === "" || config[key] === undefined || config[key] === null) delete config[key];
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
       });

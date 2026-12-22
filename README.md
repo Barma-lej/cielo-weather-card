@@ -223,6 +223,7 @@ Every option below is available in the built-in Home Assistant visual editor as 
 | `layout` | `card` | Standard dashboard `card` or full-screen `kiosk` wall panel. |
 | `sky_height` | `220` | Sky height in pixels for `card` layout (`140` to `420` in editor, `120` to `600` in YAML). |
 | `scenery` | `mountains` | Horizon silhouette: `mountains`, `hills`, or `none`. |
+| `tap_action` | `more-info` | Home Assistant action triggered when tapping the sky (`more-info`, `navigate`, `url`, `perform-action`, `assist`, or `none`). Metric badges, extra entities, and the forecast keep their own interactions. |
 
 ### Clock & wall panel
 
@@ -332,7 +333,7 @@ scenery: hills
 
 ### Controls
 
-- **More-info dialog**: tap the sky or any metric badge (badges backed by `sensors:` open that sensor's own history dialog). Each of the `extra_entities` opens its own.
+- **Tap action & more-info**: tap the sky to run `tap_action` (`more-info` by default, or `navigate`, `url`, `perform-action`, `assist`, or `none`). Metric badges still open their history dialog (`sensors:` overrides open that sensor's own), and each of the `extra_entities` opens its own.
 - **Scrub through the hours**: drag across the temperature curve or step with the arrow keys.
 - **Inspect another day**: tap any day in the forecast strip to preview midday conditions, then tap **Now** to return.
 - **Auto-reset**: returns automatically to live conditions after 45 seconds of inactivity.
