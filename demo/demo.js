@@ -389,6 +389,7 @@ function yamlLines(kind) {
   if (kind === "card" && state.show_clock) lines.push(["show_clock", "true"]);
   if (state.show_clock && state.clock_style !== "minimal") lines.push(["clock_style", state.clock_style]);
   if (state.show_clock && state.clock_size !== "medium") lines.push(["clock_size", state.clock_size]);
+  if (state.timefmt !== "language") lines.push(["time_format", `${state.timefmt}h`]);
   if (kind === "kiosk" && state.weather_position !== "bottom") lines.push(["weather_position", state.weather_position]);
   if (!state.animations) lines.push(["animations", "false"]);
   if (state.veil) lines.push(["veil", "true"]);

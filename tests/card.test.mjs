@@ -532,6 +532,31 @@ test("the editor lists every language, and the region in use", () => {
   assert.equal(options({ language: "xx" }).length, all.length + 1);
 });
 
+test("switching regional language redraws the hourly graph immediately", () => {
+  const { ctx, card } = setup({ language: "en-US" });
+  const t0 = Date.UTC(2026, 11, 22, 12, 0);
+  const points = [0, 3, 6].map((h) => ({ t: t0 + h * HOUR, temp: 10 + h, precip: 0, prob: 0, cond: "sunny", isDay: true }));
+  card._els.hourly = { hidden: false };
+  card._els.graph = { hidden: false, clientWidth: 400, innerHTML: "", querySelector: () => ({ querySelector: () => ({}) }), setAttribute() {} };
+  card._els.graphEmpty = { hidden: true };
+  card._els.card = { clientWidth: 400 };
+  card._graphWindow = () => ({ mode: "hourly", t0, t1: t0 + 6 * HOUR, points });
+  card._model = { now: t0, lat: 41.9, lon: 12.5, units: { temp: "°C", precip: "mm" } };
+  const base = { language: "it", locale: { language: "it", time_format: "language", time_zone: "server" }, config: { time_zone: "UTC" } };
+  card._hass = base;
+  card._lh = ctx.localizedHass(base, card._config);
+  card._renderGraph();
+  const usSvg = card._els.graph.innerHTML;
+  assert.match(usSvg, /3\s*PM/);
+
+  card._config.language = "en-GB";
+  card._lh = ctx.localizedHass(base, card._config);
+  card._renderGraph();
+  const gbSvg = card._els.graph.innerHTML;
+  assert.match(gbSvg, /15:00/);
+  assert.notEqual(gbSvg, usSvg);
+});
+
 test("tap_action runs custom actions on the sky, defaults to more-info, and disables on none", () => {
   const { ctx, card } = setup();
   ctx.CustomEvent = class {

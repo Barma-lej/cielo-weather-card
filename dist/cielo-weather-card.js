@@ -8025,7 +8025,7 @@ class CieloWeatherCard extends HTMLElement {
     const width = Math.round(e.graph.clientWidth || e.card.clientWidth || 360);
     const m = this._model;
     const hass = this._lh;
-    const key = [win.mode, win.t0, win.t1, width, langOf(hass), hass.locale?.time_format, hass.locale?.number_format, Math.floor(m.now / 60000), this._config.decimals, this._dataVersion, m.units.temp].join("|");
+    const key = [win.mode, win.t0, win.t1, width, langOf(hass), dateLocale(hass) || "", hass.locale?.time_format, hass.locale?.number_format, Math.floor(m.now / 60000), this._config.decimals, this._dataVersion, m.units.temp].join("|");
     this._win = win;
     if (key === this._graphKey && this._graph) return;
     this._graphKey = key;
