@@ -222,7 +222,7 @@ Every option below is available in the built-in Home Assistant visual editor as 
 | `name` | Entity name | Custom title displayed over the sky. |
 | `layout` | `card` | Standard dashboard `card` or full-screen `kiosk` wall panel. |
 | `sky_height` | `220` | Sky height in pixels for `card` layout (`140` to `420` in editor, `120` to `600` in YAML). |
-| `language` | `auto` | Language of the card. `auto` follows Home Assistant; otherwise one of `en`, `it`, `de`, `fr`, `es`, `pt`, `cs`, `nb`, `hu`, `pl`, `nl`, `da`, `sv`, `bg`, `th`, `he`, or `el`. Add a region, such as `en-GB`, for its own date and time style. |
+| `language` | `auto` | Language of the card. `auto` follows Home Assistant; otherwise one of `en`, `it`, `de`, `fr`, `es`, `pt`, `cs`, `nb`, `hu`, `pl`, `nl`, `da`, `sv`, `bg`, `ru`, `th`, `he`, or `el`. Add a region, such as `en-GB`, for its own date and time style. |
 | `time_format` | `auto` | Clock format in the whole card: `auto`, `12h`, or `24h`. `auto` follows Home Assistant, where the format can depend on the language. |
 | `scenery` | `mountains` | Horizon silhouette: `mountains`, `hills`, or `none`. |
 | `tap_action` | `more-info` | Home Assistant action triggered when tapping the sky (`more-info`, `navigate`, `url`, `perform-action`, `assist`, or `none`). Metric badges, extra entities, and the forecast keep their own interactions. |
