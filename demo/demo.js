@@ -100,6 +100,7 @@ const LANGS = [
   ["th", "ไทย"],
   ["he", "עברית"],
   ["el", "Ελληνικά"],
+  ["ru", "Русский"],
 ];
 const TIMEFMTS = [
   ["language", "Auto"],
